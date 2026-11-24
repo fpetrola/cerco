@@ -12,4 +12,11 @@ public record Key(String text) {
   public String spot() {
     return text.substring(text.indexOf('|') + 1);
   }
+
+  /** Where the code is within its source root and what the rule remembers there: what a file moved to another module keeps. */
+  public String place() {
+    String file = file();
+    int root = file.lastIndexOf("/java/");
+    return (root < 0 ? file : file.substring(root + "/java/".length())) + "|" + spot();
+  }
 }

@@ -11,19 +11,21 @@ import java.util.TreeMap;
 
 /**
  * Matches today's measures against frozen ceilings. Above its ceiling, a thing is a fresh finding; below it, the
- * ceiling comes down to meet it; at or under the default, the entry is gone.
+ * ceiling comes down to meet it; at or under the default, the entry is gone. A ceiling whose file is gone goes with
+ * the measure of the same code in the same place of another source root: the file moved, and so does its ceiling.
  */
 public final class CeilingReconciler {
 
-  public record Outcome(List<Finding> fresh, int solved, int frozen, Map<String, Integer> updated) {
+  public record Outcome(List<Finding> fresh, int solved, int frozen, Map<String, Integer> updated,
+      Set<String> carried) {
 
     public Outcome plusSolved(int more) {
-      return new Outcome(fresh, solved + more, frozen, updated);
+      return new Outcome(fresh, solved + more, frozen, updated, carried);
     }
   }
 
   public Outcome reconcile(BudgetRule rule, Map<String, Integer> stored, Set<String> scopeFiles,
-      List<Measure> measures) {
+      List<Measure> measures, Map<String, Integer> departed) {
     Map<String, Integer> updated = new TreeMap<>();
     stored.forEach((key, ceiling) -> {
       if (!scopeFiles.contains(new Key(key).file())) {
@@ -31,8 +33,10 @@ public final class CeilingReconciler {
       }
     });
     List<Finding> fresh = new ArrayList<>();
+    Map<String, String> movedFrom = movedFrom(departed, measures, stored);
     for (Measure measure : measures) {
-      Integer ceiling = stored.get(measure.key());
+      String from = movedFrom.get(measure.key());
+      Integer ceiling = from == null ? stored.get(measure.key()) : departed.get(from);
       int limit = ceiling == null ? rule.ceiling() : ceiling;
       if (measure.value() > limit) {
         fresh.add(rule.finding(measure, limit));
@@ -41,9 +45,25 @@ public final class CeilingReconciler {
         updated.put(measure.key(), Math.min(ceiling, measure.value()));
       }
     }
+    updated.keySet().removeAll(movedFrom.values());
     List<String> inScope = stored.keySet().stream().filter(key -> scopeFiles.contains(new Key(key).file())).toList();
     int kept = (int) inScope.stream().filter(updated::containsKey).count();
-    return new Outcome(fresh.stream().sorted().toList(), inScope.size() - kept, kept, updated);
+    return new Outcome(fresh.stream().sorted().toList(), inScope.size() - kept, kept, updated,
+        Set.copyOf(movedFrom.values()));
+  }
+
+  /** each measure with no ceiling of its own -> the departed ceiling of the same place it inherits. */
+  private static Map<String, String> movedFrom(Map<String, Integer> departed, List<Measure> measures,
+      Map<String, Integer> stored) {
+    Map<String, String> byPlace = new TreeMap<>();
+    departed.keySet().forEach(key -> byPlace.put(new Key(key).place(), key));
+    Map<String, String> movedFrom = new TreeMap<>();
+    for (Measure measure : measures) {
+      String from = stored.containsKey(measure.key()) ? null : byPlace.remove(new Key(measure.key()).place());
+      if (from != null)
+        movedFrom.put(measure.key(), from);
+    }
+    return movedFrom;
   }
 
   /** The ceilings to freeze on day one: every measure above the default, at its current value. */

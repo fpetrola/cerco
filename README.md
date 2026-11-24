@@ -26,7 +26,7 @@ Se publica en [JitPack](https://jitpack.io/#fpetrola/cerco): cada tag es una ver
 <plugin>
   <groupId>com.github.fpetrola</groupId>
   <artifactId>cerco</artifactId>
-  <version>0.34.1</version>
+  <version>0.34.2</version>
   <executions>
     <execution>
       <goals>

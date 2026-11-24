@@ -21,7 +21,7 @@ class CeilingReconcilerTest {
   void ceilingsComeDownNeverUpAndVanishUnderTheDefault() {
     Map<String, Integer> stored = Map.of("f1|file", 500, "f2|file", 450, "gone|file", 600, "other/x|file", 900);
     CeilingReconciler.Outcome outcome = reconciler.reconcile(rule, stored, Set.of("f1", "f2", "f3", "f4", "gone"),
-        List.of(measure("f1", 480), measure("f2", 470), measure("f3", 410), measure("f4", 100)));
+        List.of(measure("f1", 480), measure("f2", 470), measure("f3", 410), measure("f4", 100)), Map.of());
     assertEquals(2, outcome.fresh().size());
     assertEquals("f2|file", outcome.fresh().get(0).key());
     assertEquals("470 lines (ceiling 450)", outcome.fresh().get(0).detail());
@@ -34,5 +34,18 @@ class CeilingReconcilerTest {
   @Test
   void freezingKeepsOnlyWhatIsOverTheDefault() {
     assertEquals(Map.of("big|file", 401), reconciler.freeze(rule, List.of(measure("big", 401), measure("ok", 400))));
+  }
+
+  /** a file moved to another module keeps its ceiling under the new path: it is the same code, not a new finding */
+  @Test
+  void aCeilingWhoseFileMovedStaysUnderTheNewPathAndIsNotSolved() {
+    String from = "old/src/main/java/p/A.java", to = "new/src/main/java/p/A.java";
+    Map<String, Integer> departed = Map.of(from + "|file", 536, "old/src/main/java/p/B.java|file", 450);
+    CeilingReconciler.Outcome outcome = reconciler.reconcile(rule, Map.of(), Set.of(to),
+        List.of(measure(to, 536)), departed);
+    assertEquals(List.of(), outcome.fresh());
+    assertEquals(Map.of(to + "|file", 536), outcome.updated());
+    assertEquals(java.util.Set.of(from + "|file"), outcome.carried());
+    assertEquals(0, outcome.solved());
   }
 }

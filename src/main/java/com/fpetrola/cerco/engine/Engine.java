@@ -272,12 +272,17 @@ public final class Engine {
     Map<String, Integer> stored = store.readCeilings(rule.id());
     Map<String, Integer> baseline = new TreeMap<>(stored);
     baseline.keySet().removeIf(key -> !kept.entry(key));
-    int gone = (int) stored.keySet().stream().filter(kept::gone).count();
-    CeilingReconciler.Outcome outcome = ceilings.reconcile(rule, baseline, inScope, measures).plusSolved(gone);
+    Map<String, Integer> departed = new TreeMap<>(stored);
+    departed.keySet().removeIf(key -> !kept.departed(key));
+    CeilingReconciler.Outcome reconciled = ceilings.reconcile(rule, baseline, inScope, measures, departed);
+    int gone = (int) stored.keySet().stream().filter(key -> kept.gone(key) && !reconciled.carried().contains(key))
+        .count();
+    CeilingReconciler.Outcome outcome = reconciled.plusSolved(gone);
     if (store.exists() && !outcome.updated().equals(stored)) {
       store.writeCeilings(rule.id(), outcome.updated());
       solved.add(new Solved(rule.id(), stored.keySet().stream()
-          .filter(key -> baseline.containsKey(key) && !outcome.updated().containsKey(key))
+          .filter(key -> baseline.containsKey(key) && !outcome.updated().containsKey(key)
+              && !outcome.carried().contains(key))
           .toList()));
     }
     return outcome;
