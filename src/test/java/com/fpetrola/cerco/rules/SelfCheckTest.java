@@ -18,8 +18,7 @@ class SelfCheckTest {
    * them: redesigning them is owed, and no other may join them.
    */
   private static final java.util.Set<String> PLURAL_FROZEN = java.util.Set.of("Digests",
-      "Imports", "Decisions", "TypeTests",
-      "Surfaces");
+      "Imports", "Decisions", "TypeTests");
 
   @Test
   void theGateObeysItsOwnRules() {

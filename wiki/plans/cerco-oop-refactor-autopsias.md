@@ -2,6 +2,102 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F11 — Superficie con tipos
+
+**Olor quitado**: un miembro de la superficie era un constructor de 9 parámetros con 3 booleanos, la raíz del
+proyecto era `""` comparado en cuatro clases, y la firma un `String` que tres clases volvían a partir con
+`indexOf('#')`/`substring`:
+
+```java
+// surface/Member, antes
+public record Member(String signature, String name, boolean isType, boolean promised, boolean entrance,
+    Openness openness, Set<Hint> hints, String file, int line) { ... reach.takes(openness, promised, entrance) }
+// SealedSurface, ProposalForm, SealFile, Seal: el mismo centinela, cada uno con su texto
+(module.isEmpty() ? "the project" : module)      module.isEmpty() ? ROOT_MODULE : module.replace('/', '.')
+// Seal: un flag mutable que vivía entre llamadas (adopt lo prendía, unsigned lo apagaba)
+private boolean adopting;
+```
+
+Ahora: `Signature` (record, `Comparable`) es el único que lee las partes de la firma: `ofType`, `ofMember` (con los
+parámetros de tipo adelante), `isType`, `type`, `kind`, `member`, `name`, `namedIn` (lo que era `Named`), `says`.
+`ModulePath` (record, `Comparable`; no `Module`, que taparía a `java.lang.Module`) con `ModulePath.ROOT`, `ofFile`,
+`fromShown`, `shown()` ("the project") y `fileName()` (`_root`): el centinela vive en un solo lugar del paquete. `Member` = `(Signature, Exposure, Set<Hint>, Where)`, sin booleanos;
+`Exposure` = `(Openness, MemberKind)` con `MemberKind` {`PROMISE`, `ENTRANCE`, `OFFER`}; `Reach` es una tabla
+`MemberKind → apertura mínima` (sin `onlyPromises`/`entrances` ni las dos sobrecargas de `takes`). `TypeKind` (enum
+con su predicado sobre la declaración, su palabra, la apertura implícita de lo que declara y cómo alcanzan sus
+métodos y entradas) reemplaza a `Offered.kindOf` y a los dos flags `onlyPromises`/`promises` que `walk`, `offer` y
+`callable` pasaban; `Offered` recorre con un `Host` (tipo, apertura, `TypeKind`). Cada `Hint` lleva su patrón
+(`saidBy`; `FLAG` no se dice respondiendo) y `Hint.of` reemplaza la cadena de `if`. El sello se parte: `SealStore`
+(el archivo de un módulo, YAML o el `.txt` anterior a 0.23, migración incluida), `SealFile` (el YAML), `SealLine`
+sellada (`Heading`, `Kind`, `Entry`, `Whole` para el `.txt`, `Other`) con `parse`/`parseLegacy`, `YamlScalar`
+(comillas), `DroppedLog` (`dropped.txt`) y `Adoption`: `Seal.adoption()` la da solo si el proyecto nunca se selló, y
+dura lo que dura la corrida que la pidió. `Surfaces` → `SurfaceMap` (sale de `PLURAL_FROZEN`).
+
+**Por qué cerco no lo vio**:
+- `flag-argument` mira llamadas con un literal booleano a un método; un record o un constructor que *recibe* tres
+  booleanos no es una llamada con literal, y los que lo construían pasaban variables (`promises`, `onlyPromises`).
+- `absence-as-state` solo mira `null`/`Optional` como estado; `""` como "la raíz" es un valor común comparado con
+  `isEmpty()`, que ninguna regla lee como caso especial. `named-by-text` solo cuenta `equals`/`switch` con literales,
+  y `"the project"` aparecía en `append` y en un ternario, no en una comparación (salvo en `ProposalForm.growing`,
+  que es uno solo y no llega al umbral de 2 miembros).
+- `state-asked-across-methods` no ve `adopting` porque no se *pregunta* en otro método: se escribe en `unsigned` y se
+  lee en `adopt`; es estado temporal entre llamadas, no un campo consultado.
+- Las firmas re-parseadas: `indexOf('#')` y `substring` sobre el mismo `String` en tres clases no comparten literal
+  ni forma, así que ni `no-cloned-methods` ni `named-by-text` los juntan.
+
+**Reglas candidatas**:
+- `boolean-crowd`: constructor, record o método con 2+ parámetros `boolean` (umbral 2). Falso positivo más probable:
+  records de configuración que espejan opciones booleanas independientes (`Settings`, `Signed(…, configIsDefault,
+  fullScope)`), donde un tipo por flag sería ceremonia; mitigar excluyendo los que solo se construyen en una fábrica.
+- `sentinel-value`: el mismo literal (`""`, `-1`, `0`) comparado como caso especial (`isEmpty()`, `== -1`,
+  `equals("")`) sobre parámetros o campos del mismo nombre en N+ miembros (umbral 3 miembros o 2 tipos). Falso
+  positivo: `isEmpty()` legítimo sobre texto libre (una línea en blanco); exigir que el valor sea una clave o un
+  nombre (que viaje como parámetro con el mismo nombre en los N lugares).
+- `flag-between-calls`: un campo `boolean` no final que un método público pone en `true` y otro pone en `false`
+  (umbral: 1). Falso positivo: un `closed` de un recurso, que es estado real del objeto; distinguirlo pide ver que el
+  flag solo vive dentro de una secuencia de llamadas de un mismo cliente.
+
+**Medición rápida** (en `8876ae8`): 1 record con 3 booleanos (`Member`) y 6 firmas con 2+ booleanos en `src/main`
+(`Offered.offer`, `Reach(...)`, `Reach.takes`, `engine.Signed`, `project.Kind`, `rules.Decision.Effect`); 4 lugares
+con el centinela de la raíz (`"the project"` o `_root` decidido por `isEmpty()`); `Named`, `SealFile` y
+`Proposal`/`ProposalForm` partiendo firmas. Después: 0 booleanos en `surface`, el centinela solo en `ModulePath`, firmas
+partidas solo en `Signature`. Métrica estricta: 1.239 → 1.290 sobre `8876ae8`; rebasado sobre `cfa20d8` (F7),
+1.260 → 1.314 (`plural-name` −1, `unpromised-member` +55; sobre `8876ae8` eran +52: 18 son
+métodos de test nuevos y el resto métodos y componentes de `Signature`, `ModulePath`, `Member`, `Exposure`,
+`Adoption`, `Seal`; el resto igual. `DiskFormatsGoldenTest` quedó en 200 líneas para no sumar un `file-length`).
+
+**Desvíos y notas**:
+- `Member` quedó con 4 componentes: `Signature`, `Exposure` (apertura + `MemberKind`), `Set<Hint>` y `Where`. El
+  `name` sale de la firma (`Signature.name()`: el nombre simple del tipo para tipos y constructores, el del miembro si
+  no). Las pistas no se derivan de la firma: partir la lista de parámetros escrita (`Map<String, Integer>`) es
+  ambiguo y los varargs se escriben con `...`; se calculan al leer el AST, como antes.
+- El plan nombraba `LegacySeal`; la migración del `.txt` cabe en `SealStore` (leer el `.txt` si no hay YAML, borrarlo
+  al escribir, reescribir en `shrink` aunque nada salga) y la línea vieja es un `SealLine.Whole`. No hizo falta otro
+  tipo.
+- Arreglo chico, deliberado, **visible**: `Named` sacaba los parámetros de tipo con `^<[^ ]*> `, que no cubre
+  `<K, V>` ni `<T extends X>`. Con esos, el tipo de un constructor genérico salía vacío y el patrón quedaba
+  `new\s+\b|\b::new`: cualquier `new X(` del test lo daba por nombrado, así que el chequeo pasaba de más.
+  `Signature.namedIn` usa el mismo recorte balanceado que el YAML y exige `new Box`/`Box::new`; `SignatureTest` lo fija
+  por los dos lados (`new Box<>(k, v)` sí, `new Other()` no). Ningún golden cambia, pero una propuesta que lista un
+  constructor genérico así y cuyo test no lo construye recibe ahora un `Contract: no test it lists names ...` que
+  antes no recibía.
+  *Para el changelog de 0.35.0 (F15)*: "El contrato de una propuesta de superficie ya no da por nombrado un
+  constructor genérico con varios parámetros de tipo o con cotas (`<K, V>`, `<T extends X>`) por cualquier `new` del
+  test: tiene que construir ese tipo."
+- La adopción ya no deja estado entre corridas: antes, un proyecto sin nada que ofrecer adoptaba `_root` y el flag
+  `adopting` quedaba prendido (nadie llamaba a `unsigned`) hasta la próxima pregunta de cualquier regla sobre el mismo
+  `Seal`. Ahora `SealedSurface` adopta todo y después encoge; el orden intercalado anterior (adoptar y encoger por
+  módulo) daba lo mismo porque un módulo recién adoptado no tiene nada que encoger.
+- `Survey` (engine) toca 4 líneas: `SurfaceMap` y `new ModulePath(...)`. `ApproveMojo`, `Engine` y `Rules` no cambian.
+- Queda el centinela `""` de la raíz fuera de `surface`: `engine.Survey` arma los módulos como `Map<String, ...>` (y
+  `moduleOf.getOrDefault(file, "")`) y `Survey.Surveyed.module()` es un `String`; `project.Location.module()` devuelve
+  `""` para la raíz y `ModulePath.ofFile` lo envuelve. Pasarlos a `ModulePath` toca `engine`/`report`: queda para F8/F9.
+- Queda manejo de texto que no es sobre firmas sino sobre líneas de otros formatos: `DroppedLog.had` busca
+  `": " + firma` al final de una línea `módulo: firma` del log, y `ProposalForm.signatures` saca la firma de una línea
+  markdown `` - `firma` `` (y `growing` el módulo de `- módulo`). El parseo de la firma misma es solo de `Signature`.
+- Visibilidad: lo que solo usa `surface` quedó de paquete (`Signature.ofType/ofMember/isType/type/kind/member/name/
+  namedIn/says`, `Exposure.within`, `Member.isType/name/says`, `ModulePath.fromShown/fileName`, `Seal.covers`).
+
 ## F5 — `Ledger` polimórfico
 
 **Olor quitado**: cómo se lleva la baseline de una regla no tenía tipo, así que vivía repartido en pares de métodos

@@ -4,9 +4,9 @@ import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.project.Declared;
-import com.fpetrola.cerco.project.Location;
 import com.fpetrola.cerco.project.Project;
 import com.fpetrola.cerco.surface.Member;
+import com.fpetrola.cerco.surface.ModulePath;
 import com.fpetrola.cerco.surface.Offered;
 import com.fpetrola.cerco.surface.Reach;
 import com.fpetrola.cerco.surface.Seal;
@@ -106,7 +106,7 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
 
   private void read(ParsedFile file, CompilationUnit unit, List<Finding> found, List<Owed> owed) {
     List<Member> offered = new Offered(file).members();
-    String module = new Location(file.name()).module();
+    ModulePath module = ModulePath.ofFile(file.name());
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class, this::judged)) {
       String name = type.getNameAsString();
       boolean borrows = borrows(unit, type);
@@ -129,8 +129,8 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
    * The owed of an @Override is kept only by a type that borrows a promise from the JDK's function types: then its
    * overrides have to be promised by an interface of the project too.
    */
-  private void method(ParsedFile file, String type, MethodDeclaration method, List<Member> offered, String module,
-      List<Finding> found, List<Owed> overriding, List<Owed> owed) {
+  private void method(ParsedFile file, String type, MethodDeclaration method, List<Member> offered,
+      ModulePath module, List<Finding> found, List<Owed> overriding, List<Owed> owed) {
     if (method.isStatic()) {
       if (!method.isPublic() || !signed(offered, module, method)) {
         found.add(entrance(file, type, method));
@@ -172,9 +172,9 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
   }
 
   /** Whether the seal has this entrance, as the surface writes it at the same line. */
-  private boolean signed(List<Member> offered, String module, CallableDeclaration<?> callable) {
-    List<Member> same = offered.stream().filter(member -> member.line() == line(callable)
-        && member.name().equals(callable.getNameAsString()) && member.within(reach)).toList();
+  private boolean signed(List<Member> offered, ModulePath module, CallableDeclaration<?> callable) {
+    List<Member> same = offered.stream().filter(member -> member.declaredAs(callable.getNameAsString(),
+        line(callable)) && member.within(reach)).toList();
     return !same.isEmpty() && seal.unsigned(module, same).isEmpty();
   }
 

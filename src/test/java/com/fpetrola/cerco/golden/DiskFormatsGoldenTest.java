@@ -15,10 +15,14 @@ import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Narrowing;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
+import com.fpetrola.cerco.surface.Exposure;
 import com.fpetrola.cerco.surface.Member;
+import com.fpetrola.cerco.surface.MemberKind;
+import com.fpetrola.cerco.surface.ModulePath;
 import com.fpetrola.cerco.surface.Openness;
 import com.fpetrola.cerco.surface.Proposal;
 import com.fpetrola.cerco.surface.Seal;
+import com.fpetrola.cerco.surface.Signature;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -112,8 +116,9 @@ class DiskFormatsGoldenTest {
     new Golden().assertMatches("formats/approved.txt", out.toString());
   }
 
-  private Member member(String signature, String name, boolean isType, String file) {
-    return new Member(signature, name, isType, !isType, false, Openness.PUBLIC, Set.of(), file, 1);
+  private Member member(String signature, String file) {
+    return new Member(new Signature(signature), new Exposure(Openness.PUBLIC, MemberKind.PROMISE), Set.of(),
+        new com.fpetrola.cerco.model.Where(file, 1, signature));
   }
 
   private Finding unsigned(String file, String signature) {
@@ -126,19 +131,18 @@ class DiskFormatsGoldenTest {
     String shown = "src/main/java/p/Shown.java";
     String other = "m2/src/main/java/q/Other.java";
     String core = "lib/core/src/main/java/r/Core.java";
-    List<Member> rootOffers = List.of(member("p.Shown interface", "Shown", true, shown),
-        member("p.Shown#show(String): void", "show", false, shown),
-        member("<T extends java.util.List<String>> p.Shown#held(java.util.function.Supplier<T>): T", "held", false,
-            shown));
-    List<Member> coreOffers = List.of(member("r.Core class", "Core", true, core),
-        member("r.Core#<init>(int)", "Core", false, core), member("r.Core#MAX: int", "MAX", false, core));
+    List<Member> rootOffers = List.of(member("p.Shown interface", shown), member("p.Shown#show(String): void", shown),
+        member("<T extends java.util.List<String>> p.Shown#held(java.util.function.Supplier<T>): T", shown));
+    List<Member> coreOffers = List.of(member("r.Core class", core), member("r.Core#<init>(int)", core),
+        member("r.Core#MAX: int", core));
     StringBuilder out = new StringBuilder();
-    seal.adopt("", rootOffers);
-    seal.adopt("m2", List.of());
-    seal.adopt("lib/core", coreOffers);
-    seal.unsigned("", rootOffers);
+    var adoption = seal.adoption().orElseThrow();
+    adoption.adopt(ModulePath.ROOT, rootOffers);
+    adoption.adopt(new ModulePath("m2"), List.of());
+    adoption.adopt(new ModulePath("lib/core"), coreOffers);
+    seal.unsigned(ModulePath.ROOT, rootOffers);
     out.append("--- adopted\n").append(new TreeText(root).text());
-    seal.shrink("lib/core", coreOffers.subList(0, 2));
+    seal.shrink(new ModulePath("lib/core"), coreOffers.subList(0, 2));
     out.append("--- shrunk\n").append(new TreeText(root).text());
     Proposal proposal = new Proposal(new Layout(root), seal);
     List<Finding> grown = List.of(unsigned(shown, "p.Shown#hide(): void"), unsigned(other, "q.Other class"),

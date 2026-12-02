@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
+import com.fpetrola.cerco.surface.ModulePath;
 import com.fpetrola.cerco.surface.Proposal;
 import com.fpetrola.cerco.surface.Seal;
+import com.fpetrola.cerco.surface.Signature;
 import java.time.LocalDate;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -53,7 +55,8 @@ class SealedSurfaceTest {
 
   private List<String> seal(Path root, String module) throws IOException {
     assertTrue(Files.isRegularFile(root.resolve(".cerco/sealed/surface").resolve(module + ".yaml")));
-    return new Seal(root.resolve(".cerco/sealed/surface")).signed(module);
+    return new Seal(root.resolve(".cerco/sealed/surface")).signed(new ModulePath(module)).stream()
+        .map(Signature::text).toList();
   }
 
   private Engine adopted(Path root) throws IOException {
@@ -210,7 +213,7 @@ class SealedSurfaceTest {
     engine.run(whole(root));
     Seal seal = new Seal(root.resolve(".cerco/sealed/surface"));
     assertEquals(List.of(": p.Shown#show(String): void"), seal.dropped());
-    seal.grow("", List.of());
+    seal.grow(ModulePath.ROOT, List.of());
     assertEquals(List.of(), seal.dropped());
   }
 

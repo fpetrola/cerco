@@ -35,10 +35,10 @@ final class ProposalForm {
   }
 
   /** The form under this title, Grows as these modules and signatures, the agent's sections as written. */
-  String rewritten(String title, Map<String, List<String>> byModule) {
+  String rewritten(String title, Map<ModulePath, List<Signature>> byModule) {
     StringBuilder grows = new StringBuilder();
     byModule.forEach((module, signatures) -> {
-      grows.append("- ").append(module.isEmpty() ? "the project" : module).append('\n');
+      grows.append("- ").append(module.shown()).append('\n');
       signatures.forEach(signature -> grows.append("  - `").append(signature).append("`\n"));
     });
     return title + "\n\n<!-- cerco rewrites Grows on every whole run. Fill the other sections; a person reads them "
@@ -77,7 +77,7 @@ final class ProposalForm {
     }
     String said = tests.stream().map(this::read).collect(Collectors.joining("\n"));
     signatures().stream().filter(signature -> !tests.isEmpty())
-        .filter(signature -> !seal.had(signature)).filter(signature -> !new Named(signature).in(said))
+        .filter(signature -> !seal.had(signature)).filter(signature -> !signature.namedIn(said))
         .forEach(signature -> missing.add(CONTRACT + ": no test it lists names `" + signature + "`; a member no test "
             + "asks for is speculation: take it back, or write the test that needs it"));
     return missing;
@@ -95,18 +95,18 @@ final class ProposalForm {
         && growing().stream().allMatch(seal::holdsNothing);
   }
 
-  /** The modules the Grows section names, as cerco wrote them: `- module` lines, the project as the empty name. */
-  private List<String> growing() {
+  /** The modules the Grows section names, as cerco wrote them: `- module` lines, the project as the root. */
+  private List<ModulePath> growing() {
     return form.body(GROWS).lines().filter(line -> line.startsWith("- ")).map(line -> line.substring(2).strip())
-        .map(module -> module.equals("the project") ? "" : module).toList();
+        .map(ModulePath::fromShown).toList();
   }
 
   // A signature already signed, in another module or dropped since, moves: its contract was read when it was signed.
 
   /** The signatures the Grows section lists, as cerco wrote them: `  - `signature`` lines. */
-  private List<String> signatures() {
+  private List<Signature> signatures() {
     return form.body(GROWS).lines().map(String::strip).filter(line -> line.startsWith("- `") && line.endsWith("`"))
-        .map(line -> line.substring(3, line.length() - 1)).toList();
+        .map(line -> new Signature(line.substring(3, line.length() - 1))).toList();
   }
 
   private String read(Path path) {

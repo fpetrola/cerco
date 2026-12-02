@@ -5,7 +5,8 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.surface.Surface;
-import com.fpetrola.cerco.surface.Surfaces;
+import com.fpetrola.cerco.surface.ModulePath;
+import com.fpetrola.cerco.surface.SurfaceMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -35,10 +36,10 @@ public final class Survey {
     }));
     Pass pass = new Pass(rules);
     Map<String, Integer> lines = new HashMap<>();
-    Surfaces surfaces = new Surfaces();
+    SurfaceMap surfaces = new SurfaceMap();
     feed.each(all, file -> {
       pass.visit(file);
-      surfaces.visit(moduleOf.get(file.name()), file);
+      surfaces.visit(new ModulePath(moduleOf.get(file.name())), file);
       lines.merge(moduleOf.get(file.name()), file.lines(), Integer::sum);
     });
     pass.sawEveryFile();
@@ -51,7 +52,7 @@ public final class Survey {
         found.computeIfAbsent(moduleOf.getOrDefault(finding.file(), ""), k -> new HashMap<>())
             .computeIfAbsent(rule.id(), k -> new ArrayList<>()).add(finding)));
     return modules.keySet().stream().map(module -> new Surveyed(module, lines.getOrDefault(module, 0),
-        found.getOrDefault(module, Map.of()), surfaces.of(module))).toList();
+        found.getOrDefault(module, Map.of()), surfaces.of(new ModulePath(module)))).toList();
   }
 
   /** What the rules found in one module, how long the module is, and what it offers to others. */

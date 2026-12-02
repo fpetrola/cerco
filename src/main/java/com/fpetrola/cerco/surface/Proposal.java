@@ -4,7 +4,6 @@ import com.fpetrola.cerco.io.Attempt;
 import com.fpetrola.cerco.io.TextFile;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Layout;
-import com.fpetrola.cerco.project.Location;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -73,10 +72,9 @@ public final class Proposal {
   }
 
   /** Each module with the signatures it grows by, as the findings' keys carry them. */
-  private Map<String, List<String>> byModule(List<Finding> unsigned) {
-    return unsigned.stream().collect(Collectors.groupingBy(finding -> new Location(finding.file()).module(),
-        TreeMap::new, Collectors.mapping(finding -> finding.key().spot(),
-            Collectors.toList())));
+  private Map<ModulePath, List<Signature>> byModule(List<Finding> unsigned) {
+    return unsigned.stream().collect(Collectors.groupingBy(finding -> ModulePath.ofFile(finding.file()),
+        TreeMap::new, Collectors.mapping(finding -> new Signature(finding.key().spot()), Collectors.toList())));
   }
 
   /** The signed proposals filed in this directory, NNNN.md. */

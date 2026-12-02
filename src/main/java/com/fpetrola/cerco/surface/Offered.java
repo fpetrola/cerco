@@ -1,11 +1,10 @@
 package com.fpetrola.cerco.surface;
 
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.github.javaparser.ast.Node;
-import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
-import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -15,12 +14,10 @@ import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.nodeTypes.modifiers.NodeWithAccessModifiers;
 import com.github.javaparser.ast.type.Type;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * What one file offers to others: its types, top-level and nested, with the members each declares itself. A method
@@ -28,75 +25,92 @@ import java.util.stream.Stream;
  * of its components, nor anything in a local or anonymous class.
  */
 public final class Offered {
-  private static final Pattern FUNCTION = Pattern.compile(
-      "([\\w.]*\\.)?(Runnable|Callable|\\w*(Function|Supplier|Consumer|Predicate|Operator))(<.*)?");
   private final ParsedFile file;
   private final List<Member> members = new ArrayList<>();
 
   public Offered(ParsedFile file) {
     this.file = file;
-    file.unit().ifPresent(unit -> unit.getTypes().forEach(type -> walk(type, Openness.PUBLIC, false)));
+    file.unit().ifPresent(unit -> unit.getTypes().forEach(type -> walk(type, Host.TOP)));
   }
 
   public List<Member> members() {
     return List.copyOf(members);
   }
 
-  private void walk(TypeDeclaration<?> type, Openness enclosing, boolean insideAPromise) {
-    Openness open = openness(type, insideAPromise).within(enclosing);
-    boolean promises = type.isClassOrInterfaceDeclaration() && type.asClassOrInterfaceDeclaration().isInterface();
-    boolean onlyPromises = promises || type.isAnnotationDeclaration();
-    String named = type.getFullyQualifiedName().orElse(type.getNameAsString());
-    members.add(new Member(named + " " + kindOf(type), type.getNameAsString(), true, promises, false, open,
-        Set.of(), file.name(), line(type)));
-    type.getMembers().forEach(member -> offer(named, member, open, onlyPromises, promises));
-    type.toRecordDeclaration().ifPresent(record -> components(named, record, open));
-    type.toEnumDeclaration().ifPresent(enumeration -> constants(named, enumeration, open));
+  /**
+   * A type the members of a file sit in: its name, how open it is once what encloses it is counted, and its kind.
+   * The top of a file is as open as can be, and makes nothing public that does not say so.
+   */
+  private record Host(String type, Openness open, TypeKind kind) {
+    static final Host TOP = new Host("", Openness.PUBLIC, TypeKind.CLASS);
+
+    /** How open a declaration here is: what its modifiers say, or what this kind of type makes them. */
+    Openness opennessOf(NodeWithAccessModifiers<?> declared) {
+      Openness said = declared.isPrivate() ? Openness.PRIVATE
+          : declared.isPublic() ? Openness.PUBLIC : kind.unsaid();
+      return said.within(open);
+    }
+
+    /** The type declared here, as a host of its own members. */
+    Host nested(TypeDeclaration<?> type) {
+      return new Host(type.getFullyQualifiedName().orElse(type.getNameAsString()), opennessOf(type),
+          TypeKind.of(type));
+    }
   }
 
-  private void offer(String type, BodyDeclaration<?> member, Openness open, boolean onlyPromises, boolean promises) {
-    member.toTypeDeclaration().ifPresent(nested -> walk(nested, open, onlyPromises));
+  private void walk(TypeDeclaration<?> type, Host enclosing) {
+    Host host = enclosing.nested(type);
+    add(host.kind().signature(host.type()), new Exposure(host.open(), host.kind().operations()),
+        Set.of(), type);
+    type.getMembers().forEach(member -> offer(host, member));
+    type.toRecordDeclaration().ifPresent(record -> components(host, record));
+    type.toEnumDeclaration().ifPresent(enumeration -> constants(host, enumeration));
+  }
+
+  private void offer(Host host, BodyDeclaration<?> member) {
+    member.toTypeDeclaration().ifPresent(nested -> walk(nested, host));
     member.toMethodDeclaration().filter(method -> !method.isAnnotationPresent("Override") && !accessor(method))
-        .ifPresent(method -> callable(type + "#" + method.getNameAsString(), method, method.getType(), open,
-            onlyPromises, promises));
+        .ifPresent(method -> callable(host, method.getNameAsString(), method, Optional.of(method.getType()),
+            method.isStatic() ? host.kind().entrances() : host.kind().operations()));
     member.toConstructorDeclaration().filter(constructor -> !constructor.findAncestor(TypeDeclaration.class)
-        .map(TypeDeclaration::isEnumDeclaration).orElse(false)).ifPresent(constructor -> callable(type + "#<init>", constructor, null, open,
-        onlyPromises, false));
-    member.toFieldDeclaration().ifPresent(field -> fields(type, field, open, onlyPromises));
+        .map(TypeDeclaration::isEnumDeclaration).orElse(false))
+        .ifPresent(constructor -> callable(host, "<init>", constructor, Optional.empty(), host.kind().entrances()));
+    member.toFieldDeclaration().ifPresent(field -> fields(host, field));
   }
 
-  private void callable(String named, CallableDeclaration<?> callable, Type returns, Openness open,
-      boolean onlyPromises, boolean promises) {
+  private void callable(Host host, String name, CallableDeclaration<?> callable, Optional<Type> returns,
+      MemberKind kind) {
     String parameters = callable.getParameters().stream().map(this::written).collect(Collectors.joining(", "));
-    String answer = returns == null ? "" : ": " + returns.asString();
+    String answer = returns.map(type -> ": " + type.asString()).orElse("");
     String generics = callable.getTypeParameters().isEmpty() ? "" : "<" + callable.getTypeParameters().stream()
         .map(Node::toString).collect(Collectors.joining(", ")) + "> ";
-    Set<Hint> hints = hints(callable.getParameters(), returns);
-    members.add(new Member(generics + named + "(" + parameters + ")" + answer, callable.getNameAsString(), false,
-        promises, entrance(callable), openness(callable, onlyPromises).within(open), hints, file.name(), line(callable)));
+    Set<Hint> hints = Hint.of(callable.getParameters().stream().map(parameter -> parameter.getType().asString())
+        .toList(), returns.map(Type::asString));
+    add(Signature.ofMember(host.type(), generics + name + "(" + parameters + ")" + answer),
+        new Exposure(host.opennessOf(callable), kind), hints, callable);
   }
 
-  /** A way into the module that needs no instance: a constructor, or a static method. */
-  private boolean entrance(CallableDeclaration<?> callable) {
-    return callable.isConstructorDeclaration() || callable.isStatic();
+  private void components(Host host, RecordDeclaration record) {
+    record.getParameters().forEach(component -> add(Signature.ofMember(host.type(), component.getNameAsString()
+        + ": " + component.getType().asString()), new Exposure(host.open(), MemberKind.OFFER),
+        Hint.of(List.of(), Optional.of(component.getType().asString())), component));
   }
 
-  private void components(String type, RecordDeclaration record, Openness open) {
-    record.getParameters().forEach(component -> members.add(new Member(type + "#" + component.getNameAsString()
-        + ": " + component.getType().asString(), component.getNameAsString(), false, false, false, open,
-        hints(new NodeList<>(), component.getType()), file.name(), line(component))));
+  private void constants(Host host, EnumDeclaration enumeration) {
+    enumeration.getEntries().forEach(constant -> add(Signature.ofMember(host.type(), constant.getNameAsString()),
+        new Exposure(host.open(), MemberKind.OFFER), Set.of(), constant));
   }
 
-  private void constants(String type, EnumDeclaration enumeration, Openness open) {
-    enumeration.getEntries().forEach(constant -> members.add(new Member(type + "#" + constant.getNameAsString(),
-        constant.getNameAsString(), false, false, false, open, Set.of(), file.name(), line(constant))));
+  private void fields(Host host, FieldDeclaration field) {
+    Exposure exposure = new Exposure(host.opennessOf(field), MemberKind.OFFER);
+    field.getVariables().forEach(variable -> add(Signature.ofMember(host.type(), variable.getNameAsString() + ": "
+        + variable.getType().asString()), exposure, Hint.of(List.of(), Optional.of(variable.getType().asString())),
+        variable));
   }
 
-  private void fields(String type, FieldDeclaration field, Openness open, boolean onlyPromises) {
-    Openness own = openness(field, onlyPromises).within(open);
-    field.getVariables().forEach(variable -> members.add(new Member(type + "#" + variable.getNameAsString() + ": "
-        + variable.getType().asString(), variable.getNameAsString(), false, false, false, own,
-        hints(new NodeList<>(), variable.getType()), file.name(), line(variable))));
+  private void add(Signature signature, Exposure exposure, Set<Hint> hints, Node declared) {
+    int line = declared.getBegin().map(position -> position.line).orElse(0);
+    members.add(new Member(signature, exposure, hints, new Where(file.name(), line, signature.text())));
   }
 
   /** A method a record would write anyway: no parameters and the name of one of its components. */
@@ -107,52 +121,7 @@ public final class Offered {
         .isPresent();
   }
 
-  /** What the modifiers say, where an interface or an annotation makes everything public that is not private. */
-  private Openness openness(NodeWithAccessModifiers<?> declared, boolean insideAPromise) {
-    if (declared.isPrivate()) {
-      return Openness.PRIVATE;
-    }
-    return declared.isPublic() || insideAPromise ? Openness.PUBLIC : Openness.PACKAGE;
-  }
-
-  private Set<Hint> hints(NodeList<Parameter> parameters, Type returns) {
-    Set<Hint> hints = EnumSet.noneOf(Hint.class);
-    Stream.concat(parameters.stream().map(Parameter::getType), Stream.ofNullable(returns)).map(Type::asString)
-        .forEach(written -> {
-          if (written.matches(".*\\bString\\b.*")) {
-            hints.add(Hint.TEXT);
-          }
-          if (written.matches(".*\\bObject\\b.*")) {
-            hints.add(Hint.OBJECT);
-          }
-          if (FUNCTION.matcher(written).matches()) {
-            hints.add(Hint.FUNCTION);
-          }
-        });
-    if (parameters.stream().map(parameter -> parameter.getType().asString()).anyMatch(Set.of("boolean", "Boolean")::contains)) {
-      hints.add(Hint.FLAG);
-    }
-    return hints;
-  }
-
   private String written(Parameter parameter) {
     return parameter.getType().asString() + (parameter.isVarArgs() ? "..." : "");
-  }
-
-  private String kindOf(TypeDeclaration<?> type) {
-    if (type.isRecordDeclaration()) {
-      return "record";
-    }
-    if (type.isEnumDeclaration()) {
-      return "enum";
-    }
-    if (type.isAnnotationDeclaration()) {
-      return "annotation";
-    }
-    return type.asClassOrInterfaceDeclaration().isInterface() ? "interface" : "class";
-  }
-
-  private int line(Node node) {
-    return node.getBegin().map(position -> position.line).orElse(0);
   }
 }
