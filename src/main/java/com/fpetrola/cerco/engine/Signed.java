@@ -7,6 +7,7 @@ import com.fpetrola.cerco.exemptions.Exemption;
 import com.fpetrola.cerco.exemptions.Exempting;
 import com.fpetrola.cerco.exemptions.ExemptionsFile;
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +47,7 @@ final class Signed {
 
   /** Whether a frozen entry of this rule in this file leaves the baseline to be covered by an exemption instead. */
   boolean releases(String ruleId, String file) {
-    return releasing && exemptions.stream().anyMatch(exemption -> exemption.matches(new Finding(ruleId, file, 0,
-        file, "")));
+    return releasing && exemptions.stream().anyMatch(exemption -> exemption.matches(Key.of(file).finding(ruleId, 0,
+        "")));
   }
 }

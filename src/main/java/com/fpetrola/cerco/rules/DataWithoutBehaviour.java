@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
 import com.fpetrola.cerco.project.Declared;
 import com.fpetrola.cerco.project.Imports;
@@ -30,7 +31,7 @@ public final class DataWithoutBehaviour extends PlacesRule<DataWithoutBehaviour.
   private static final int FIELDS = 3;
 
   /** One member questioning one object: where, the object, how it is reached, and the getters it calls on it. */
-  public record Site(String file, int line, String member, String asked, Optional<Chain> reached, Set<String> getters)
+  public record Site(Where where, String asked, Optional<Chain> reached, Set<String> getters)
       implements Place {
   }
 
@@ -74,7 +75,7 @@ public final class DataWithoutBehaviour extends PlacesRule<DataWithoutBehaviour.
         Set<String> getters = calls.stream().map(MethodCallExpr::getNameAsString)
             .collect(Collectors.toCollection(TreeSet::new));
         if (getters.size() >= ASKED) {
-          sites.add(new Site(file.name(), line(calls.get(0)), enclosing.signatureOf(member), object,
+          sites.add(new Site(where(file, calls.get(0), enclosing.signatureOf(member)), object,
               calls.get(0).getScope().flatMap(names::chainOf), getters));
         }
       });
@@ -90,10 +91,9 @@ public final class DataWithoutBehaviour extends PlacesRule<DataWithoutBehaviour.
   protected List<Finding> conclude(List<Site> sites, Project project) {
     return sites.stream().flatMap(site -> site.reached().flatMap(project::declaredAt)
             .filter(this::onlyHolds).filter(data -> !site.member().startsWith(data.qualified() + "."))
-            .map(data -> new Finding(id(), site.file(), site.line(), site.file() + "|" + site.member() + "|"
-                + data.name(), site.member() + " asks `" + site.asked() + "`, a " + data.name()
+            .map(data -> site.finding(id(), site.member() + " asks `" + site.asked() + "`, a " + data.name()
                 + " that only holds data, " + site.getters().size() + " things: "
-                + clipped(String.join(", ", site.getters())))).stream())
+                + clipped(String.join(", ", site.getters())), data.name())).stream())
         .toList();
   }
 

@@ -62,8 +62,9 @@ public final class AskThenTell extends FileRule {
     Set<MethodCallExpr> told = new LinkedHashSet<>();
     unit.findAll(IfStmt.class).forEach(test -> test.getCondition().findAll(MethodCallExpr.class).stream()
         .flatMap(asked -> setters(test, asked)).forEach(told::add));
-    return told.stream().map(setter -> finding(file, setter, enclosing.of(setter) + "|" + clipped(setter.toString()),
-        "`" + clipped(setter.toString()) + "` sets what the if just asked, in " + enclosing.of(setter))).toList();
+    return told.stream().map(setter -> finding(file, setter,
+        "`" + clipped(setter.toString()) + "` sets what the if just asked, in " + enclosing.of(setter),
+            enclosing.of(setter), clipped(setter.toString()))).toList();
   }
 
   /** The calls in the branches of the if that set, on the same receiver, the property this getter read. */

@@ -1,8 +1,6 @@
 package com.fpetrola.cerco.surface;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.fpetrola.cerco.io.TextFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -64,12 +62,7 @@ final class SealFile {
         own.forEach(member -> out.append("      - ").append(quoted(member)).append('\n'));
       }
     }
-    try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(file, out, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not write the seal " + file, e);
-    }
+    sealFile().write(out);
   }
 
   private Set<String> parsed(List<String> lines) {
@@ -124,15 +117,15 @@ final class SealFile {
   }
 
   private List<String> read() {
-    try {
-      List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-      if (lines.stream().anyMatch(line -> line.startsWith("<<<<<<<") || line.startsWith(">>>>>>>"))) {
-        throw new IllegalStateException("cerco: the seal " + file + " has git conflict markers (<<<<<<< / >>>>>>>), "
-            + "left by a merge or a stash pop. A person resolves it: `git checkout -- " + file + "`");
-      }
-      return lines;
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read the seal " + file, e);
+    List<String> lines = sealFile().text().lines().toList();
+    if (lines.stream().anyMatch(line -> line.startsWith("<<<<<<<") || line.startsWith(">>>>>>>"))) {
+      throw new IllegalStateException("cerco: the seal " + file + " has git conflict markers (<<<<<<< / >>>>>>>), "
+          + "left by a merge or a stash pop. A person resolves it: `git checkout -- " + file + "`");
     }
+    return lines;
+  }
+
+  private TextFile sealFile() {
+    return new TextFile(file, "the seal " + file);
   }
 }

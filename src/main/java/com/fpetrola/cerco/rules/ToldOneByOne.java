@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
 import com.fpetrola.cerco.project.Imports;
 import com.fpetrola.cerco.project.Names;
@@ -24,12 +25,11 @@ public final class ToldOneByOne extends PlacesRule<ToldOneByOne.Site> {
   private static final int TOLD = 3;
 
   /** One run of calls: where, what is said, to how many, and how the first of them is reached. */
-  public record Site(String file, int line, String member, String said, int told, Optional<Chain> first)
+  public record Site(Where where, String said, int told, Optional<Chain> first)
       implements Place {
 
     Finding found(String rule) {
-      return new Finding(rule, file, line, file + "|" + member + "|" + said + "()", told
-          + " objects in a row are told `" + said + "()` in " + member);
+      return where.finding(rule, told + " objects in a row are told `" + said + "()` in " + member(), said + "()");
     }
   }
 
@@ -73,7 +73,7 @@ public final class ToldOneByOne extends PlacesRule<ToldOneByOne.Site> {
         int run = run(statements, at);
         if (run >= TOLD) {
           MethodCallExpr first = told(statements.get(at)).orElseThrow();
-          sites.add(new Site(file.name(), line(first), enclosing.of(first), first.getNameAsString(), run,
+          sites.add(new Site(where(file, first, enclosing.of(first)), first.getNameAsString(), run,
               first.getScope().flatMap(names::chainOf)));
         }
         at += Math.max(run, 1);

@@ -63,9 +63,9 @@ public final class HandedOutWhole extends FileRule {
               (first, second) -> first));
       for (MethodDeclaration method : type.getMethods()) {
         handedOut(method).filter(kept::containsKey).filter(field -> !method.isPrivate())
-            .ifPresent(field -> findings.add(finding(file, method, enclosing.signatureOf(method) + "|" + field,
+            .ifPresent(field -> findings.add(finding(file, method,
                 enclosing.signatureOf(method) + " hands out `" + field + "`, the " + clipped(kept.get(field))
-                    + " its object keeps")));
+                    + " its object keeps", enclosing.signatureOf(method), field)));
       }
     }
     return findings;

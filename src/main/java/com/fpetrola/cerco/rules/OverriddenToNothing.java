@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.github.javaparser.ast.CompilationUnit;
 import com.fpetrola.cerco.project.Declared;
 import com.fpetrola.cerco.project.Project;
@@ -23,7 +24,7 @@ import java.util.TreeSet;
 public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Site> {
 
   /** One override that does nothing: where, the method by name, the type it is in, and how it says so. */
-  public record Site(String file, int line, String member, String method, String type, String how)
+  public record Site(Where where, String method, String type, String how)
       implements Place {
   }
 
@@ -60,8 +61,8 @@ public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Si
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
-    unit.findAll(MethodDeclaration.class, this::refuses).forEach(method -> sites.add(new Site(file.name(),
-        line(method), enclosing.signatureOf(method), method.getNameAsString(),
+    unit.findAll(MethodDeclaration.class, this::refuses).forEach(method -> sites.add(new Site(where(file, method,
+        enclosing.signatureOf(method)), method.getNameAsString(),
         method.findAncestor(TypeDeclaration.class).map(TypeDeclaration::getNameAsString).orElse(""),
         method.getBody().filter(body -> body.getStatements().isEmpty()).isPresent() ? "nothing" : "a refusal")));
   }
@@ -69,8 +70,8 @@ public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Si
   /** Only what a type of the project promised: an empty callback of a library's listener is that library's width. */
   @Override
   protected List<Finding> conclude(List<Site> sites, Project project) {
-    return sites.stream().flatMap(site -> promisedBy(site, project).map(promiser -> new Finding(id(), site.file(),
-        site.line(), site.file() + "|" + site.member(), site.member() + " overrides with " + site.how()
+    return sites.stream().flatMap(site -> promisedBy(site, project).map(promiser -> site.finding(id(),
+        site.member() + " overrides with " + site.how()
         + " what `" + promiser + "` promises")).stream()).toList();
   }
 

@@ -60,9 +60,9 @@ public final class OneAndMany extends FileRule {
                 .anyMatch(one -> only(one).filter(parameter -> !parameter.isVarArgs()
                     && parameter.getTypeAsString().equals(element))
                     .isPresent()))
-            .ifPresent(element -> findings.add(finding(file, many, enclosing.signatureOf(many), enclosing.nameOf(type)
+            .ifPresent(element -> findings.add(finding(file, many, enclosing.nameOf(type)
                 + " has " + many.getNameAsString() + " for one `" + element + "` and for many: "
-                + many.getDeclarationAsString(false, false, true))));
+                + many.getDeclarationAsString(false, false, true), enclosing.signatureOf(many))));
       }
     }
     return findings;

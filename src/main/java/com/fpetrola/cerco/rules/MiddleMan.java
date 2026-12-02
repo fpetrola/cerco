@@ -60,8 +60,8 @@ public final class MiddleMan extends FileRule {
       List<Optional<String>> passed = type.getMethods().stream().map(this::passedOnTo).toList();
       Set<String> to = passed.stream().flatMap(Optional::stream).collect(Collectors.toSet());
       if (passed.size() >= METHODS && passed.stream().allMatch(Optional::isPresent) && to.size() == 1) {
-        findings.add(finding(file, type, enclosing.nameOf(type), enclosing.nameOf(type) + " only passes its "
-            + passed.size() + " methods on to `" + to.iterator().next() + "`"));
+        findings.add(finding(file, type, enclosing.nameOf(type) + " only passes its "
+            + passed.size() + " methods on to `" + to.iterator().next() + "`", enclosing.nameOf(type)));
       }
     }
     return findings;

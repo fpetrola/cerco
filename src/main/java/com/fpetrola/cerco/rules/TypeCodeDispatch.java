@@ -102,6 +102,6 @@ public final class TypeCodeDispatch extends DecisionRule {
   private Finding finding(ParsedFile file, Node node) {
     String where = enclosing.of(node);
     String text = clipped(node.getParentNode().orElse(node).toString());
-    return finding(file, node, where + "|" + text, "`" + text + "` in " + where);
+    return finding(file, node, "`" + text + "` in " + where, where, text);
   }
 }

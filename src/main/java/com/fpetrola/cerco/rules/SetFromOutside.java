@@ -4,6 +4,7 @@ import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.CallableDeclaration;
@@ -25,13 +26,8 @@ public final class SetFromOutside extends ProjectRule<SetFromOutside.Gathered> {
   private static final int SETTERS = 3;
 
   /** The setters one member calls on one receiver, and how many of their arguments are getters of one same object. */
-  public record Site(String file, int line, String member, String receiver, Set<String> setters, int copied,
-      String source) {
-
-    /** The finding as the baseline keys it: this member, on this receiver. */
-    String key() {
-      return file + "|" + member + "|" + receiver;
-    }
+  public record Site(Where where, String receiver, Set<String> setters, int copied,
+      String source) implements Place {
 
     /** Whether enough of the values set are read from one same other object for it to be a copy. */
     boolean copies(int atLeast) {
@@ -99,7 +95,7 @@ public final class SetFromOutside extends ProjectRule<SetFromOutside.Gathered> {
                 .toString(), Collectors.counting()));
         Map.Entry<String, Long> source = sources.entrySet().stream().max(Map.Entry.comparingByValue())
             .orElse(Map.entry("", 0L));
-        gathered.sites().add(new Site(file.name(), line(calls.get(0)), enclosing.signatureOf(callable), receiver,
+        gathered.sites().add(new Site(where(file, calls.get(0), enclosing.signatureOf(callable)), receiver,
             calls.stream().map(MethodCallExpr::getNameAsString).collect(Collectors.toCollection(TreeSet::new)),
             source.getValue().intValue(), source.getKey()));
       });
@@ -115,9 +111,9 @@ public final class SetFromOutside extends ProjectRule<SetFromOutside.Gathered> {
       if (!site.receiver().isEmpty() && ours.size() >= SETTERS) {
         String copy = site.copies(SETTERS) ? "; " + site.copied() + " of the values are getters of "
             + site.source() + ", a copy property by property" : "";
-        findings.add(new Finding(id(), site.file(), site.line(), site.key(), site.member() + " sets " + ours.size() + " properties of `" + clipped(site.receiver())
-            + "`: " + String.join(", ", ours.stream().limit(6).toList()) + (ours.size() > 6 ? ", ..." : "")
-            + copy).read(read(site, ours.size())));
+        findings.add(site.finding(id(), site.member() + " sets " + ours.size() + " properties of `"
+            + clipped(site.receiver()) + "`: " + String.join(", ", ours.stream().limit(6).toList())
+            + (ours.size() > 6 ? ", ..." : "") + copy, site.receiver()).read(read(site, ours.size())));
       }
     }
     return findings;

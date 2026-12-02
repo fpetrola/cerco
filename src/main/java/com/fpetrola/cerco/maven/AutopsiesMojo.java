@@ -10,7 +10,7 @@ public final class AutopsiesMojo extends AbstractCercoMojo {
 
   @Override
   protected void run() {
-    Catalog catalog = new Catalog(new com.fpetrola.cerco.model.Layout(root()).autopsies());
+    Catalog catalog = new Catalog(layout().autopsies());
     StringBuilder out = new StringBuilder("cerco autopsies: " + catalog.done().size() + " filed in .cerco/autopsies/\n");
     new Backlog(catalog).wanted().forEach(wanted -> out.append("\n").append(wanted.ruleId()).append("  asked by ")
         .append(wanted.autopsies().size()).append(": ").append(String.join(", ", wanted.autopsies())));

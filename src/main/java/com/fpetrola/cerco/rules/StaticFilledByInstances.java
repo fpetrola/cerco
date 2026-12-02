@@ -77,9 +77,9 @@ public final class StaticFilledByInstances extends FileRule {
       type.getMethods().stream().filter(method -> !method.isStatic()).forEach(ofInstances::add);
       ofInstances
           .forEach(member -> changedBy(member, type.getNameAsString()).filter(shared::contains).distinct()
-              .forEach(field -> findings.add(finding(file, member, enclosing.signatureOf(member) + "|" + field,
+              .forEach(field -> findings.add(finding(file, member,
                   "`" + field + "` is static and " + enclosing.signatureOf(member) + " changes it: every instance "
-                      + "writes into what all of them share"))));
+                      + "writes into what all of them share", enclosing.signatureOf(member), field))));
     }
     return findings;
   }

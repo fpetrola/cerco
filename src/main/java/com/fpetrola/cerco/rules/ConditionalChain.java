@@ -37,8 +37,8 @@ public final class ConditionalChain extends DecisionRule {
     return unit.findAll(IfStmt.class).stream()
         .filter(this::isChainHead)
         .filter(head -> branches(head) >= BRANCHES)
-        .map(head -> reader.ofChain(finding(file, head, enclosing.of(head) + "|if-chain",
-            branches(head) + " branches in " + enclosing.of(head)), head))
+        .map(head -> reader.ofChain(finding(file, head,
+            branches(head) + " branches in " + enclosing.of(head), enclosing.of(head), "if-chain"), head))
         .toList();
   }
 

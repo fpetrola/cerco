@@ -3,7 +3,7 @@ package com.fpetrola.cerco.golden;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.engine.Scope;
-import com.fpetrola.cerco.engine.Sources;
+import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.exemptions.Loaded;
 import com.fpetrola.cerco.model.Finding;
@@ -79,14 +79,11 @@ class ApprovalScriptGoldenTest {
   }
 
   private Path write(String name, String code) throws IOException {
-    Path file = root.resolve(name);
-    Files.createDirectories(file.getParent());
-    Files.writeString(file, code);
-    return file;
+    return new ScratchProject(root).write(name, code);
   }
 
   private Scope reactor() {
-    Sources sources = new Sources(root, sealing.generatedGlobs());
+    SourceTree sources = new SourceTree(root, sealing.generatedGlobs());
     List<SourceFile> tests = sources.under(List.of(root.resolve("src/test/java")));
     return new Scope("reactor", sources.under(List.of(root.resolve("src/main/java"))), true, tests);
   }
@@ -123,7 +120,7 @@ class ApprovalScriptGoldenTest {
     engine.witness().accept();
     engine.autopsies().accept(awaiting);
     if (!unsigned.isEmpty()) {
-      new Proposal(root, seal).sign(unsigned, APPROVER, today);
+      new Proposal(new Layout(root), seal).sign(unsigned, APPROVER, today);
     }
     console.printf("cerco: approved and recorded in %s; commit it%n", engine.approvalFile());
   }
@@ -136,7 +133,7 @@ class ApprovalScriptGoldenTest {
     }
     if (unsigned.isEmpty() && Files.isRegularFile(new Layout(root).proposal())) {
       console.printf("  but not .cerco/surface/pending/proposal.md, which is not complete; the seal stays as it is:%n");
-      new Proposal(root, seal).missing().forEach(item -> console.printf("    - %s%n", item));
+      new Proposal(new Layout(root), seal).missing().forEach(item -> console.printf("    - %s%n", item));
     }
     seal.dropped().forEach(gone -> console.printf("  noting what left the seal since the last signature: %s%n", gone));
     return unsigned;

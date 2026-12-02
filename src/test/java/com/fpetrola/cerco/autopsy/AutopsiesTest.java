@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.engine.Scope;
-import com.fpetrola.cerco.engine.Sources;
+import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.model.Settings;
 import java.io.IOException;
@@ -50,7 +50,7 @@ class AutopsiesTest {
   }
 
   private Scope scope(Path root) {
-    return new Scope("test", new Sources(root, Settings.DEFAULTS.generatedGlobs())
+    return new Scope("test", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
         .under(List.of(root.resolve("src/main/java"))), true);
   }
 

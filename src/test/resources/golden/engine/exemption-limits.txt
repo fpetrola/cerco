@@ -1,0 +1,348 @@
+################ exemptions at and past their limits
+--- report
+cerco RED: 0 new finding(s) in reactor (8 files, 0 frozen, 0 solved, 7 exempted, 0 autopsy(ies) owed, 4 problem(s), <millis> ms)
+problems:
+  - exemption #2 no-switch on src/main/java/p/W.java, until version 1.0 (decision: kept until this very version, which has come): covers 1, expired at version 1.0 (project is 1.0); remove it or let a human renew it
+  - exemption #3 no-switch on src/main/java/q/**, budget 1 (decision: a budget of one switch for the q package): covers 2, over budget: covers 2 findings, allowed 1; remove it or let a human renew it
+  - exemption #5 no-switch on src/main/java/p/D.java, until 2026-11-01 (decision: kept until a date that has already passed): covers 1, expired on 2026-11-01; remove it or let a human renew it
+  - exemption #7 no-switch on src/main/java/r/**, until 2027-01-01 (decision: covers a package that has no switch at all) covers nothing any more; remove it
+notes:
+  - #1 no-switch on src/main/java/p/V.java, until version 2.0 (decision: kept until the next major version, a person said): covers 1, until version 2.0 (project is 1.0)
+  - #4 no-cast on src/main/java/p/**, budget 3 (decision: a budget of three casts for the p package): covers 1, budget 1 of 3
+  - #6 no-switch on src/main/java/p/E.java, until 2026-11-20 (decision: kept until a date eleven days ahead): covers 1, expires in 11 days (2026-11-20)
+No new finding: what remains is a human's to settle (`mvn cerco:approve` at a terminal, or editing .cerco/sealed/exemptions.yaml). Not yours; tell them and carry on.
+--- tree
+=== .cerco/sealed/approved
+#cerco approval: a human signed the exemptions and the configuration as they stand
+#<stored at>
+by=a person
+exemptions=0076060c39237dadbebc4713058df4bd79c4fe6ff9f35c0adbaccdce6cd31c64
+on=2026-11-09
+=== .cerco/sealed/baseline/digests
+4e276d5156e8e9cff9ee2021f02a3d16b46e6daba938ec986edabb7d42224b24	src/main/java/p/A.java
+f07dd3deff214bb8b57a56d8e9bdb63d6da11cf21391080ea20d01f21bd9a9b3	src/main/java/p/D.java
+7ae112c4453f4b02ca65949fc37ebfbea6a0238890b4f6ead637a86920a767bb	src/main/java/p/E.java
+1cf0ef3ed85dfc63eff003f0a45cb4dd3f2ce537ca784cd76139500a44e2a267	src/main/java/p/V.java
+e503ce5a5be5dd217f3252ca98f88e5b5fea3557b83f95907bbe0648039e399d	src/main/java/p/W.java
+32b5a708c05eb5d7277aa127f1fb87e14415d1cb589abb07046759718bf4a05f	src/main/java/p/Z.java
+f2d5fc35905869fb063eae5d4f6b6154e9d289a6f924902df555759f616065ca	src/main/java/q/X.java
+d3ef7b4ff2b16392989048d7f58b57e1c1e0b148245f304a0014e9e254a0b249	src/main/java/q/Y.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+db92c96107e0273b14e525ec55c480500055c6e9c5ae79241fe93518b8739eb0	project
+=== .cerco/sealed/exemptions.yaml
+exemptions:
+  - rule: no-switch
+    target: src/main/java/p/V.java
+    reason: kept until the next major version, a person said
+    category: decision
+    untilVersion: 2.0
+  - rule: no-switch
+    target: src/main/java/p/W.java
+    reason: kept until this very version, which has come
+    category: decision
+    untilVersion: 1.0
+  - rule: no-switch
+    target: src/main/java/q/**
+    reason: a budget of one switch for the q package
+    category: decision
+    budget: 1
+  - rule: no-cast
+    target: src/main/java/p/**
+    reason: a budget of three casts for the p package
+    category: decision
+    budget: 3
+  - rule: no-switch
+    target: src/main/java/p/D.java
+    reason: kept until a date that has already passed
+    category: decision
+    until: 2026-11-01
+  - rule: no-switch
+    target: src/main/java/p/E.java
+    reason: kept until a date eleven days ahead
+    category: decision
+    until: 2026-11-20
+  - rule: no-switch
+    target: src/main/java/r/**
+    reason: covers a package that has no switch at all
+    category: decision
+    until: 2027-01-01
+################ the project past every version
+--- report
+cerco RED: 0 new finding(s) in reactor (8 files, 0 frozen, 0 solved, 7 exempted, 0 autopsy(ies) owed, 5 problem(s), <millis> ms)
+problems:
+  - exemption #1 no-switch on src/main/java/p/V.java, until version 2.0 (decision: kept until the next major version, a person said): covers 1, expired at version 2.0 (project is 2.1); remove it or let a human renew it
+  - exemption #2 no-switch on src/main/java/p/W.java, until version 1.0 (decision: kept until this very version, which has come): covers 1, expired at version 1.0 (project is 2.1); remove it or let a human renew it
+  - exemption #3 no-switch on src/main/java/q/**, budget 1 (decision: a budget of one switch for the q package): covers 2, over budget: covers 2 findings, allowed 1; remove it or let a human renew it
+  - exemption #5 no-switch on src/main/java/p/D.java, until 2026-11-01 (decision: kept until a date that has already passed): covers 1, expired on 2026-11-01; remove it or let a human renew it
+  - exemption #7 no-switch on src/main/java/r/**, until 2027-01-01 (decision: covers a package that has no switch at all) covers nothing any more; remove it
+notes:
+  - #4 no-cast on src/main/java/p/**, budget 3 (decision: a budget of three casts for the p package): covers 1, budget 1 of 3
+  - #6 no-switch on src/main/java/p/E.java, until 2026-11-20 (decision: kept until a date eleven days ahead): covers 1, expires in 11 days (2026-11-20)
+No new finding: what remains is a human's to settle (`mvn cerco:approve` at a terminal, or editing .cerco/sealed/exemptions.yaml). Not yours; tell them and carry on.
+--- tree
+=== .cerco/sealed/approved
+#cerco approval: a human signed the exemptions and the configuration as they stand
+#<stored at>
+by=a person
+exemptions=0076060c39237dadbebc4713058df4bd79c4fe6ff9f35c0adbaccdce6cd31c64
+on=2026-11-09
+=== .cerco/sealed/baseline/digests
+4e276d5156e8e9cff9ee2021f02a3d16b46e6daba938ec986edabb7d42224b24	src/main/java/p/A.java
+f07dd3deff214bb8b57a56d8e9bdb63d6da11cf21391080ea20d01f21bd9a9b3	src/main/java/p/D.java
+7ae112c4453f4b02ca65949fc37ebfbea6a0238890b4f6ead637a86920a767bb	src/main/java/p/E.java
+1cf0ef3ed85dfc63eff003f0a45cb4dd3f2ce537ca784cd76139500a44e2a267	src/main/java/p/V.java
+e503ce5a5be5dd217f3252ca98f88e5b5fea3557b83f95907bbe0648039e399d	src/main/java/p/W.java
+32b5a708c05eb5d7277aa127f1fb87e14415d1cb589abb07046759718bf4a05f	src/main/java/p/Z.java
+f2d5fc35905869fb063eae5d4f6b6154e9d289a6f924902df555759f616065ca	src/main/java/q/X.java
+d3ef7b4ff2b16392989048d7f58b57e1c1e0b148245f304a0014e9e254a0b249	src/main/java/q/Y.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+db92c96107e0273b14e525ec55c480500055c6e9c5ae79241fe93518b8739eb0	project
+=== .cerco/sealed/exemptions.yaml
+exemptions:
+  - rule: no-switch
+    target: src/main/java/p/V.java
+    reason: kept until the next major version, a person said
+    category: decision
+    untilVersion: 2.0
+  - rule: no-switch
+    target: src/main/java/p/W.java
+    reason: kept until this very version, which has come
+    category: decision
+    untilVersion: 1.0
+  - rule: no-switch
+    target: src/main/java/q/**
+    reason: a budget of one switch for the q package
+    category: decision
+    budget: 1
+  - rule: no-cast
+    target: src/main/java/p/**
+    reason: a budget of three casts for the p package
+    category: decision
+    budget: 3
+  - rule: no-switch
+    target: src/main/java/p/D.java
+    reason: kept until a date that has already passed
+    category: decision
+    until: 2026-11-01
+  - rule: no-switch
+    target: src/main/java/p/E.java
+    reason: kept until a date eleven days ahead
+    category: decision
+    until: 2026-11-20
+  - rule: no-switch
+    target: src/main/java/r/**
+    reason: covers a package that has no switch at all
+    category: decision
+    until: 2027-01-01
+################ one file only: what covers nothing is no problem
+--- report
+cerco RED: 0 new finding(s) in quick (1 files, 0 frozen, 0 solved, 1 exempted, 0 autopsy(ies) owed, 2 problem(s), <millis> ms)
+problems:
+  - exemption #2 no-switch on src/main/java/p/W.java, until version 1.0 (decision: kept until this very version, which has come): covers 0, expired at version 1.0 (project is 1.0); remove it or let a human renew it
+  - exemption #5 no-switch on src/main/java/p/D.java, until 2026-11-01 (decision: kept until a date that has already passed): covers 0, expired on 2026-11-01; remove it or let a human renew it
+notes:
+  - #1 no-switch on src/main/java/p/V.java, until version 2.0 (decision: kept until the next major version, a person said): covers 0, until version 2.0 (project is 1.0)
+  - #3 no-switch on src/main/java/q/**, budget 1 (decision: a budget of one switch for the q package): covers 0, budget 0 of 1
+  - #4 no-cast on src/main/java/p/**, budget 3 (decision: a budget of three casts for the p package): covers 0, budget 0 of 3
+  - #6 no-switch on src/main/java/p/E.java, until 2026-11-20 (decision: kept until a date eleven days ahead): covers 1, expires in 11 days (2026-11-20)
+  - #7 no-switch on src/main/java/r/**, until 2027-01-01 (decision: covers a package that has no switch at all): covers 0, expires in 53 days (2027-01-01)
+No new finding: what remains is a human's to settle (`mvn cerco:approve` at a terminal, or editing .cerco/sealed/exemptions.yaml). Not yours; tell them and carry on.
+--- tree
+=== .cerco/sealed/approved
+#cerco approval: a human signed the exemptions and the configuration as they stand
+#<stored at>
+by=a person
+exemptions=0076060c39237dadbebc4713058df4bd79c4fe6ff9f35c0adbaccdce6cd31c64
+on=2026-11-09
+=== .cerco/sealed/baseline/digests
+4e276d5156e8e9cff9ee2021f02a3d16b46e6daba938ec986edabb7d42224b24	src/main/java/p/A.java
+f07dd3deff214bb8b57a56d8e9bdb63d6da11cf21391080ea20d01f21bd9a9b3	src/main/java/p/D.java
+7ae112c4453f4b02ca65949fc37ebfbea6a0238890b4f6ead637a86920a767bb	src/main/java/p/E.java
+1cf0ef3ed85dfc63eff003f0a45cb4dd3f2ce537ca784cd76139500a44e2a267	src/main/java/p/V.java
+e503ce5a5be5dd217f3252ca98f88e5b5fea3557b83f95907bbe0648039e399d	src/main/java/p/W.java
+32b5a708c05eb5d7277aa127f1fb87e14415d1cb589abb07046759718bf4a05f	src/main/java/p/Z.java
+f2d5fc35905869fb063eae5d4f6b6154e9d289a6f924902df555759f616065ca	src/main/java/q/X.java
+d3ef7b4ff2b16392989048d7f58b57e1c1e0b148245f304a0014e9e254a0b249	src/main/java/q/Y.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+db92c96107e0273b14e525ec55c480500055c6e9c5ae79241fe93518b8739eb0	project
+=== .cerco/sealed/exemptions.yaml
+exemptions:
+  - rule: no-switch
+    target: src/main/java/p/V.java
+    reason: kept until the next major version, a person said
+    category: decision
+    untilVersion: 2.0
+  - rule: no-switch
+    target: src/main/java/p/W.java
+    reason: kept until this very version, which has come
+    category: decision
+    untilVersion: 1.0
+  - rule: no-switch
+    target: src/main/java/q/**
+    reason: a budget of one switch for the q package
+    category: decision
+    budget: 1
+  - rule: no-cast
+    target: src/main/java/p/**
+    reason: a budget of three casts for the p package
+    category: decision
+    budget: 3
+  - rule: no-switch
+    target: src/main/java/p/D.java
+    reason: kept until a date that has already passed
+    category: decision
+    until: 2026-11-01
+  - rule: no-switch
+    target: src/main/java/p/E.java
+    reason: kept until a date eleven days ahead
+    category: decision
+    until: 2026-11-20
+  - rule: no-switch
+    target: src/main/java/r/**
+    reason: covers a package that has no switch at all
+    category: decision
+    until: 2027-01-01

@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Measure;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
@@ -22,6 +23,7 @@ public final class MethodLength implements BudgetRule {
   private static final int ASKS = 8;
   private final int ceiling;
   private final Enclosing enclosing = new Enclosing();
+  private final SourceLine sourceLine = new SourceLine();
 
   public MethodLength(int ceiling) {
     this.ceiling = ceiling;
@@ -93,10 +95,10 @@ public final class MethodLength implements BudgetRule {
   }
 
   private Measure measure(ParsedFile file, CallableDeclaration<?> callable) {
-    int begin = callable.getBegin().map(position -> position.line).orElse(1);
+    int begin = sourceLine.of(callable);
     int end = callable.getEnd().map(position -> position.line).orElse(begin);
     String name = enclosing.signatureOf(callable);
-    Measure measure = new Measure(file.name() + "|" + name, file.name(), begin, end - begin + 1,
+    Measure measure = new Measure(Key.of(file.name(), name), file.name(), begin, end - begin + 1,
         (end - begin + 1) + " lines in " + name);
     return measure.value() > ceiling ? measure.read(read(callable, measure.value())) : measure;
   }

@@ -88,8 +88,9 @@ public final class AbsenceAsState extends FileRule {
       asked.forEach((field, methods) -> {
         if (methods.size() >= METHODS) {
           String where = enclosing.nameOf(type) + "." + field.getNameAsString();
-          Finding finding = finding(file, field, where, "`" + field.getNameAsString() + "` is compared with null "
-              + "in " + methods.size() + " methods of " + enclosing.nameOf(type) + ": " + String.join(", ", methods));
+          Finding finding = finding(file, field, "`" + field.getNameAsString() + "` is compared with null "
+              + "in " + methods.size() + " methods of " + enclosing.nameOf(type) + ": " + String.join(", ", methods),
+                  where);
           findings.add(arrival(type, field.getNameAsString()).map(finding::read).orElse(finding));
         }
       });

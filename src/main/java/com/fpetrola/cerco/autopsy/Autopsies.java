@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.autopsy;
 
 import com.fpetrola.cerco.baseline.BaselineStore;
+import com.fpetrola.cerco.model.Layout;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -21,10 +22,10 @@ public final class Autopsies {
   private final Catalog catalog;
   private final FormCheck check;
 
-  public Autopsies(Path root, Set<String> rules, BaselineStore frozen) {
-    this.ledger = new Ledger(new com.fpetrola.cerco.model.Layout(root).owed());
-    this.catalog = new Catalog(new com.fpetrola.cerco.model.Layout(root).autopsies());
-    this.check = new FormCheck(new References(root), catalog, rules, frozen);
+  public Autopsies(Layout layout, Set<String> rules, BaselineStore frozen) {
+    this.ledger = new Ledger(layout.owed());
+    this.catalog = new Catalog(layout.autopsies());
+    this.check = new FormCheck(new References(layout.root()), catalog, rules, frozen);
   }
 
   /** Owes an autopsy for each rule that lost findings in this run, or adds them to the one already owed for it. */

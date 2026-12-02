@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
 import com.fpetrola.cerco.project.Declared;
 import com.fpetrola.cerco.project.Imports;
@@ -32,7 +33,7 @@ public final class UnpackedAtTheCall extends PlacesRule<UnpackedAtTheCall.Site> 
    * One call: where, in which member, what is called, the object taken apart with the type it was declared as when
    * the file shows it, and the parts asked of it, by name and as written.
    */
-  public record Site(String file, int line, String member, String called, String owner, Optional<Chain> type,
+  public record Site(Where where, String called, String owner, Optional<Chain> type,
       List<String> parts, String written) implements Place {
   }
 
@@ -83,7 +84,7 @@ public final class UnpackedAtTheCall extends PlacesRule<UnpackedAtTheCall.Site> 
     List<Site> sites = new ArrayList<>();
     byOwner.forEach((owner, asked) -> {
       if (asked.size() >= PARTS) {
-        sites.add(new Site(file.name(), line(call), enclosing.of(call), called, owner,
+        sites.add(new Site(where(file, call, enclosing.of(call)), called, owner,
             asked.stream().findFirst().flatMap(this::whole).flatMap(names::chainOf),
             asked.stream().map(this::part).toList(),
             clipped(asked.stream().map(Expression::toString).reduce((a, b) -> a + ", " + b).orElse(""))));
@@ -109,9 +110,8 @@ public final class UnpackedAtTheCall extends PlacesRule<UnpackedAtTheCall.Site> 
   protected List<Finding> conclude(List<Site> sites, Project project) {
     return sites.stream().filter(site -> site.type().flatMap(project::typeOf).flatMap(project::declared).filter(owner -> site.parts().stream().allMatch(part -> holds(owner, part)))
             .isPresent())
-        .map(site -> new Finding(id(), site.file(), site.line(), site.file() + "|" + site.member() + "|"
-            + site.called() + "|" + site.owner(), "`" + site.called() + "(...)` is handed " + site.parts().size()
-            + " parts of `" + site.owner() + "`: " + site.written())).toList();
+        .map(site -> site.finding(id(), "`" + site.called() + "(...)` is handed " + site.parts().size()
+            + " parts of `" + site.owner() + "`: " + site.written(), site.called(), site.owner())).toList();
   }
 
   private boolean holds(Declared owner, String part) {

@@ -4,6 +4,7 @@ import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.rules.Decision.Effect;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -37,8 +38,8 @@ public final class EnumDecidedAcross extends IndexingRule<Set<String>, EnumDecid
    * One decision: where, in which member, the constants it names, the enum they were written with when they were,
    * and what its branches do.
    */
-  public record Site(String file, int line, String member, Set<String> constants, Optional<String> qualifier,
-      Effect effect) {
+  public record Site(Where where, Set<String> constants, Optional<String> qualifier,
+      Effect effect) implements Place {
 
     /** Whether the constants it names may be those of an enum: all of them are, and it was not written with another. */
     boolean decidesOver(String name, Set<String> itsConstants) {
@@ -47,9 +48,8 @@ public final class EnumDecidedAcross extends IndexingRule<Set<String>, EnumDecid
 
     /** The finding of this decision over an enum that so many members decide over. */
     Finding found(String rule, String name, int members) {
-      return new Finding(rule, file, line, file + "|" + member + "|" + name + "|" + String.join(",", constants),
-          member + " decides over " + name + " (" + String.join(", ", constants) + "); " + members
-              + " members decide over its constants");
+      return where.finding(rule, member() + " decides over " + name + " (" + String.join(", ", constants) + "); "
+          + members + " members decide over its constants", name, String.join(",", constants));
     }
   }
 
@@ -100,13 +100,13 @@ public final class EnumDecidedAcross extends IndexingRule<Set<String>, EnumDecid
     }
     Decisions reader = new Decisions(unit);
     unit.findAll(SwitchStmt.class).forEach(decision -> labels(decision).ifPresent(names -> gathered.sites().add(
-        new Site(file.name(), line(decision), enclosing.of(decision), names, Optional.empty(),
+        new Site(where(file, decision, enclosing.of(decision)), names, Optional.empty(),
             reader.effectOf(decision, decision, false)))));
     unit.findAll(SwitchExpr.class).forEach(decision -> labels(decision).ifPresent(names -> gathered.sites().add(
-        new Site(file.name(), line(decision), enclosing.of(decision), names, Optional.empty(),
+        new Site(where(file, decision, enclosing.of(decision)), names, Optional.empty(),
             reader.effectOf(decision, decision, true)))));
     unit.findAll(BinaryExpr.class, this::comparesWithAConstant).forEach(test -> qualified(test).ifPresent(constant ->
-        gathered.sites().add(new Site(file.name(), line(test), enclosing.of(test),
+        gathered.sites().add(new Site(where(file, test, enclosing.of(test)),
             Set.of(constant.getNameAsString()), Optional.of(constant.getScope().toString()), Effect.UNKNOWN))));
   }
 

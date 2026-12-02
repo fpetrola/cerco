@@ -1,17 +1,13 @@
 package com.fpetrola.cerco.exemptions;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.io.UncheckedIOException;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import com.fpetrola.cerco.io.KeyValueFile;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Properties;
+import java.util.TreeMap;
 
 /**
  * A human's signature over the exemptions and over any configuration that differs from the defaults: the digests
@@ -20,18 +16,9 @@ import java.util.Properties;
 public record Approval(Optional<String> exemptionsDigest, Optional<String> configDigest, String by, String on) {
 
   public static Approval read(Path file) {
-    if (!Files.exists(file)) {
-      return new Approval(Optional.empty(), Optional.empty(), "", "");
-    }
-    Properties properties = new Properties();
-    try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-      properties.load(reader);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read the approval file " + file, e);
-    }
-    return new Approval(Optional.ofNullable(properties.getProperty("exemptions")),
-        Optional.ofNullable(properties.getProperty("config")), properties.getProperty("by", ""),
-        properties.getProperty("on", ""));
+    Map<String, String> values = new KeyValueFile(file, "the approval file " + file).read();
+    return new Approval(Optional.ofNullable(values.get("exemptions")), Optional.ofNullable(values.get("config")),
+        values.getOrDefault("by", ""), values.getOrDefault("on", ""));
   }
 
   /** A signature over the exemptions as they stand and, when the configuration is not the default, over it. */
@@ -55,18 +42,12 @@ public record Approval(Optional<String> exemptionsDigest, Optional<String> confi
   }
 
   public void write(Path file) {
-    Properties properties = new Properties();
-    exemptionsDigest.ifPresent(digest -> properties.setProperty("exemptions", digest));
-    configDigest.ifPresent(digest -> properties.setProperty("config", digest));
-    properties.setProperty("by", by);
-    properties.setProperty("on", on);
-    try {
-      Files.createDirectories(file.getParent());
-      try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-        properties.store(writer, "cerco approval: a human signed the exemptions and the configuration as they stand");
-      }
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not write the approval file " + file, e);
-    }
+    Map<String, String> values = new TreeMap<>();
+    exemptionsDigest.ifPresent(digest -> values.put("exemptions", digest));
+    configDigest.ifPresent(digest -> values.put("config", digest));
+    values.put("by", by);
+    values.put("on", on);
+    new KeyValueFile(file, "the approval file " + file).write("cerco approval: a human signed the exemptions and the "
+        + "configuration as they stand", values);
   }
 }

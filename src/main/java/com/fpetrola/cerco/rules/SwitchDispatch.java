@@ -38,16 +38,16 @@ public final class SwitchDispatch extends DecisionRule {
     for (SwitchStmt statement : unit.findAll(SwitchStmt.class)) {
       String where = enclosing.of(statement);
       String selector = clipped(statement.getSelector().toString());
-      out.add(reader.ofSwitch(finding(file, statement, where + "|switch(" + selector + ")", "switch over `"
-          + selector + "` with " + statement.getEntries().size() + " entries in " + where), statement, statement,
-          false));
+      out.add(reader.ofSwitch(finding(file, statement, "switch over `" + selector + "` with "
+          + statement.getEntries().size() + " entries in " + where, where, "switch(" + selector + ")"), statement,
+          statement, false));
     }
     for (SwitchExpr expression : unit.findAll(SwitchExpr.class)) {
       String where = enclosing.of(expression);
       String selector = clipped(expression.getSelector().toString());
-      out.add(reader.ofSwitch(finding(file, expression, where + "|switch(" + selector + ")", "switch expression over `"
-          + selector + "` with " + expression.getEntries().size() + " entries in " + where), expression, expression,
-          true));
+      out.add(reader.ofSwitch(finding(file, expression, "switch expression over `" + selector + "` with "
+          + expression.getEntries().size() + " entries in " + where, where, "switch(" + selector + ")"), expression,
+          expression, true));
     }
     return out;
   }

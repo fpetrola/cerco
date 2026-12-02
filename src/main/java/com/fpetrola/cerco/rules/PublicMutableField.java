@@ -49,7 +49,7 @@ public final class PublicMutableField extends FileRule {
         String owner = enclosing.typeOf(field);
         for (VariableDeclarator variable : field.getVariables()) {
           String name = owner + "." + variable.getNameAsString();
-          out.add(finding(file, variable, name, "public mutable field " + name));
+          out.add(finding(file, variable, "public mutable field " + name, name));
         }
       }
     }

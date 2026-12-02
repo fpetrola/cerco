@@ -1,6 +1,6 @@
 package com.fpetrola.cerco.engine;
 
-import com.fpetrola.cerco.exemptions.Digest;
+import com.fpetrola.cerco.model.Digest;
 import com.fpetrola.cerco.model.ParsedFile;
 import java.util.Map;
 import java.util.TreeMap;

@@ -61,8 +61,9 @@ public final class NotifiedByCaller extends FileRule {
       return IntStream.range(1, statements.size())
           .filter(i -> announces(statements.get(i)))
           .mapToObj(i -> foreignSetter(statements.get(i - 1))).flatMap(Optional::stream);
-    }).map(set -> finding(file, set, enclosing.of(set) + "|" + clipped(set.toString()),
-        "`" + clipped(set.toString()) + "` is announced by the caller, in " + enclosing.of(set))).toList();
+    }).map(set -> finding(file, set,
+        "`" + clipped(set.toString()) + "` is announced by the caller, in " + enclosing.of(set), enclosing.of(set),
+            clipped(set.toString()))).toList();
   }
 
   private Optional<MethodCallExpr> foreignSetter(Statement statement) {

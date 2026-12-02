@@ -13,7 +13,7 @@ class RulesTest {
   private final Snippets snippets = new Snippets();
 
   private List<String> keys(Rule rule, String code) {
-    return snippets.findings(rule, code).stream().map(Finding::key).toList();
+    return snippets.findings(rule, code).stream().map(finding -> finding.key().text()).toList();
   }
 
   @Test
@@ -37,9 +37,9 @@ class RulesTest {
         "package p; class A { boolean f(Object o) { return o instanceof String || o.getClass() == A.class; }"
             + " void g(Object o) { if (o instanceof String s) { s.length(); } o.getClass().getName(); } }");
     assertEquals(3, found.size());
-    assertTrue(found.get(0).key().endsWith("|p.A.f(Object)|instanceof String"));
-    assertTrue(found.get(1).key().endsWith("|p.A.f(Object)|getClass()=="));
-    assertTrue(found.get(2).key().endsWith("|p.A.g(Object)|instanceof String"));
+    assertTrue(found.get(0).key().text().endsWith("|p.A.f(Object)|instanceof String"));
+    assertTrue(found.get(1).key().text().endsWith("|p.A.f(Object)|getClass()=="));
+    assertTrue(found.get(2).key().text().endsWith("|p.A.g(Object)|instanceof String"));
   }
 
   @Test
@@ -68,7 +68,7 @@ class RulesTest {
             + " try { f(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }"
             + " try { f(); } catch (Exception ignored) { return; } } }");
     assertEquals(2, found.size());
-    assertTrue(found.get(0).key().endsWith("|p.A.f()|catch(Exception)"));
+    assertTrue(found.get(0).key().text().endsWith("|p.A.f()|catch(Exception)"));
   }
 
   @Test
@@ -93,7 +93,7 @@ class RulesTest {
     assertTrue(new FileLength(400).inspect(List.of(file)).isEmpty());
     List<Finding> methods = new MethodLength(40).inspect(List.of(file));
     assertEquals(1, methods.size());
-    assertEquals("src/main/java/p/A.java|p.A.f()", methods.get(0).key());
+    assertEquals("src/main/java/p/A.java|p.A.f()", methods.get(0).key().text());
     assertTrue(methods.get(0).detail().contains("47 lines in p.A.f() (ceiling 40)"));
   }
 
@@ -115,14 +115,14 @@ class RulesTest {
         snippets.parse("src/main/java/b/B.java", "package b; import a.A.Inner; class B { Object a; }"),
         snippets.parse("src/main/java/c/C.java", "package c; import a.*; import java.util.List; class C {}")));
     assertEquals(1, found.size());
-    assertEquals("src/main/java/a/A.java|cycle:a,b", found.get(0).key());
+    assertEquals("src/main/java/a/A.java|cycle:a,b", found.get(0).key().text());
   }
 
   @Test
   void filesThatDoNotParseAreFindings() {
     List<Finding> found = new Unparseable().inspect(List.of(snippets.parse("src/main/java/p/A.java", "class {")));
     assertEquals(1, found.size());
-    assertEquals("src/main/java/p/A.java|parse", found.get(0).key());
+    assertEquals("src/main/java/p/A.java|parse", found.get(0).key().text());
   }
 
   @Test

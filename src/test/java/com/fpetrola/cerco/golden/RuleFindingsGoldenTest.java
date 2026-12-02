@@ -72,7 +72,7 @@ class RuleFindingsGoldenTest {
 
   private static String line(Rule rule, CorpusUnit unit, Finding finding) {
     return String.join("\t", rule.id(), unit.name(), finding.file(), String.valueOf(finding.line()),
-        flat(finding.key()), flat(finding.detail()), flat(finding.reading().map(Reading::line).orElse("-")));
+        flat(finding.key().text()), flat(finding.detail()), flat(finding.reading().map(Reading::line).orElse("-")));
   }
 
   private static String flat(String text) {

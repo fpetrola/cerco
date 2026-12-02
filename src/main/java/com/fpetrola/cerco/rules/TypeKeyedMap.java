@@ -51,8 +51,9 @@ public final class TypeKeyedMap extends FileRule {
   protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(ClassOrInterfaceType.class).stream()
         .filter(this::isMapKeyedByClass)
-        .map(type -> finding(file, type, enclosing.of(type) + "|" + clipped(type.toString()),
-            "`" + clipped(type.toString()) + "` in " + enclosing.of(type)))
+        .map(type -> finding(file, type,
+            "`" + clipped(type.toString()) + "` in " + enclosing.of(type), enclosing.of(type),
+                clipped(type.toString())))
         .toList();
   }
 

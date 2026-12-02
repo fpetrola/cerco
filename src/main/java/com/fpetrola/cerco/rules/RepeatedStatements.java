@@ -1,22 +1,21 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.model.Digest;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Family;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.Statement;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** The same run of statements appearing twice: a method that was never extracted. */
 public final class RepeatedStatements extends ProjectRule<RepeatedStatements.Seen> {
@@ -118,27 +117,19 @@ public final class RepeatedStatements extends ProjectRule<RepeatedStatements.See
       String type = enclosing.typeOf(block).replaceAll(".*\\.", "");
       for (int i = 0; i + WINDOW <= statements.size(); i++) {
         long digest = digest(statements.subList(i, i + WINDOW));
-        int line = statements.get(i).getBegin().map(position -> position.line).orElse(1);
+        int line = line(statements.get(i));
         Site here = new Site(name, type, member, line);
         Site first = seen.putIfAbsent(digest, here);
         if (first != null) {
-          out.add(new Repeat(new Finding(id(), name, line, name + "|" + member + "|" + Long.toHexString(digest),
-              WINDOW + " statements in " + member + " repeat " + first.where()), here, first));
+          out.add(new Repeat(new Where(name, line, member).finding(id(), WINDOW + " statements in " + member
+              + " repeat " + first.where(), Long.toHexString(digest)), here, first));
         }
       }
     }
   }
 
   private long digest(List<Statement> statements) {
-    try {
-      MessageDigest sha = MessageDigest.getInstance("SHA-256");
-      for (Statement statement : statements) {
-        sha.update(statement.toString().replaceAll("\\s+", " ").getBytes(StandardCharsets.UTF_8));
-        sha.update((byte) '\n');
-      }
-      return ByteBuffer.wrap(sha.digest()).getLong();
-    } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("SHA-256 is part of every JVM", e);
-    }
+    return Digest.of(statements.stream().map(statement -> statement.toString().replaceAll("\\s+", " ") + "\n")
+        .collect(Collectors.joining())).head();
   }
 }

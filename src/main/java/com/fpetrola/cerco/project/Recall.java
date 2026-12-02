@@ -2,8 +2,7 @@ package com.fpetrola.cerco.project;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import com.fpetrola.cerco.io.Attempt;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -25,12 +24,10 @@ public final class Recall {
 
   /** Writes down everything a project that saw every file declares. */
   public void keep(Project project) {
-    try {
+    new Attempt("could not keep what the project declares in " + file).run(() -> {
       Files.createDirectories(file.getParent());
       mapper.writeValue(file.toFile(), project.everything());
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not keep what the project declares in " + file, e);
-    }
+    });
   }
 
   /** Gives a project what was kept, when something was; answers with what went wrong when it could not be read. */
@@ -38,14 +35,13 @@ public final class Recall {
     if (!Files.isRegularFile(file)) {
       return Optional.empty();
     }
-    try {
+    return new Attempt("could not read " + file).getOr(() -> {
       List<Declared> kept = mapper.readValue(file.toFile(),
           mapper.getTypeFactory().constructCollectionType(List.class, Declared.class));
       project.recall(kept);
-      return Optional.empty();
-    } catch (IOException unreadable) {
-      return Optional.of("what the last whole run learnt about the project (" + file + ") could not be read, so "
-          + "findings may say less about what is missing until the next whole run: " + unreadable.getMessage());
-    }
+      return Optional.<String>empty();
+    }, unreadable -> Optional.of("what the last whole run learnt about the project (" + file + ") could not be "
+        + "read, so findings may say less about what is missing until the next whole run: "
+        + unreadable.getMessage()));
   }
 }

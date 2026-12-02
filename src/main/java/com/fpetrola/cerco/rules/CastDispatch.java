@@ -60,7 +60,7 @@ public final class CastDispatch extends TypeTestRule {
   private Finding found(In in, Node node) {
     String where = enclosing.of(node);
     String text = clipped(node.toString());
-    return finding(in.file(), node, where + "|" + text, "`" + text + "` in " + where);
+    return finding(in.file(), node, "`" + text + "` in " + where, where, text);
   }
 
   /** A cast names its type; `Type.class.cast(x)` and `Type.class::cast` name it through the class they are asked of. */

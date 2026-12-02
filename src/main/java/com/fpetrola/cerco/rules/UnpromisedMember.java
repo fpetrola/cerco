@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.project.Declared;
 import com.fpetrola.cerco.project.Location;
@@ -68,8 +69,8 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
     }
 
     Finding finding(String rule) {
-      return new Finding(rule, file, line, file + "|" + type + "." + name + "/" + arity, type + "." + name + " ("
-          + arity + " parameters) is promised by no interface " + type + " implements");
+      return Key.of(file, type + "." + name + "/" + arity).finding(rule, line, type + "." + name + " (" + arity
+          + " parameters) is promised by no interface " + type + " implements");
     }
   }
 
@@ -193,13 +194,13 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
 
   private Finding field(ParsedFile file, String type, FieldDeclaration field) {
     String names = field.getVariables().stream().map(variable -> variable.getNameAsString()).toList().toString();
-    return new Finding(id(), file.name(), line(field), file.name() + "|" + type + ".field" + names,
+    return Key.of(file.name(), type + ".field" + names).finding(id(), line(field),
         "field " + type + "." + names + " is not private: a class shows what it does, not what it holds");
   }
 
   private Finding entrance(ParsedFile file, String type, CallableDeclaration<?> callable) {
     String what = type + "." + callable.getDeclarationAsString(false, false, false);
-    return new Finding(id(), file.name(), line(callable), file.name() + "|" + what, what + " is an entrance to the "
+    return Key.of(file.name(), what).finding(id(), line(callable), what + " is an entrance to the "
         + "module the seal does not have: propose it, or keep it out of reach");
   }
 }

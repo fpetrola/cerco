@@ -2,6 +2,7 @@ package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Location;
 import com.fpetrola.cerco.project.Project;
 import com.fpetrola.cerco.surface.Member;
@@ -79,7 +80,7 @@ public final class SealedSurface implements Rule {
         }
         List<Finding> found = new ArrayList<>();
         offered.forEach((module, members) -> seal.unsigned(module, members).forEach(member -> found.add(
-            new Finding(id(), member.file(), member.line(), member.file() + "|" + member.signature(),
+            new Where(member.file(), member.line(), member.signature()).finding(id(),
                 member.signature() + " is not in the sealed surface of " + (module.isEmpty() ? "the project" : module)))));
         return found;
       }

@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.project.Project;
 import java.util.ArrayList;
@@ -36,7 +37,7 @@ public final class Unparseable implements Rule {
       @Override
       public void visit(ParsedFile file) {
         file.problem().ifPresent(problem ->
-            findings.add(new Finding(id(), file.name(), 1, file.name() + "|parse", problem)));
+            findings.add(Key.of(file.name(), "parse").finding(id(), 1, problem)));
       }
 
       @Override

@@ -111,7 +111,7 @@ class NewRulesTest {
         snippets.parse("src/main/java/p/E.java", "package p; class E { public String toString() { return \"\"; } }"),
         snippets.parse("src/main/java/p/F.java", "package p; class F { public String toString() { return \"\"; } }")));
     assertEquals(3, found.size());
-    assertEquals("src/main/java/p/A.java|p.A.parts()", found.get(0).key());
+    assertEquals("src/main/java/p/A.java|p.A.parts()", found.get(0).key().text());
     assertTrue(found.get(0).detail().contains("same method as in 2 other type(s)"));
   }
 
@@ -252,7 +252,7 @@ class NewRulesTest {
     assertEquals(List.of("src/main/java/p/Two.java|p.Two.pair(Ref)|Ref|instanceof Ind",
         "src/main/java/p/Use.java|p.Use.memory(Ref)|Ref|cast Mem",
         "src/main/java/p/Use.java|p.Use.size(Ref)|Ref|instanceof Reg"),
-        found.stream().map(Finding::key).sorted().toList());
+        found.stream().map(finding -> finding.key().text()).sorted().toList());
     assertTrue(found.get(0).detail().contains("Ref (4 subtypes) is tested in 3 members of 2 types outside it; "
         + "the family already accepts RefVisitor"), found.get(0).detail());
   }
@@ -282,7 +282,8 @@ class NewRulesTest {
         snippets.parse("src/main/java/p/Pair.java", "package p; class Pair { Loop loop;"
             + " boolean same(Pair other) { return other.loop.equals(loop); } void again(Pair o) { o.loop.run(); } }")));
     assertEquals(List.of("src/main/java/p/Core.java|p.Core.pause()|speccy.loop",
-        "src/main/java/p/Core.java|p.Core.resume()|speccy.loop"), found.stream().map(Finding::key).sorted().toList());
+        "src/main/java/p/Core.java|p.Core.resume()|speccy.loop"),
+            found.stream().map(finding -> finding.key().text()).sorted().toList());
   }
 
   @Test
@@ -299,7 +300,8 @@ class NewRulesTest {
             + " void f(javax.swing.JPanel p) { for (Object o : p.getComponents()) {} } }"),
         snippets.parse("src/main/java/p/B.java", "package p; class B { void g(Desk d) { d.windows().forEach(W::show); } }")));
     assertEquals(List.of("src/main/java/p/A.java|p.A.a(Desk)|windows()", "src/main/java/p/A.java|p.A.b(Desk)|windows()",
-        "src/main/java/p/B.java|p.B.g(Desk)|windows()"), found.stream().map(Finding::key).sorted().toList());
+        "src/main/java/p/B.java|p.B.g(Desk)|windows()"),
+            found.stream().map(finding -> finding.key().text()).sorted().toList());
   }
 
   @Test
@@ -313,7 +315,8 @@ class NewRulesTest {
             + " int h(int x) { switch (x) { case 1: return 1; default: return 0; } }"
             + " boolean i(Thread t) { return t.getState() == Thread.State.NEW; } }")));
     assertEquals(List.of("src/main/java/p/Rows.java|p.Rows.f(Knob)|Kind|CHOICE,NUMBER",
-        "src/main/java/p/Settings.java|p.Settings.g(Knob)|Kind|SWITCH"), found.stream().map(Finding::key).sorted().toList());
+        "src/main/java/p/Settings.java|p.Settings.g(Knob)|Kind|SWITCH"),
+            found.stream().map(finding -> finding.key().text()).sorted().toList());
   }
 
   @Test

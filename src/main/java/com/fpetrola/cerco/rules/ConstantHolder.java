@@ -49,8 +49,9 @@ public final class ConstantHolder extends FileRule {
   protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(ClassOrInterfaceDeclaration.class).stream()
         .filter(this::isConstantHolder)
-        .map(type -> finding(file, type, enclosing.nameOf(type),
-            "type `" + type.getNameAsString() + "` holds " + type.getFields().size() + " constant(s) and no behaviour"))
+        .map(type -> finding(file, type,
+            "type `" + type.getNameAsString() + "` holds " + type.getFields().size() + " constant(s) and no behaviour",
+                enclosing.nameOf(type)))
         .toList();
   }
 

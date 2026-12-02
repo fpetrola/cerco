@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Declared;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -26,7 +27,7 @@ public final class KeptTogether extends PlacesRule<KeptTogether.Site> {
   private static final int FIELDS = 3;
 
   /** A type with enough fields to be compared: where it is declared, and its name. */
-  public record Site(String file, int line, String member, String type) implements Place {
+  public record Site(Where where, String type) implements Place {
   }
 
   @Override
@@ -62,7 +63,7 @@ public final class KeptTogether extends PlacesRule<KeptTogether.Site> {
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
     unit.findAll(TypeDeclaration.class).stream().filter(type -> type.getFields().size() >= FIELDS)
-        .forEach(type -> sites.add(new Site(file.name(), line(type), enclosing.nameOf(type),
+        .forEach(type -> sites.add(new Site(where(file, type, enclosing.nameOf(type)),
             type.getNameAsString())));
   }
 
@@ -85,9 +86,8 @@ public final class KeptTogether extends PlacesRule<KeptTogether.Site> {
       Site site = byType.get(type);
       List<String> holders = others.stream().filter(other -> shared(List.of(type, other), project)
           .containsAll(together)).toList();
-      findings.add(new Finding(id(), site.file(), site.line(), site.file() + "|" + site.member() + "|"
-          + String.join(",", together), site.member() + " keeps `" + clipped(String.join(", ", together)) + "`, as "
-          + holders.size() + " other types do: " + clipped(String.join(", ", holders))));
+      findings.add(site.finding(id(), site.member() + " keeps `" + clipped(String.join(", ", together))
+          + "`, as " + holders.size() + " other types do: " + clipped(String.join(", ", holders)), String.join(",", together)));
     }));
     return findings;
   }

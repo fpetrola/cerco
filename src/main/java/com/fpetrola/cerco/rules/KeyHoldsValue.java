@@ -58,9 +58,9 @@ public final class KeyHoldsValue extends FileRule {
     return unit.findAll(BlockStmt.class).stream().flatMap(block -> block.findAll(VariableDeclarator.class).stream()
         .filter(local -> local.getInitializer().filter(Expression::isObjectCreationExpr).isPresent())
         .flatMap(local -> block.findAll(MethodCallExpr.class).stream().filter(call -> keeps(call, local))))
-        .distinct().map(call -> finding(file, call, enclosing.of(call) + "|" + clipped(call.toString()),
+        .distinct().map(call -> finding(file, call,
             "`" + clipped(call.toString()) + "` keeps a key with the value it was built from, in "
-                + enclosing.of(call))).toList();
+                + enclosing.of(call), enclosing.of(call), clipped(call.toString()))).toList();
   }
 
   private boolean keeps(MethodCallExpr call, VariableDeclarator local) {

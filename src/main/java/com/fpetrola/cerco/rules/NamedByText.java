@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.expr.MethodCallExpr;
@@ -20,7 +21,7 @@ public final class NamedByText extends RepeatedRule<NamedByText.Site> {
   private static final Set<String> COMPARISONS = Set.of("equals", "equalsIgnoreCase");
 
   /** One comparison with a text: where, in which member, and the text. */
-  public record Site(String file, int line, String member, String text) implements Place {
+  public record Site(Where where, String text) implements Place {
   }
 
   public NamedByText() {
@@ -60,7 +61,7 @@ public final class NamedByText extends RepeatedRule<NamedByText.Site> {
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
     unit.findAll(StringLiteralExpr.class, this::compared).stream().filter(text -> named(text.getValue()))
-        .forEach(text -> sites.add(new Site(file.name(), line(text), enclosing.of(text), text.getValue())));
+        .forEach(text -> sites.add(new Site(where(file, text, enclosing.of(text)), text.getValue())));
   }
 
   /** A literal that is an operand of equals, or the label of a case. */
@@ -82,7 +83,7 @@ public final class NamedByText extends RepeatedRule<NamedByText.Site> {
 
   @Override
   protected Finding found(Site place, Shared<Site> shared, Project project) {
-    return finding(place, shared.what(), clipped(shared.what()) + " is compared in " + place.member() + "; "
-        + shared.members() + " members compare with it");
+    return finding(place, clipped(shared.what()) + " is compared in " + place.member() + "; "
+        + shared.members() + " members compare with it", shared.what());
   }
 }

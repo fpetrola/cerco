@@ -3,7 +3,8 @@ package com.fpetrola.cerco.maven;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.Outcome;
-import com.fpetrola.cerco.engine.Sources;
+import com.fpetrola.cerco.engine.SourceTree;
+import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.report.ConsoleReport;
@@ -37,6 +38,9 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
   /** Set by the Claude Code hooks. A red that only a human can clear (an unsigned exemptions file) then warns instead of blocking. */
   @Parameter(property = "cerco.hook", defaultValue = "false")
   private boolean hook;
+
+  /** Where cerco keeps its files, made once per execution, the first time a goal asks. */
+  private Optional<Layout> layout = Optional.empty();
 
   /** Lines a file may have before it is a finding (default 400). Changing it needs a signature (approve). */
   @Parameter
@@ -97,7 +101,7 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
       getLog().warn("cerco: skipped by cerco.skip, the design gate did not run");
       return;
     }
-    new com.fpetrola.cerco.model.Layout(root()).migrate();
+    new LayoutMigration(layout()).migrate();
     run();
   }
 
@@ -134,6 +138,12 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
         Path.of(session.getExecutionRootDirectory()).toAbsolutePath());
   }
 
+  /** Where cerco keeps its files in this project, and what a run leaves under target. */
+  protected Layout layout() {
+    layout = layout.or(() -> Optional.of(new Layout(root())));
+    return layout.orElseThrow();
+  }
+
   protected Engine engine() {
     return new Engine(settings(), root(), session.getTopLevelProject().getVersion(), Clock.systemDefaultZone());
   }
@@ -143,12 +153,12 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
     if (settings().includeTests()) {
       roots = Stream.concat(roots, module.getTestCompileSourceRoots().stream());
     }
-    return new Sources(root(), settings().generatedGlobs()).under(roots.map(Path::of).toList());
+    return new SourceTree(root(), settings().generatedGlobs()).under(roots.map(Path::of).toList());
   }
 
   /** The tests of the reactor: never judged, heard by the rules that ask who uses what. */
   protected List<SourceFile> reactorTests() {
-    return new Sources(root(), settings().generatedGlobs()).under(session.getProjects().stream()
+    return new SourceTree(root(), settings().generatedGlobs()).under(session.getProjects().stream()
         .flatMap(module -> module.getTestCompileSourceRoots().stream()).map(Path::of).toList());
   }
 
@@ -162,7 +172,7 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
   }
 
   protected void failIfBaselineDeleted(Engine engine) throws MojoFailureException {
-    if (!engine.store().exists() && new GitTree(root()).tracksInHead(com.fpetrola.cerco.model.Layout.SEALED + "/baseline/frozen")) {
+    if (!engine.store().exists() && new GitTree(root()).tracksInHead(layout().frozenMark())) {
       throw new MojoFailureException("cerco: the baseline under .cerco/sealed/baseline is in git's HEAD but not on disk. "
           + "It was deleted, and a fresh freeze would silently accept everything that is wrong today. Restore it "
           + "with `git checkout -- .cerco/sealed/baseline` and fix the findings instead.");
@@ -179,7 +189,7 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
   }
 
   protected void report(Engine engine, Outcome outcome) throws MojoFailureException {
-    new JsonReport().write(outcome, root().resolve("target").resolve("cerco").resolve(outcome.label() + ".json"));
+    new JsonReport().write(outcome, layout().report(outcome.label()));
     String text = new ConsoleReport(engine.rules(), engine.autopsies().modelsByRule()).render(outcome);
     if (outcome.green()) {
       getLog().info(text.strip());

@@ -3,13 +3,12 @@ package com.fpetrola.cerco.maven;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.exemptions.Loaded;
-import com.fpetrola.cerco.hooks.Terminal;
+import com.fpetrola.cerco.io.Attempt;
+import com.fpetrola.cerco.io.Terminal;
 import com.fpetrola.cerco.model.Finding;
-import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.surface.Proposal;
 import com.fpetrola.cerco.surface.Seal;
 import java.io.Console;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.time.LocalDate;
 import java.util.List;
@@ -49,7 +48,7 @@ public final class ApproveMojo extends AbstractCercoMojo {
     engine.witness().problems().forEach(problem -> console.printf("  and accept: %s%n", problem));
     List<String> awaiting = engine.autopsies().settle().awaiting();
     awaiting.forEach(id -> console.printf("  and file, as no rule could catch it: .cerco/autopsies/pending/%s.md%n", id));
-    Seal seal = new Seal(new Layout(root()).seal());
+    Seal seal = new Seal(layout().seal());
     List<Finding> unsigned = surfaceToSign(engine, console, seal);
     String answer = Optional.ofNullable(console.readLine("Type 'yes' to approve: ")).orElse("");
     if (!answer.strip().equalsIgnoreCase("yes")) {
@@ -62,7 +61,7 @@ public final class ApproveMojo extends AbstractCercoMojo {
     engine.witness().accept();
     engine.autopsies().accept(awaiting);
     if (!unsigned.isEmpty()) {
-      new Proposal(root(), seal).sign(unsigned, approver(), LocalDate.now());
+      new Proposal(layout(), seal).sign(unsigned, approver(), LocalDate.now());
     }
     console.printf("cerco: approved and recorded in %s; commit it%n", engine.approvalFile());
   }
@@ -74,20 +73,18 @@ public final class ApproveMojo extends AbstractCercoMojo {
       console.printf("  and grow the sealed surface, as .cerco/surface/pending/proposal.md asks:%n%s%n",
           proposalText().replaceAll("(?s)<!--.*?-->", ""));
     }
-    if (unsigned.isEmpty() && Files.isRegularFile(new Layout(root()).proposal())) {
+    if (unsigned.isEmpty() && Files.isRegularFile(layout().proposal())) {
       console.printf("  but not .cerco/surface/pending/proposal.md, which is not complete; the seal stays as it is:%n");
-      new Proposal(root(), seal).missing().forEach(item -> console.printf("    - %s%n", item));
+      new Proposal(layout(), seal).missing().forEach(item -> console.printf("    - %s%n", item));
     }
     seal.dropped().forEach(gone -> console.printf("  noting what left the seal since the last signature: %s%n", gone));
     return unsigned;
   }
 
   private String proposalText() throws MojoFailureException {
-    try {
-      return Files.readString(new Layout(root()).proposal());
-    } catch (IOException e) {
-      throw new MojoFailureException("cerco: could not read .cerco/surface/pending/proposal.md", e);
-    }
+    String failure = "cerco: could not read .cerco/surface/pending/proposal.md";
+    return new Attempt(failure).getOrThrow(() -> Files.readString(layout().proposal()),
+        cause -> new MojoFailureException(failure, cause));
   }
 
   private String approver() {

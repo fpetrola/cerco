@@ -53,9 +53,10 @@ public final class WalkedByTheVisitor extends FoundInPlaceRule {
         method.findAll(MethodCallExpr.class, call -> call.getNameAsString().startsWith("accept") && call.getScope()
             .filter(scope -> scope.isNameExpr() && scope.asNameExpr().getNameAsString()
                 .equals(visited.getNameAsString())).isPresent())
-            .forEach(call -> found.add(finding(file, call, method.getNameAsString() + "|" + clipped(call.toString()),
+            .forEach(call -> found.add(finding(file, call,
                 "`" + clipped(call.toString()) + "` in " + method.getNameAsString() + ": the visitor walks "
-                    + visited.getNameAsString() + " instead of being walked")));
+                    + visited.getNameAsString() + " instead of being walked", method.getNameAsString(),
+                        clipped(call.toString()))));
       }
     }
     return found;

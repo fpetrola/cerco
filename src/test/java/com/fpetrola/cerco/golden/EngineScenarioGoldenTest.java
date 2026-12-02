@@ -3,9 +3,9 @@ package com.fpetrola.cerco.golden;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.engine.Scope;
-import com.fpetrola.cerco.engine.Sources;
+import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.exemptions.Approval;
-import com.fpetrola.cerco.exemptions.Digest;
+import com.fpetrola.cerco.model.Digest;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.report.ConsoleReport;
@@ -42,10 +42,7 @@ class EngineScenarioGoldenTest {
   private final StringBuilder out = new StringBuilder();
 
   private Path write(String name, String code) throws IOException {
-    Path file = root.resolve(name);
-    Files.createDirectories(file.getParent());
-    Files.writeString(file, code);
-    return file;
+    return new ScratchProject(root).write(name, code);
   }
 
   private Engine engine() {
@@ -53,7 +50,7 @@ class EngineScenarioGoldenTest {
   }
 
   private List<SourceFile> under(String... sourceRoots) {
-    return new Sources(root, Settings.DEFAULTS.generatedGlobs())
+    return new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
         .under(List.of(sourceRoots).stream().map(root::resolve).toList());
   }
 

@@ -1,9 +1,9 @@
 # cerco-oop-refactor — estado
 
 - **Current Phase**: Implementation
-- **Plan Phases**: 2 de 16 completas (F0–F15)
+- **Plan Phases**: 4 de 16 completas (F0–F15)
 - **Last Action**: plan escrito (`cerco-oop-refactor-plan.md`) y aprobado por Dodo con autorización del usuario ("usa tu criterio para aprobar cada fase y decisión, hacé commit cuando necesites")
-- **Next Action**: F2 y F3 en paralelo
+- **Next Action**: F4 (+ F10 y F13 en paralelo)
 
 ## Decisiones tomadas (Dodo, por delegación del usuario 2026-12-02)
 
@@ -20,7 +20,8 @@
 ## Notas
 
 - Métrica estricta base (StrictSelfMetricTest): 1.123.
-- Pendientes de golden: problemas de Witness (antes de F9), límites de exención untilVersion/budget/vencida (antes de F5), propuesta incompleta en aprobación (antes de F12).
+- Pendiente de golden: propuesta incompleta en aprobación (antes de F12). Witness y límites de exención ya fijados en F3.
+- Métrica estricta tras F2+F3: 1.164.
 - Bug fijado sin arreglar: absence-as-state revienta con dos campos homónimos (Collectors.toMap sin merge).
 
 ## Tabla de estado
@@ -29,9 +30,9 @@
 |---|---|---|
 | F0 | Red A: golden de hallazgos y metadata | ✅ Aprobada y commiteada |
 | F1 | Red B: golden de formatos, reportes, motor, aprobación | ✅ Aprobada y commiteada |
-| F2 | Valores Key/Where/Finding/Measure | ⬜ Pendiente |
-| F3 | IO y Layout dueño único | ⬜ Pendiente |
-| F4 | Protocolo de corrida único (Harvest) | ⬜ Pendiente |
+| F2 | Valores Key/Where/Finding/Measure | ✅ Aprobada y commiteada |
+| F3 | IO y Layout dueño único | ✅ Aprobada y commiteada |
+| F4 | Protocolo de corrida único (Harvest) | 🔄 En curso — implementando |
 | F5 | Ledger polimórfico | ⬜ Pendiente |
 | F6 | Scope polimórfico | ⬜ Pendiente |
 | F7 | RuleCard y catálogos | ⬜ Pendiente |

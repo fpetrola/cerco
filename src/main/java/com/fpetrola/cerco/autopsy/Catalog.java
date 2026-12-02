@@ -1,8 +1,8 @@
 package com.fpetrola.cerco.autopsy;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.fpetrola.cerco.io.Attempt;
+import com.fpetrola.cerco.io.Directory;
+import com.fpetrola.cerco.io.TextFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * The autopsies done, one markdown file each in the project's autopsies/ directory, and the forms still being
@@ -36,15 +35,8 @@ public final class Catalog {
   /** Every finished autopsy by id. */
   public Map<String, Form> done() {
     Map<String, Form> forms = new TreeMap<>();
-    if (!Files.isDirectory(dir)) {
-      return forms;
-    }
-    try (Stream<Path> files = Files.list(dir)) {
-      files.filter(file -> file.getFileName().toString().endsWith(MD)).sorted()
-          .forEach(file -> forms.put(idOf(file), Form.parse(read(file))));
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not list the autopsies in " + dir, e);
-    }
+    new Directory(dir, "the autopsies in " + dir).filesEndingIn(MD)
+        .forEach(file -> forms.put(idOf(file), Form.parse(read(file))));
     return forms;
   }
 
@@ -64,28 +56,20 @@ public final class Catalog {
 
   /** Moves a finished form out of pending into the catalog, where it stays. */
   public void file(String id) {
-    try {
-      Files.move(pending(id), dir.resolve(id + MD), StandardCopyOption.REPLACE_EXISTING);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not file the autopsy " + id, e);
-    }
+    new Attempt("could not file the autopsy " + id)
+        .run(() -> Files.move(pending(id), dir.resolve(id + MD), StandardCopyOption.REPLACE_EXISTING));
   }
 
   public String read(Path file) {
-    try {
-      return Files.readString(file, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read the autopsy " + file, e);
-    }
+    return autopsy(file).text();
   }
 
   public void write(Path file, String text) {
-    try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(file, text, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not write the autopsy " + file, e);
-    }
+    autopsy(file).write(text);
+  }
+
+  private TextFile autopsy(Path file) {
+    return new TextFile(file, "the autopsy " + file);
   }
 
   private String idOf(Path file) {

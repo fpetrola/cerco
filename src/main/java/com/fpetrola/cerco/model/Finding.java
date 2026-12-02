@@ -8,12 +8,12 @@ import java.util.Optional;
  * code above it moves; the detail is what a reader needs to find and fix it; the reading, when the rule could tell,
  * is which model the code at this place is missing. The reading is advice: it never enters the key.
  */
-public record Finding(String rule, String file, int line, String key, String detail, Optional<Reading> reading)
+public record Finding(String rule, String file, int line, Key key, String detail, Optional<Reading> reading)
     implements Comparable<Finding> {
-  private static final Comparator<Finding> ORDER =
-      Comparator.comparing(Finding::file).thenComparingInt(Finding::line).thenComparing(Finding::key);
+  private static final Comparator<Finding> ORDER = Comparator.comparing(Finding::file).thenComparingInt(Finding::line)
+      .thenComparing(finding -> finding.key().text());
 
-  public Finding(String rule, String file, int line, String key, String detail) {
+  public Finding(String rule, String file, int line, Key key, String detail) {
     this(rule, file, line, key, detail, Optional.empty());
   }
 
@@ -25,10 +25,5 @@ public record Finding(String rule, String file, int line, String key, String det
   @Override
   public int compareTo(Finding other) {
     return ORDER.compare(this, other);
-  }
-
-  public String fileOfKey() {
-    int bar = key.indexOf('|');
-    return bar < 0 ? key : key.substring(0, bar);
   }
 }

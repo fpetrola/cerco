@@ -1,8 +1,9 @@
 package com.fpetrola.cerco.golden;
 
 import com.fpetrola.cerco.engine.Parser;
-import com.fpetrola.cerco.engine.Sources;
+import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.Rules;
@@ -28,7 +29,7 @@ class StrictSelfMetricTest {
   @Test
   void strictCercoOverItself(@TempDir Path elsewhere) {
     Path root = Path.of("").toAbsolutePath();
-    Sources sources = new Sources(root, STRICT.generatedGlobs());
+    SourceTree sources = new SourceTree(root, STRICT.generatedGlobs());
     Parser parser = new Parser();
     List<ParsedFile> main = parser.parseAll(sources.under(List.of(root.resolve("src/main/java"))));
     List<ParsedFile> tests = parser.parseAll(sources.under(List.of(root.resolve("src/test/java"))));
@@ -36,7 +37,7 @@ class StrictSelfMetricTest {
     GoldenRun run = new GoldenRun(STRICT, Reach.PROMISES);
     StringBuilder out = new StringBuilder("strict cerco over its live sources:\n");
     int total = 0;
-    for (Rule rule : new Rules(STRICT, elsewhere).all()) {
+    for (Rule rule : new Rules(STRICT, new Layout(elsewhere)).all()) {
       int found = run.findings(rule, live).size();
       total += found;
       if (found > 0) {

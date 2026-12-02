@@ -98,8 +98,9 @@ agente; **la clave no lleva línea**. Su forma es
 ruta/relativa/Archivo.java|com.paquete.Tipo.metodo(Tipos)|qué
 ```
 
-(el prefijo de archivo lo pone `FileRule.finding`; el miembro, `Enclosing.of`; el `qué` lo arma cada regla, p.ej.
-`switch(kind)`). Así, un refactor que mueve líneas no genera hallazgos nuevos falsos. `baseline/Key.file()` recupera
+(la arma `model/Key.of(archivo, ...)`, el único lugar que conoce la barra; el miembro lo nombra `Enclosing.of` y lo
+lleva `model/Where`; el `qué` lo pone cada regla, p.ej. `switch(kind)`). Así, un refactor que mueve líneas no genera
+hallazgos nuevos falsos. `Key.file()` recupera
 el archivo de una clave: de eso dependen el alcance, la poda de archivos borrados y la liberación por excepción.
 
 ### 3.3 Línea de base (baseline) y trinquete
@@ -166,7 +167,7 @@ build y la CI quedan rojos. Es coherente con "renovar o quitar es decisión huma
 
 Ninguna excepción aplica sin firma. `mvn cerco:approve`:
 
-1. exige una terminal interactiva (`hooks/Terminal`: `System.console()` y, en Java 22+, `Console.isTerminal()` por
+1. exige una terminal interactiva (`io/Terminal`: `System.console()` y, en Java 22+, `Console.isTerminal()` por
    reflexión, porque desde 22 `console()` responde aunque los flujos sean pipes; el plugin compila con release 17);
 2. valida el YAML y lista lo que se va a firmar;
 3. pide que se escriba exactamente `yes`;
@@ -348,15 +349,16 @@ de "arreglar" todo.
 
 | paquete | qué tiene |
 |---|---|
-| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo) |
+| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Digest` (SHA-256) |
 | `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`Imports` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
-| `rules` | `Rule`, `Inspection`, `FileRule`, `ProjectRule<S>`, `BudgetRule`/`Measuring`, `Enclosing` (nombres de miembros para las claves), `PackageGraph`, las 23 reglas, `Rules` |
-| `engine` | `Parser`, `Generated`, `Sources` (recorrido + globs), `Feed`, `Runs` (una `Inspection` por regla), `Tally`, `Scope`, `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
-| `baseline` | `BaselineStore`, `Multiset`, `Key`, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
-| `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Applied`, `Loaded`, `Approval`, `Digest` |
+| `rules` | `Rule`, `Inspection`, `FileRule`, `ProjectRule<S>`, `BudgetRule`/`Measuring`, `Enclosing` (nombres de miembros para las claves), `SourceLine`, `Place`, `PackageGraph`, las 23 reglas, `Rules` |
+| `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Runs` (una `Inspection` por regla), `Tally`, `Scope`, `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
+| `baseline` | `BaselineStore`, `Multiset`, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
+| `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Applied`, `Loaded`, `Approval` |
 | `report` | `ConsoleReport` (lo que lee el agente), `JsonReport` (`target/cerco/<label>.json`), `ExplainText` (lo que imprime `cerco:explain`) |
-| `hooks` | `HookMain`, `HookInput`, `Guard`, `Decision`, `ShellCommand`/`ShellLexer`/`SimpleCommand`, `MavenRun`, `MavenOutput`, `Terminal`, `StdinText` |
+| `hooks` | `HookMain`, `HookInput`, `Guard`, `Decision`, `ShellCommand`/`ShellLexer`/`SimpleCommand`, `MavenRun`, `MavenOutput` |
 | `json` | parser JSON mínimo para `HookMain` |
+| `io` | archivos y procesos, solo JDK: `Attempt` (el único lugar que atrapa `IOException`, con el mensaje de quien llama), `TextFile`, `KeyValueFile`, `Directory`, `Subprocess`, `Terminal`, `StdinText` |
 | `maven` | los mojos (`AbstractCercoMojo`, `CheckMojo`, `AuditMojo`, `QuickMojo`, `ApproveMojo`, `InstallHooksMojo`, `ExplainMojo`), `ClaudeSettings`, `HookSpec`, `GitTree`, `RootLocator` |
 
 Dependencias de runtime: JavaParser, Jackson, SnakeYAML. Maven es `provided`; `git` se usa como comando.

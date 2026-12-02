@@ -4,6 +4,7 @@ import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -25,7 +26,7 @@ public final class ClonedMethods extends ProjectRule<Map<String, List<ClonedMeth
   private static final Set<String> OBJECT_METHODS = Set.of("equals", "hashCode", "toString");
 
   /** One copy of a method, and the type it sits in. */
-  public record Site(String file, int line, String member, String type) {
+  public record Site(Where where, String type) implements Place {
   }
 
   private final Hypothesis renamed = new Hypothesis(MissingModel.SHAPE_REPEATED,
@@ -79,8 +80,8 @@ public final class ClonedMethods extends ProjectRule<Map<String, List<ClonedMeth
     for (MethodDeclaration method : unit.findAll(MethodDeclaration.class, this::hasABody)) {
       String key = method.getNameAsString() + "/" + method.getParameters().size() + " "
           + method.getBody().map(body -> body.toString().replaceAll("\\s+", " ")).orElse("");
-      Site site = new Site(file.name(), method.getBegin().map(position -> position.line).orElse(1),
-          enclosing.signatureOf(method), method.findAncestor(TypeDeclaration.class)
+      Site site = new Site(where(file, method, enclosing.signatureOf(method)),
+          method.findAncestor(TypeDeclaration.class)
           .map(TypeDeclaration::getNameAsString).orElse(""));
       List<Site> copies = sites.computeIfAbsent(key, k -> new ArrayList<>());
       if (copies.stream().noneMatch(seen -> seen.member().equals(site.member()))) {
@@ -99,8 +100,8 @@ public final class ClonedMethods extends ProjectRule<Map<String, List<ClonedMeth
     List<Finding> findings = new ArrayList<>();
     sites.values().stream().filter(copies -> copies.size() >= TYPES).forEach(copies -> {
       Reading where = where(copies, project);
-      copies.forEach(site -> findings.add(new Finding(id(), site.file(), site.line(), site.file() + "|"
-          + site.member(), site.member() + " is the same method as in " + (copies.size() - 1)
+      copies.forEach(site -> findings.add(site.finding(id(), site.member() + " is the same method as in "
+          + (copies.size() - 1)
           + " other type(s), e.g. " + other(copies, site)).read(where)));
     });
     return findings;

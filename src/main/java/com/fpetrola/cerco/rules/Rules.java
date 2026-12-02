@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.surface.Reach;
 import com.fpetrola.cerco.surface.Seal;
@@ -24,16 +25,16 @@ public final class Rules {
   }
 
   /** The catalogue of a project at this root, its sealed surface included when its configuration seals one. */
-  public Rules(Settings settings, Path root) {
+  public Rules(Settings settings, Layout layout) {
     this.settings = settings;
     this.signedSurface = settings.sealedSurface().flatMap(Reach::from).stream()
-        .flatMap(reach -> surface(root, reach).stream()).toList();
-    this.baseline = java.util.Optional.of(new com.fpetrola.cerco.model.Layout(root).baseline());
+        .flatMap(reach -> surface(layout, reach).stream()).toList();
+    this.baseline = java.util.Optional.of(layout.baseline());
   }
 
   /** With the surface sealed, what a module offers is signed, and what a class offers is promised by interfaces. */
-  private List<Rule> surface(Path root, Reach reach) {
-    Seal seal = new Seal(new com.fpetrola.cerco.model.Layout(root).seal());
+  private List<Rule> surface(Layout layout, Reach reach) {
+    Seal seal = new Seal(layout.seal());
     return List.of(new SealedSurface(seal, reach), new UnpromisedMember(seal, reach));
   }
 

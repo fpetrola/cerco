@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
 import com.fpetrola.cerco.project.Imports;
 import com.fpetrola.cerco.project.Names;
@@ -38,8 +39,8 @@ public final class WalkedFromOutside extends IndexingRule<Set<String>, WalkedFro
    * through a stream, which looks for or counts things, rather than over every element, and how the object that
    * handed it out is reached.
    */
-  public record Site(String file, int line, String member, String handedOut, String walker, boolean streamed,
-      Optional<Chain> owner) {
+  public record Site(Where where, String handedOut, String walker, boolean streamed,
+      Optional<Chain> owner) implements Place {
   }
 
   private final Hypothesis queried = new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
@@ -89,12 +90,12 @@ public final class WalkedFromOutside extends IndexingRule<Set<String>, WalkedFro
       top.findAll(MethodDeclaration.class, method -> method.getParameters().isEmpty()).forEach(method ->
           gathered.declared().computeIfAbsent(method.getNameAsString(), k -> new HashSet<>()).add(walker));
       top.findAll(ForEachStmt.class).stream().map(ForEachStmt::getIterable).map(this::handedOut)
-          .flatMap(Optional::stream).forEach(call -> gathered.sites().add(new Site(file.name(), line(call),
-              enclosing.of(call), call.getNameAsString(), walker, false,
+          .flatMap(Optional::stream).forEach(call -> gathered.sites().add(new Site(where(file, call,
+              enclosing.of(call)), call.getNameAsString(), walker, false,
               call.getScope().flatMap(names::chainOf))));
       top.findAll(MethodCallExpr.class, call -> WALKS.contains(call.getNameAsString())).forEach(walk ->
-          walk.getScope().flatMap(this::handedOut).ifPresent(call -> gathered.sites().add(new Site(file.name(),
-              line(call), enclosing.of(call), call.getNameAsString(), walker,
+          walk.getScope().flatMap(this::handedOut).ifPresent(call -> gathered.sites().add(new Site(where(file, call,
+              enclosing.of(call)), call.getNameAsString(), walker,
               walk.getNameAsString().equals("stream"), call.getScope().flatMap(names::chainOf)))));
     }
   }
@@ -119,9 +120,9 @@ public final class WalkedFromOutside extends IndexingRule<Set<String>, WalkedFro
         String owners = sites.stream().findFirst().flatMap(site -> owner(site, project))
             .orElseGet(() -> String.join(", ", gathered.declared().get(sites.get(0).handedOut())));
         String handed = sites.get(0).handedOut();
-        sites.forEach(site -> findings.add(new Finding(id(), site.file(), site.line(),
-            site.file() + "|" + site.member() + "|" + handed + "()", "what " + handed + "() of " + owners
-                + " hands out is walked in " + site.member() + "; " + members.size() + " members walk it")
+        sites.forEach(site -> findings.add(site.finding(id(), "what " + handed + "() of " + owners
+                + " hands out is walked in " + site.member() + "; " + members.size() + " members walk it",
+                handed + "()")
             .read(site.streamed() ? queried.because("a stream over what `" + handed + "()` hands out, which "
                 + members.size() + " members walk") : iterated.because("a loop over what `" + handed
                 + "()` hands out, which " + members.size() + " members walk"))));

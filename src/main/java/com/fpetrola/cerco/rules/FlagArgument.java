@@ -55,8 +55,9 @@ public final class FlagArgument extends FileRule {
         && !isAPropertySetter(one))) {
       method.getParameters().stream().filter(this::isAFlag).map(Parameter::getNameAsString)
           .filter(flag -> branchesOn(method, flag))
-          .forEach(flag -> findings.add(finding(file, method, enclosing.signatureOf(method) + "|" + flag,
-              "`" + flag + "` picks which of two things " + enclosing.signatureOf(method) + " does")));
+          .forEach(flag -> findings.add(finding(file, method,
+              "`" + flag + "` picks which of two things " + enclosing.signatureOf(method) + " does",
+                  enclosing.signatureOf(method), flag)));
     }
     return findings;
   }

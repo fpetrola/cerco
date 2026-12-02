@@ -2,6 +2,7 @@ package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -30,7 +31,7 @@ public final class IgnoredResult extends ProjectRule<IgnoredResult.Seen> {
   }
 
   /** A call standing alone as a statement. */
-  public record Call(String file, int line, String member, String name, int arity, String text) {
+  public record Call(Where where, String name, int arity, String text) implements Place {
   }
 
   @Override
@@ -70,8 +71,8 @@ public final class IgnoredResult extends ProjectRule<IgnoredResult.Seen> {
       }
     }
     for (ExpressionStmt statement : unit.findAll(ExpressionStmt.class, this::isStatementOfItsOwn)) {
-      statement.getExpression().toMethodCallExpr().ifPresent(call -> seen.calls().add(new Call(file.name(),
-          statement.getBegin().map(position -> position.line).orElse(1), enclosing.of(statement),
+      statement.getExpression().toMethodCallExpr().ifPresent(call -> seen.calls().add(new Call(where(file, statement,
+          enclosing.of(statement)),
           call.getNameAsString(), call.getArguments().size(), clipped(call.toString()))));
     }
   }
@@ -85,8 +86,8 @@ public final class IgnoredResult extends ProjectRule<IgnoredResult.Seen> {
   protected List<Finding> conclude(Seen seen, Project project) {
     return seen.calls().stream()
         .filter(call -> seen.reporting().getOrDefault(call.name() + "/" + call.arity(), false))
-        .map(call -> new Finding(id(), call.file(), call.line(), call.file() + "|" + call.member() + "|"
-            + call.text(), "`" + call.text() + "` drops a boolean or Optional in " + call.member()))
+        .map(call -> call.finding(id(), "`" + call.text() + "` drops a boolean or Optional in " + call.member(),
+            call.text()))
         .toList();
   }
 }

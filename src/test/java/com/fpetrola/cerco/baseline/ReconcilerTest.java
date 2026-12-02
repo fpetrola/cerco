@@ -3,6 +3,7 @@ package com.fpetrola.cerco.baseline;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -10,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class ReconcilerTest {
 
   private Finding at(String key, int line) {
-    return new Finding("r", new Key(key).file(), line, key, "d");
+    return Key.parse(key).finding("r", line, "d");
   }
 
   @Test

@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -32,7 +33,7 @@ public final class FlagDrivenFromOutside extends ProjectRule<FlagDrivenFromOutsi
   }
 
   /** A call such as {@code state.setPendingEI(false)}: receiver given, argument a literal. */
-  public record Call(String file, int line, String member, String name, String text) {
+  public record Call(Where where, String name, String text) implements Place {
   }
 
   @Override
@@ -80,8 +81,7 @@ public final class FlagDrivenFromOutside extends ProjectRule<FlagDrivenFromOutsi
     unit.findAll(MethodDeclaration.class, this::isBareBooleanSetter).forEach(setter -> seen.setters()
         .computeIfAbsent(setter.getNameAsString(), name -> new HashSet<>()).add(file.name()));
     unit.findAll(MethodCallExpr.class, this::handsALiteralToASetter).forEach(call -> seen.calls().add(new Call(
-        file.name(), call.getBegin().map(position -> position.line).orElse(1), enclosing.of(call),
-        call.getNameAsString(), clipped(call.toString()))));
+        where(file, call, enclosing.of(call)), call.getNameAsString(), clipped(call.toString()))));
   }
 
   /** {@code void setX(boolean x) { this.x = x; }} and nothing else: a switch with no behaviour of its own. */
@@ -107,8 +107,8 @@ public final class FlagDrivenFromOutside extends ProjectRule<FlagDrivenFromOutsi
     return seen.calls().stream()
         .filter(call -> seen.setters().containsKey(call.name()))
         .filter(call -> !seen.setters().get(call.name()).contains(call.file()))
-        .map(call -> new Finding(id(), call.file(), call.line(), call.file() + "|" + call.member() + "|" + call.text(),
-            "`" + call.text() + "` drives a flag of another class from " + call.member())
+        .map(call -> call.finding(id(), "`" + call.text() + "` drives a flag of another class from "
+            + call.member(), call.text())
             .read(driven.because("`" + call.text() + "` sets a flag its owner only stores: when it changes is "
                 + "decided out here")))
         .toList();

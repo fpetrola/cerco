@@ -2,9 +2,8 @@ package com.fpetrola.cerco.report;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fpetrola.cerco.engine.Outcome;
+import com.fpetrola.cerco.io.Attempt;
 import com.fpetrola.cerco.model.Finding;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -29,12 +28,10 @@ public final class JsonReport {
         owed.ruleId(), "form", owed.form(), "missing", owed.missing())).toList());
     document.put("notes", outcome.notes());
     document.put("problems", outcome.problems());
-    try {
+    new Attempt("could not write the report " + file).run(() -> {
       Files.createDirectories(file.getParent());
       mapper.writerWithDefaultPrettyPrinter().writeValue(file.toFile(), document);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not write the report " + file, e);
-    }
+    });
   }
 
   private List<Map<String, Object>> findings(List<Finding> findings) {
@@ -43,7 +40,7 @@ public final class JsonReport {
 
   private Map<String, Object> document(Finding finding) {
     Map<String, Object> document = new LinkedHashMap<>(Map.of(
-        "rule", finding.rule(), "file", finding.file(), "line", finding.line(), "key", finding.key(),
+        "rule", finding.rule(), "file", finding.file(), "line", finding.line(), "key", finding.key().text(),
         "detail", finding.detail()));
     finding.reading().ifPresent(reading -> document.put("missing", Map.of("model", reading.model().id(),
         "because", reading.because(), "do", reading.then())));

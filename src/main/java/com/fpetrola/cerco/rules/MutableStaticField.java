@@ -55,8 +55,8 @@ public final class MutableStaticField extends FileRule {
         String owner = enclosing.typeOf(field);
         for (VariableDeclarator variable : field.getVariables()) {
           String name = owner + "." + variable.getNameAsString();
-          out.add(finding(file, variable, name, "static mutable field " + name + " of type "
-              + variable.getTypeAsString()).read(field.isPrivate() ? shared.because("only its own class can change "
+          out.add(finding(file, variable, "static mutable field " + name + " of type " + variable.getTypeAsString(),
+              name).read(field.isPrivate() ? shared.because("only its own class can change "
               + "it: one state every instance and every caller of the class shares") : changed.because("it is open "
               + "to every class: whoever sets it does a job of its owner")));
         }

@@ -64,8 +64,8 @@ public final class NullReturn extends FileRule {
     return unit.findAll(ReturnStmt.class).stream()
         .filter(statement -> statement.getExpression().filter(value -> value.isNullLiteralExpr()).isPresent())
         .map(statement -> {
-          Finding finding = finding(file, statement, enclosing.of(statement) + "|return null",
-              "`return null` in " + enclosing.of(statement));
+          Finding finding = finding(file, statement,
+              "`return null` in " + enclosing.of(statement), enclosing.of(statement), "return null");
           return read(statement, names).map(finding::read).orElse(finding);
         })
         .toList();

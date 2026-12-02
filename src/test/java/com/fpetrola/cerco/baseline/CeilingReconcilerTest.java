@@ -2,6 +2,7 @@ package com.fpetrola.cerco.baseline;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Measure;
 import com.fpetrola.cerco.rules.FileLength;
 import java.util.List;
@@ -14,7 +15,7 @@ class CeilingReconcilerTest {
   private final FileLength rule = new FileLength(400);
 
   private Measure measure(String file, int value) {
-    return new Measure(file + "|file", file, 1, value, value + " lines");
+    return new Measure(Key.of(file, "file"), file, 1, value, value + " lines");
   }
 
   @Test
@@ -23,7 +24,7 @@ class CeilingReconcilerTest {
     CeilingReconciler.Outcome outcome = reconciler.reconcile(rule, stored, Set.of("f1", "f2", "f3", "f4", "gone"),
         List.of(measure("f1", 480), measure("f2", 470), measure("f3", 410), measure("f4", 100)), Map.of());
     assertEquals(2, outcome.fresh().size());
-    assertEquals("f2|file", outcome.fresh().get(0).key());
+    assertEquals("f2|file", outcome.fresh().get(0).key().text());
     assertEquals("470 lines (ceiling 450)", outcome.fresh().get(0).detail());
     assertEquals("410 lines (ceiling 400)", outcome.fresh().get(1).detail());
     assertEquals(Map.of("f1|file", 480, "f2|file", 450, "other/x|file", 900), outcome.updated());

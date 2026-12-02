@@ -7,9 +7,10 @@ import com.fpetrola.cerco.baseline.BaselineStore;
 import com.fpetrola.cerco.baseline.Multiset;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.Scope;
-import com.fpetrola.cerco.engine.Sources;
+import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
@@ -73,7 +74,7 @@ class DiskFormatsGoldenTest {
   }
 
   private Scope whole(Path root) {
-    return new Scope("test", new Sources(root, Settings.DEFAULTS.generatedGlobs())
+    return new Scope("test", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
         .under(List.of(root.resolve("src/main/java"))), true);
   }
 
@@ -114,7 +115,7 @@ class DiskFormatsGoldenTest {
   }
 
   private Finding unsigned(String file, String signature) {
-    return new Finding("sealed-surface", file, 1, file + "|" + signature, signature + " is not in the sealed surface");
+    return new Finding("sealed-surface", file, 1, Key.of(file, signature), signature + " is not in the sealed surface");
   }
 
   @Test
@@ -137,7 +138,7 @@ class DiskFormatsGoldenTest {
     out.append("--- adopted\n").append(new TreeText(root).text());
     seal.shrink("lib/core", coreOffers.subList(0, 2));
     out.append("--- shrunk\n").append(new TreeText(root).text());
-    Proposal proposal = new Proposal(root, seal);
+    Proposal proposal = new Proposal(new Layout(root), seal);
     List<Finding> grown = List.of(unsigned(shown, "p.Shown#hide(): void"), unsigned(other, "q.Other class"),
         unsigned(other, "q.Other#go(): void"));
     proposal.settle(grown);

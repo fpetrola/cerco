@@ -1,9 +1,11 @@
 package com.fpetrola.cerco.surface;
 
+import com.fpetrola.cerco.io.Attempt;
+import com.fpetrola.cerco.io.TextFile;
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.project.Location;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,19 +34,19 @@ public final class Proposal {
   static final int NONE_LENGTH = 40;
   private static final Pattern MEMBER = Pattern.compile("[\\w.$]+#[\\w<>$]+");
   private static final Pattern PATH = Pattern.compile("[\\w./-]+\\.java");
-  private final Path root;
+  private final Layout layout;
   private final Seal seal;
   private final Path file;
 
-  public Proposal(Path root, Seal seal) {
-    this.root = root;
+  public Proposal(Layout layout, Seal seal) {
+    this.layout = layout;
     this.seal = seal;
-    this.file = new com.fpetrola.cerco.model.Layout(root).proposal();
+    this.file = layout.proposal();
   }
 
   /** Rewrites what grows from a whole run's unsigned findings, keeping what the agent wrote; gone when none. */
   public void settle(List<Finding> unsigned) {
-    try {
+    new Attempt("could not write " + file).run(() -> {
       if (unsigned.isEmpty()) {
         Files.deleteIfExists(file);
         return;
@@ -52,9 +54,7 @@ public final class Proposal {
       Map<String, String> written = sections(Files.isRegularFile(file) ? Files.readString(file) : "");
       Files.createDirectories(file.getParent());
       Files.writeString(file, text("# Surface proposal", unsigned, written), StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not write " + file, e);
-    }
+    });
   }
 
   /** What the form still lacks to be read by a person; empty when it is complete. */
@@ -76,7 +76,7 @@ public final class Proposal {
       missing.add(REMOVES + ": the sealed members this proposal takes away, or `none`");
     }
     List<Path> tests = PATH.matcher(form.getOrDefault(CONTRACT, "")).results().map(MatchResult::group)
-        .filter(path -> path.contains("src/test/")).map(root::resolve).filter(Files::isRegularFile).toList();
+        .filter(path -> path.contains("src/test/")).map(layout.root()::resolve).filter(Files::isRegularFile).toList();
     if (tests.isEmpty()) {
       missing.add(CONTRACT + ": the path of an existing test under src/test that says what the new members promise");
     }
@@ -120,16 +120,14 @@ public final class Proposal {
   public void sign(List<Finding> unsigned, String signer, LocalDate day) {
     Map<String, String> written = sections(read());
     byModule(unsigned).forEach(seal::grow);
-    try {
-      Path archive = new com.fpetrola.cerco.model.Layout(root).seal().resolve("signed");
+    new Attempt("could not file " + file).run(() -> {
+      Path archive = layout.seal().resolve("signed");
       Files.createDirectories(archive);
       Path signed = archive.resolve(String.format("%04d.md", filed(archive).size() + 1));
       Files.writeString(signed, text("# Surface proposal, signed by " + signer + " on " + day, unsigned, written),
           StandardCharsets.UTF_8);
       Files.deleteIfExists(file);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not file " + file, e);
-    }
+    });
   }
 
   private String text(String title, List<Finding> unsigned, Map<String, String> written) {
@@ -169,7 +167,7 @@ public final class Proposal {
   /** Each module with the signatures it grows by, as the findings' keys carry them. */
   private Map<String, List<String>> byModule(List<Finding> unsigned) {
     return unsigned.stream().collect(Collectors.groupingBy(finding -> new Location(finding.file()).module(),
-        TreeMap::new, Collectors.mapping(finding -> finding.key().substring(finding.key().indexOf('|') + 1),
+        TreeMap::new, Collectors.mapping(finding -> finding.key().spot(),
             Collectors.toList())));
   }
 
@@ -185,10 +183,6 @@ public final class Proposal {
   }
 
   private String read(Path path) {
-    try {
-      return Files.readString(path);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read " + path, e);
-    }
+    return new TextFile(path, path.toString()).text();
   }
 }

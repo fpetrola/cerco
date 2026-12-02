@@ -2,8 +2,8 @@ package com.fpetrola.cerco.engine;
 
 import com.fpetrola.cerco.autopsy.Solved;
 import com.fpetrola.cerco.baseline.BaselineStore;
-import com.fpetrola.cerco.baseline.Key;
-import com.fpetrola.cerco.exemptions.Digest;
+import com.fpetrola.cerco.model.Digest;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.Rules;
@@ -53,8 +53,8 @@ public final class Witness {
     List<Solved> fixed = new ArrayList<>();
     for (Solved one : solved.stream().filter(one -> !(filesLeft && projectWide.contains(one.ruleId()))).toList()) {
       Map<Boolean, List<String>> untouched = one.keys().stream().collect(Collectors.partitioningBy(key ->
-          digests.isGenerated(new Key(key).file()) || (projectWide.contains(one.ruleId()) ? projectSame
-              : digests.sameAsIn(before, new Key(key).file()))));
+          digests.isGenerated(Key.parse(key).file()) || (projectWide.contains(one.ruleId()) ? projectSame
+              : digests.sameAsIn(before, Key.parse(key).file()))));
       untouched.get(true).forEach(key -> loosened.add(one.ruleId() + "\t" + key));
       fixed.add(new Solved(one.ruleId(), untouched.get(false)));
     }

@@ -57,9 +57,9 @@ public final class PropertyShuffle extends FileRule {
   @Override
   protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(MethodCallExpr.class).stream().filter(this::shuffles)
-        .map(call -> finding(file, call, enclosing.of(call) + "|" + clipped(call.toString()),
+        .map(call -> finding(file, call,
             "`" + clipped(call.toString()) + "` moves one property of an object into another, in "
-                + enclosing.of(call))).toList();
+                + enclosing.of(call), enclosing.of(call), clipped(call.toString()))).toList();
   }
 
   private boolean shuffles(MethodCallExpr set) {

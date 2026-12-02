@@ -2,6 +2,142 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F3 — IO y `Layout`: cimientos de infraestructura
+
+**Olor quitado**: la traducción de `IOException` repetida en 41 `catch` de 22 archivos (cada uno con su `try`, su
+`throw new UncheckedIOException(...)` y su mensaje), `new Layout(root)` en 15 lugares de 7 archivos (con 11 FQN
+inline `com.fpetrola.cerco.model.Layout`, contando `Layout.SEALED`/`HOME`), `target/cerco` armado con `resolve("target").resolve("cerco")` en 3
+archivos, y dos maneras de correr un proceso (`GitTree.ask`, `MavenRun.run`).
+
+```java
+// autopsy/Ledger, antes: el mismo try/catch en 4 métodos de la clase, y en 21 archivos más
+try {
+  Files.deleteIfExists(file(id));
+} catch (IOException e) {
+  throw new UncheckedIOException("could not settle the autopsy " + id, e);
+}
+```
+
+Ahora el único `catch (IOException` de `src/main` está en `io/Attempt` (recibe el mensaje de quien llama, así que los
+41 mensajes siguen idénticos); `TextFile`, `KeyValueFile`, `Directory` y `Subprocess` lo usan. `Layout` es el único
+dueño de las rutas (`target()`, `recall()`, `report(label)`, `stopReport()`, `frozenMark()`), se construye en 3 puntos
+de entrada (`Engine`, `AbstractCercoMojo.layout()`, `HookMain`) y lo reciben `Rules`, `Autopsies` y `Proposal`.
+
+**Por qué cerco no lo vio**:
+- `no-repeated-statements` pide 6 sentencias seguidas iguales; un try/catch de traducción son 2–3, y además el
+  mensaje cambia en cada sitio (el texto del `throw` no es igual aunque la forma sí).
+- `no-cloned-methods` pide mismo nombre y mismo cuerpo en 3 tipos: los cuerpos son casi iguales pero los métodos se
+  llaman `read`, `write`, `settle`, `entry`, `file`…
+- No hay regla de "construido en todas partes": `new Layout(root)` con el mismo argumento en 7 archivos no dispara
+  nada; tampoco el FQN inline (`com.fpetrola.cerco.model.Layout`), que esquivaba hasta la lista de imports.
+- `"target"` y `"cerco"` son literales que no se **comparan**: `named-by-text` solo mira comparaciones.
+
+**Reglas candidatas**:
+- `repeated-catch`: el mismo tipo atrapado con el mismo cuerpo de traducción (un solo `throw new X(<texto>, e)`,
+  ignorando el texto) en N+ miembros de M+ tipos. Umbral propuesto: 5 miembros en 3 tipos. Falso positivo más
+  probable: los `catch (InterruptedException e) { Thread.currentThread().interrupt(); throw ... }` (2 en cerco), que
+  son el idioma correcto y no tienen a dónde mudarse; excluir los cuerpos que restauran el interrupt.
+- `constructed-everywhere`: el mismo tipo del proyecto instanciado con los mismos argumentos (por texto) en N+
+  clases: falta una raíz de composición que lo cree una vez y lo pase. Umbral: 4 clases. Falso positivo: los valores
+  (`new Finding(...)`, `new Key(...)`, records chicos) que se crean en todas partes por naturaleza; limitar a tipos con
+  estado derivado de la raíz o a argumentos idénticos que no son literales.
+- `repeated-literal`: el mismo literal de ruta o texto largo (con `/`, o 20+ caracteres) en N+ miembros, generalizando
+  `named-by-text` más allá de las comparaciones. Falso positivo: mensajes que repiten a propósito una ruta para la
+  persona (`.cerco/surface/pending/proposal.md` en 4 mensajes de 3 clases sigue así tras F3, ver desvíos).
+
+**Medición rápida** (en `c1215cc`): 41 `catch (IOException` en 22 archivos de `src/main`; 15 `new Layout(`/FQN en 7
+archivos; 3 `"target"`. Después: 1, 3 y 1 (en `Layout`).
+
+**Desvíos y notas**:
+- `Subprocess` sin timeout: ni `GitTree` ni `MavenRun` tenían uno; agregarlo cambiaba el comportamiento. Tiene
+  `run()` (no toca la entrada del proceso, como `GitTree`) y `run(String)` (la escribe y la cierra, como `MavenRun`).
+- `KeyValueFile` cubre `approved` (formato `Properties`, con su marca de hora). `Witness` no lo usa: sus archivos
+  (`value\tkey`) pasan por `BaselineStore.lines`, que resuelve los conflictos de git de `digests`/`self`; moverlos
+  perdía eso. Queda para F9 (Witness partido).
+- `TextFile.text()` lee con `Files.readString` (UTF-8 estricto); `Parser` y `ExemptionsFile` leen bytes y siguen
+  leyéndolos (vía `Attempt`), porque `Parser` decodifica con reemplazo y un archivo no UTF-8 no debe tumbar la corrida.
+- Los textos de ruta de los mensajes (`.cerco/surface/pending/proposal.md`, `.cerco/autopsies/pending/`,
+  `.cerco/sealed/baseline/loosened`) siguen como literales en `Engine`, `Witness`, `Proposal`, `ApproveMojo`; solo
+  `AbstractCercoMojo` usa `Layout.frozenMark()`. Pasarlos todos a `Layout` tocaba líneas que F2 editaba en paralelo.
+- `maven → hooks` no queda roto del todo: `QuickMojo` sigue usando `hooks.HookInput` (F13).
+- `ArchitectureTest` es por texto (imports y FQN, sin comentarios) sobre `hooks`, `json`, `io` y `model.Layout`; se
+  verificó además corriendo `HookMain guard` con `java -cp target/classes` (sin ninguna dependencia).
+- Métrica estricta (solo F3, en un worktree sin F2): 1.123 → 1.181. `plural-name` −1 (`Sources` → `SourceTree`),
+  `file-length` +1 (`AbstractCercoMojo` 199 → 205 líneas por `layout()`, techo estricto 200), `unpromised-member`
+  +58 (los tipos públicos nuevos de `io` y sus tests, los métodos nuevos de `Layout`, `ScratchProject`); el resto
+  igual. Con F2 en el árbol: 1.163.
+
+**Revisión F2+F3** (pedida por el revisor):
+- `rules/PluralName.frozenKeys` todavía traducía `java.io.IOException` con FQN (por eso el grep de `catch (IOException`
+  no lo vio: decía `catch (java.io.IOException`): pasa a `TextFile`, mismo mensaje `could not read <archivo>`. Los
+  `catch (UncheckedIOException` de `Recall`, `ApproveMojo` e `InstallHooksMojo` también se van: `Attempt` gana
+  `getOr` (un fallo que es respuesta: la nota de `Recall`) y `getOrThrow`/`runOrThrow` (un fallo que el mojo convierte
+  en `MojoFailureException`/`MojoExecutionException`, con el mismo mensaje y la misma causa). Ahora
+  `grep -rn IOException src/main/java | grep catch` da solo `io/Attempt.java` (2 líneas: `getOr` y `getOrThrow`).
+  Lección para la candidata `repeated-catch`: contar por tipo resuelto, no por texto (un FQN la esquiva).
+- `Layout` ya no importa `io`: la mudanza al layout de 0.34 sale a `maven/LayoutMigration` (paquete-privado; solo los
+  mojos la llaman), con su test (`maven/LayoutMigrationTest`, ex `model/LayoutTest`). `model` queda sin dependencias
+  de cerco.
+- `AbstractCercoMojo.layout()` crea un `Layout` por ejecución (campo `Optional` perezoso).
+- Visibilidad: `TextFile.exists()` y `Where.key(...)` privados; `rules/SourceLine` paquete-privado; `Place.finding(...)`
+  por defecto reemplaza los 14 `site.where().finding(...)`.
+- Métrica con F2+F3 en el árbol: 1.164 (era 1.163: `unpromised-member` +1).
+
+**Paso 0 (caracterizar antes de mover)**: `golden/EngineLimitsGoldenTest` fija dos golden nuevos generados contra
+el código sin tocar: `engine/witness-problems.txt` (regla congelada que cerco ya no tiene, defaults distintos,
+`problems()` tal como lo lee `approve`, `accept()`) y `engine/exemption-limits.txt` (`untilVersion` vigente y
+vencida, `budget` dentro y excedido, fecha vencida, nota "expires in 11 days", una exención que no cubre nada en
+corrida completa y en parcial). No hay texto "expires soon" en cerco: la nota es `expires in N days (fecha)`.
+
+## F2 — Valores: `Key`, `Where`, `Finding`
+
+**Olor quitado**: obsesión primitiva. La clave de un hallazgo (`archivo|miembro|qué`) era un `String` armado por
+concatenación con el literal `"|"` en 54 líneas de 49 archivos de `src/main` y desarmado con `indexOf('|')`,
+`substring` o `split("\\|")` en otros 4 (`baseline.Key`, `Finding.fileOfKey`, `Proposal.byModule`,
+`RefilteredByType`). La tripleta `file, line, member` se repetía como tres componentes en 18 records de sitio.
+
+```java
+// rules/WalkedFromOutside, antes
+public record Site(String file, int line, String member, String handedOut, ...) { }
+sites.forEach(site -> findings.add(new Finding(id(), site.file(), site.line(),
+    site.file() + "|" + site.member() + "|" + handed + "()", "what " + handed + "() of " + ...)));
+// surface/Proposal.byModule, antes
+finding -> finding.key().substring(finding.key().indexOf('|') + 1)
+```
+
+Ahora `model.Key` es el único lugar con la barra (`Key.of(file, spot...)`, `Key.parse(text)`, `file()`, `spot()`,
+`place()`, `finding(rule, line, detail)`); `model.Where` (record `file, line, member`) arma su clave y su hallazgo;
+los 18 records de sitio tienen un `Where` y cumplen `Place` a través de él; `Measure.over(ceiling, rule)` reemplaza a
+`BudgetRule.finding(measure, ceiling)`; las copias de `getBegin().map(p -> p.line).orElse(1)` en `rules` quedaron en
+`rules.SourceLine`.
+
+**Por qué cerco no lo vio**: `named-by-text` mira **comparaciones** de un mismo literal (`equals`, `case`) en 2+
+miembros; concatenar con un separador literal no es comparar, y partir con `indexOf`/`substring` tampoco.
+`repeated-statements` pide 6 sentencias seguidas iguales: acá la repetición es una sub-expresión dentro de una
+sentencia. `cloned-methods` mira métodos enteros. Ninguna regla relaciona "se arma con X" con "se parte por X".
+
+**Regla candidata**: `text-built-format`.
+- *Detecta*: un mismo literal separador corto (`"|"`, `":"`, `"/"`, `"\t"`, `","`) usado como operando de `+` entre
+  dos expresiones no literales en N+ miembros **y** como argumento de `split`, `indexOf`, `lastIndexOf` en otro
+  miembro del proyecto: un formato de texto sin tipo, con armadores y lectores separados.
+- *Le dice al agente*: falta un valor (`VALUE_WITHOUT_A_TYPE`): un record con una fábrica que arma y accesores que
+  leen, y que el resto del código pase el valor, no el texto.
+- *Umbral*: ≥5 miembros que concatenan con el literal y ≥1 que lo parte.
+- *Falso positivo más probable*: armado de mensajes legibles (`a + ": " + b`) y de rutas (`dir + "/" + name`) en
+  código que también parte rutas; se mitigaría excluyendo separadores que aparecen al lado de texto (literales con
+  letras) y contando solo literales que son exactamente el separador.
+
+**Segundo olor**: `Finding` y `Measure` eran casi el mismo record (`key, file, line, detail, reading`), y el paso
+de uno al otro vivía en `BudgetRule`, no en `Measure`. `kept-together` exige 3 tipos de familias distintas; acá eran
+2 records del mismo paquete. *Candidata*: bajar `kept-together` a 2 tipos cuando comparten 4+ componentes con el
+mismo nombre y tipo.
+
+**Tercero**: `Finding.fileOfKey()` era código muerto que duplicaba `baseline.Key.file()`. `unused-member` lo veía
+(está en `findings-default.txt` y `findings-strict.txt`), pero es candidata y no gatea. Refuerza la decisión (h).
+
+**Medición rápida**: antes de F2, `text-built-format` con el umbral propuesto daría 1 hallazgo en cerco (el
+separador `"|"`: 49 archivos que lo concatenan, 4 que lo parten); los demás separadores no se midieron. Métrica estricta (`StrictSelfMetricTest`): 1.123 → 1.116.
+
 ## F1 — Red de seguridad B: formatos, reportes, motor y aprobación
 
 **Olor quitado**: ninguno (la fase solo agrega tests y golden). Registra un hueco de proceso y un olor que la red tuvo

@@ -1,0 +1,324 @@
+################ a frozen rule this cerco no longer has
+--- report
+cerco RED: 0 new finding(s) in reactor (2 files, 1 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 1 problem(s), <millis> ms)
+problems:
+  - rules frozen in the baseline that this cerco no longer has: [a-rule-gone]. A rule does not go away by itself: a person accepts it with `mvn cerco:approve`, which drops their baselines
+No new finding: what remains is a human's to settle (`mvn cerco:approve` at a terminal, or editing .cerco/sealed/exemptions.yaml). Not yours; tell them and carry on.
+--- tree
+=== .cerco/sealed/baseline/a-rule-gone.txt
+# cerco baseline v1 a-rule-gone: count, key
+1	src/main/java/p/B.java|p.B.f(int)|gone
+=== .cerco/sealed/baseline/digests
+e23b0bb14cf87b6eaed4013ce7715f6a8a8612915d1aee86d7c1f45f4b4bb763	src/main/java/p/A.java
+86f7e944519d614c551a03c6f2992099302c3a80a753ab75fdac1e3840d1796b	src/main/java/p/B.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+a-rule-gone
+=== .cerco/sealed/baseline/no-switch.txt
+# cerco baseline v1 no-switch: count, key
+1	src/main/java/p/A.java|p.A.f(int)|switch(x)
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+335b61e0ee2693f53f1ff20bdeec4cc1d0339176d31c4c3f4d3c1c28c06c6760	project
+################ defaults that are not the baseline's, and the rule still gone
+--- report
+cerco RED: 0 new finding(s) in reactor (2 files, 1 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 2 problem(s), <millis> ms)
+problems:
+  - rules frozen in the baseline that this cerco no longer has: [a-rule-gone]. A rule does not go away by itself: a person accepts it with `mvn cerco:approve`, which drops their baselines
+  - this cerco's defaults are not the ones the baseline was kept with (now fileCeiling=400;methodCeiling=40;utilitySuffixes=[Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc, Tools];factoryPrefixes=[of, from, parse, create, valueOf, copyOf];generatedGlobs=[**/target/**, **/generated-sources/**, **/generated/**];maxExemptions=10;includeTests=false;disabledRules=[]): defaults change only when a person accepts it, `mvn cerco:approve`
+No new finding: what remains is a human's to settle (`mvn cerco:approve` at a terminal, or editing .cerco/sealed/exemptions.yaml). Not yours; tell them and carry on.
+--- tree
+=== .cerco/sealed/baseline/a-rule-gone.txt
+# cerco baseline v1 a-rule-gone: count, key
+1	src/main/java/p/B.java|p.B.f(int)|gone
+=== .cerco/sealed/baseline/digests
+e23b0bb14cf87b6eaed4013ce7715f6a8a8612915d1aee86d7c1f45f4b4bb763	src/main/java/p/A.java
+86f7e944519d614c551a03c6f2992099302c3a80a753ab75fdac1e3840d1796b	src/main/java/p/B.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+a-rule-gone
+=== .cerco/sealed/baseline/no-switch.txt
+# cerco baseline v1 no-switch: count, key
+1	src/main/java/p/A.java|p.A.f(int)|switch(x)
+=== .cerco/sealed/baseline/self
+0000000000000000000000000000000000000000000000000000000000000000	defaults
+335b61e0ee2693f53f1ff20bdeec4cc1d0339176d31c4c3f4d3c1c28c06c6760	project
+################ the same over one file
+--- report
+cerco RED: 0 new finding(s) in quick (1 files, 0 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 2 problem(s), <millis> ms)
+problems:
+  - rules frozen in the baseline that this cerco no longer has: [a-rule-gone]. A rule does not go away by itself: a person accepts it with `mvn cerco:approve`, which drops their baselines
+  - this cerco's defaults are not the ones the baseline was kept with (now fileCeiling=400;methodCeiling=40;utilitySuffixes=[Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc, Tools];factoryPrefixes=[of, from, parse, create, valueOf, copyOf];generatedGlobs=[**/target/**, **/generated-sources/**, **/generated/**];maxExemptions=10;includeTests=false;disabledRules=[]): defaults change only when a person accepts it, `mvn cerco:approve`
+No new finding: what remains is a human's to settle (`mvn cerco:approve` at a terminal, or editing .cerco/sealed/exemptions.yaml). Not yours; tell them and carry on.
+--- tree
+=== .cerco/sealed/baseline/a-rule-gone.txt
+# cerco baseline v1 a-rule-gone: count, key
+1	src/main/java/p/B.java|p.B.f(int)|gone
+=== .cerco/sealed/baseline/digests
+e23b0bb14cf87b6eaed4013ce7715f6a8a8612915d1aee86d7c1f45f4b4bb763	src/main/java/p/A.java
+86f7e944519d614c551a03c6f2992099302c3a80a753ab75fdac1e3840d1796b	src/main/java/p/B.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+a-rule-gone
+=== .cerco/sealed/baseline/no-switch.txt
+# cerco baseline v1 no-switch: count, key
+1	src/main/java/p/A.java|p.A.f(int)|switch(x)
+=== .cerco/sealed/baseline/self
+0000000000000000000000000000000000000000000000000000000000000000	defaults
+335b61e0ee2693f53f1ff20bdeec4cc1d0339176d31c4c3f4d3c1c28c06c6760	project
+################ problems as approve reads them
+rules frozen in the baseline that this cerco no longer has: [a-rule-gone]. A rule does not go away by itself: a person accepts it with `mvn cerco:approve`, which drops their baselines
+this cerco's defaults are not the ones the baseline was kept with (now fileCeiling=400;methodCeiling=40;utilitySuffixes=[Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc, Tools];factoryPrefixes=[of, from, parse, create, valueOf, copyOf];generatedGlobs=[**/target/**, **/generated-sources/**, **/generated/**];maxExemptions=10;includeTests=false;disabledRules=[]): defaults change only when a person accepts it, `mvn cerco:approve`
+################ accepted
+--- tree
+=== .cerco/sealed/baseline/digests
+e23b0bb14cf87b6eaed4013ce7715f6a8a8612915d1aee86d7c1f45f4b4bb763	src/main/java/p/A.java
+86f7e944519d614c551a03c6f2992099302c3a80a753ab75fdac1e3840d1796b	src/main/java/p/B.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/no-switch.txt
+# cerco baseline v1 no-switch: count, key
+1	src/main/java/p/A.java|p.A.f(int)|switch(x)
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+335b61e0ee2693f53f1ff20bdeec4cc1d0339176d31c4c3f4d3c1c28c06c6760	project
+################ a full run after the acceptance
+--- report
+cerco GREEN: 0 new finding(s) in reactor (2 files, 1 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
+--- tree
+=== .cerco/sealed/baseline/digests
+e23b0bb14cf87b6eaed4013ce7715f6a8a8612915d1aee86d7c1f45f4b4bb763	src/main/java/p/A.java
+86f7e944519d614c551a03c6f2992099302c3a80a753ab75fdac1e3840d1796b	src/main/java/p/B.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/no-switch.txt
+# cerco baseline v1 no-switch: count, key
+1	src/main/java/p/A.java|p.A.f(int)|switch(x)
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+335b61e0ee2693f53f1ff20bdeec4cc1d0339176d31c4c3f4d3c1c28c06c6760	project

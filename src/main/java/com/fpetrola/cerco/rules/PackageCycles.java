@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.project.Project;
@@ -106,7 +107,7 @@ public final class PackageCycles extends ProjectRule<PackageCycles.Graph> {
 
     private Finding finding(Set<String> cycle) {
       String file = packages.get(cycle.iterator().next()).firstFile();
-      return new Finding(id(), file, 1, file + "|cycle:" + String.join(",", cycle),
+      return Key.of(file, "cycle:" + String.join(",", cycle)).finding(id(), 1,
           "packages depend on each other in a cycle: " + String.join(" <-> ", cycle));
     }
   }

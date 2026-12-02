@@ -87,8 +87,9 @@ public final class StateAskedAcrossMethods extends FileRule {
       }
       asking.forEach((field, methods) -> {
         if (methods.size() >= METHODS) {
-          findings.add(finding(file, type, enclosing.nameOf(type) + "." + field, "`" + field + "` is tested in "
-              + methods.size() + " methods of " + enclosing.nameOf(type) + ": " + clipped(String.join(", ", methods)))
+          findings.add(finding(file, type, "`" + field + "` is tested in "
+              + methods.size() + " methods of " + enclosing.nameOf(type) + ": " + clipped(String.join(", ", methods)),
+                  enclosing.nameOf(type) + "." + field)
               .read(read(type, field, methods.size())));
         }
       });

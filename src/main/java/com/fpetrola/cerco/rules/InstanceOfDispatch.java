@@ -76,15 +76,16 @@ public final class InstanceOfDispatch extends TypeTestRule {
     @Override
     public TypeTest visit(InstanceOfExpr test, In in) {
       String where = enclosing.of(test);
-      return in.reader().of(finding(in.file(), test, where + "|instanceof " + test.getTypeAsString(),
-          "`" + clipped(test.toString()) + "` in " + where), test, test.getType(), test.getExpression());
+      return in.reader().of(finding(in.file(), test,
+          "`" + clipped(test.toString()) + "` in " + where, where, "instanceof " + test.getTypeAsString()), test,
+              test.getType(), test.getExpression());
     }
 
     @Override
     public TypeTest visit(MethodCallExpr call, In in) {
       String where = enclosing.of(call);
-      Finding finding = finding(in.file(), call, where + "|getClass()==", "`" + clipped(call.toString()) + "` in "
-          + where);
+      Finding finding = finding(in.file(), call, "`" + clipped(call.toString()) + "` in "
+          + where, where, "getClass()==");
       Expression subject = call.getScope().orElseGet(ThisExpr::new);
       return comparison(call).stream().flatMap(binary -> Stream.of(binary.getLeft(), binary.getRight()))
           .map(Expression::toClassExpr).flatMap(Optional::stream).map(ClassExpr::getType).findFirst()

@@ -1,8 +1,7 @@
 package com.fpetrola.cerco.autopsy;
 
-import java.io.IOException;
+import com.fpetrola.cerco.io.Attempt;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -55,13 +54,13 @@ public final class Backlog {
 
   private String source() {
     Properties properties = new Properties();
-    try (InputStream in = Backlog.class.getResourceAsStream("/cerco-source.properties")) {
-      if (in != null) {
-        properties.load(in);
+    new Attempt("could not read where cerco's sources are").run(() -> {
+      try (InputStream in = Backlog.class.getResourceAsStream("/cerco-source.properties")) {
+        if (in != null) {
+          properties.load(in);
+        }
       }
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read where cerco's sources are", e);
-    }
+    });
     return properties.getProperty("source", "cerco's own repository");
   }
 

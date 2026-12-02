@@ -65,8 +65,9 @@ public final class BorrowedMode extends FileRule {
               statements.size()))).stream());
     }).map(save -> {
       MethodCallExpr get = save.getInitializer().orElseThrow().asMethodCallExpr();
-      return finding(file, save, enclosing.of(save) + "|" + clipped(get.toString()), "`" + clipped(get.toString())
-          + "` is saved, switched and set back by the caller, in " + enclosing.of(save));
+      return finding(file, save, "`" + clipped(get.toString())
+          + "` is saved, switched and set back by the caller, in " + enclosing.of(save), enclosing.of(save),
+              clipped(get.toString()));
     }).toList();
   }
 

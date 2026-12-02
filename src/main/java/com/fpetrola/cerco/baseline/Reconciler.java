@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.baseline;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -20,16 +21,16 @@ public final class Reconciler {
 
   public Reconciliation reconcile(Multiset baseline, Set<String> scopeFiles, List<Finding> current,
       Multiset departed, BiPredicate<String, String> narrows) {
-    Multiset inScope = baseline.where(key -> scopeFiles.contains(new Key(key).file()));
+    Multiset inScope = baseline.where(key -> scopeFiles.contains(Key.parse(key).file()));
     Map<String, Integer> left = new TreeMap<>(departed.view());
     Map<String, List<Finding>> byKey = current.stream()
-        .collect(Collectors.groupingBy(Finding::key, TreeMap::new, Collectors.toList()));
+        .collect(Collectors.groupingBy(finding -> finding.key().text(), TreeMap::new, Collectors.toList()));
     List<Finding> fresh = new ArrayList<>();
     Multiset kept = new Multiset();
     for (Map.Entry<String, List<Finding>> entry : byKey.entrySet()) {
       List<Finding> found = entry.getValue().stream().sorted(Comparator.comparingInt(Finding::line)).toList();
       int stays = Math.min(inScope.count(entry.getKey()), found.size());
-      int moved = take(left, new Key(entry.getKey()).spot(), found.size() - stays);
+      int moved = take(left, Key.parse(entry.getKey()).spot(), found.size() - stays);
       kept.add(entry.getKey(), stays + moved);
       fresh.addAll(found.subList(stays + moved, found.size()));
     }
@@ -37,14 +38,14 @@ public final class Reconciler {
     departed.view().forEach((key, count) -> carried.add(key, count - left.get(key)));
     List<String> vacated = inScope.keys().stream().filter(key -> kept.count(key) < inScope.count(key)).toList();
     for (Finding finding : List.copyOf(fresh)) {
-      String spot = new Key(finding.key()).spot();
-      vacated.stream().filter(key -> narrows.test(new Key(key).spot(), spot)).findFirst().ifPresent(key -> {
+      String spot = finding.key().spot();
+      vacated.stream().filter(key -> narrows.test(Key.parse(key).spot(), spot)).findFirst().ifPresent(key -> {
         fresh.remove(finding);
-        kept.add(finding.key());
+        kept.add(finding.key().text());
         carried.add(key, inScope.count(key) - kept.count(key) - carried.count(key));
       });
     }
-    Multiset updated = baseline.where(key -> !scopeFiles.contains(new Key(key).file()) && carried.count(key) == 0);
+    Multiset updated = baseline.where(key -> !scopeFiles.contains(Key.parse(key).file()) && carried.count(key) == 0);
     kept.view().forEach(updated::add);
     int vanished = departed.where(key -> baseline.count(key) == 0).total()
         - carried.where(key -> baseline.count(key) == 0).total();
@@ -57,7 +58,7 @@ public final class Reconciler {
   private int take(Map<String, Integer> left, String spot, int wanted) {
     int taken = 0;
     for (Map.Entry<String, Integer> entry : left.entrySet()) {
-      int here = new Key(entry.getKey()).spot().equals(spot) ? Math.min(entry.getValue(), wanted - taken) : 0;
+      int here = Key.parse(entry.getKey()).spot().equals(spot) ? Math.min(entry.getValue(), wanted - taken) : 0;
       entry.setValue(entry.getValue() - here);
       taken += here;
     }

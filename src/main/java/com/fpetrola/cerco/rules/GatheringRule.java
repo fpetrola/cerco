@@ -1,7 +1,9 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
@@ -15,6 +17,7 @@ import java.util.List;
  */
 public abstract class GatheringRule<S> implements Rule {
   protected final Enclosing enclosing = new Enclosing();
+  private final SourceLine sourceLine = new SourceLine();
 
   @Override
   public final Inspection inspection(Project project) {
@@ -48,12 +51,17 @@ public abstract class GatheringRule<S> implements Rule {
   protected abstract List<Finding> conclude(S state, Project project);
 
   /** A finding at a node, keyed under its file as the baseline remembers it. */
-  protected Finding finding(ParsedFile file, Node node, String key, String detail) {
-    return new Finding(id(), file.name(), line(node), file.name() + "|" + key, detail);
+  protected Finding finding(ParsedFile file, Node node, String detail, String... spot) {
+    return Key.of(file.name(), spot).finding(id(), line(node), detail);
   }
 
   protected int line(Node node) {
-    return node.getBegin().map(position -> position.line).orElse(1);
+    return sourceLine.of(node);
+  }
+
+  /** Where a node sits in a file, under the member the baseline names it by. */
+  protected Where where(ParsedFile file, Node node, String member) {
+    return new Where(file.name(), line(node), member);
   }
 
   protected String clipped(String text) {

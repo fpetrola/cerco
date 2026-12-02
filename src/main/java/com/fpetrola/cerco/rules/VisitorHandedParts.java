@@ -55,9 +55,9 @@ public final class VisitorHandedParts extends FoundInPlaceRule {
       for (Parameter visitor : method.getParameters()) {
         if (visitor.getType().asString().replaceAll("<.*", "").endsWith("Visitor")) {
           method.findAll(MethodCallExpr.class, call -> handsParts(call, visitor.getNameAsString()))
-              .forEach(call -> found.add(finding(file, call, method.getNameAsString() + "|" + clipped(call.toString()),
+              .forEach(call -> found.add(finding(file, call,
                   "`" + clipped(call.toString()) + "` hands the visitor this and " + (call.getArguments().size() - 1)
-                      + " part(s) of it")));
+                      + " part(s) of it", method.getNameAsString(), clipped(call.toString()))));
         }
       }
     }

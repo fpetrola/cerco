@@ -59,8 +59,9 @@ public final class MapsKeyedAlike extends FileRule {
           .ifPresent(key -> byKey.computeIfAbsent(key, k -> new ArrayList<>()).add(variable.getNameAsString()))));
       byKey.forEach((key, maps) -> {
         if (maps.size() >= MAPS) {
-          findings.add(finding(file, type, enclosing.nameOf(type) + "|maps keyed by " + key, enclosing.nameOf(type)
-              + " keeps " + maps.size() + " maps keyed by `" + key + "`: " + String.join(", ", maps)));
+          findings.add(finding(file, type, enclosing.nameOf(type)
+              + " keeps " + maps.size() + " maps keyed by `" + key + "`: " + String.join(", ", maps),
+                  enclosing.nameOf(type), "maps keyed by " + key));
         }
       });
     }

@@ -4,6 +4,7 @@ import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
@@ -35,8 +36,8 @@ public final class ReachedThrough extends ProjectRule<ReachedThrough.Gathered> {
    * One call through a field: where, the path `a.b`, the field, whether the caller's own type declares it, and
    * whether the member uses `a` for nothing but reaching `b`.
    */
-  public record Site(String file, int line, String member, String path, String field, boolean ownField,
-      String topLevelType, boolean onlyThePart) {
+  public record Site(Where where, String path, String field, boolean ownField,
+      String topLevelType, boolean onlyThePart) implements Place {
 
     /** The object reached through: `a` in `a.b`. */
     String whole() {
@@ -98,7 +99,7 @@ public final class ReachedThrough extends ProjectRule<ReachedThrough.Gathered> {
       for (MethodCallExpr call : top.findAll(MethodCallExpr.class)) {
         call.getScope().filter(Expression::isFieldAccessExpr).map(Expression::asFieldAccessExpr)
             .filter(this::throughAnotherObject)
-            .ifPresent(access -> gathered.sites().add(new Site(file.name(), line(call), enclosing.of(call),
+            .ifPresent(access -> gathered.sites().add(new Site(where(file, call, enclosing.of(call)),
                 access.toString(), access.getNameAsString(), ownFields(access).contains(access.getNameAsString()),
                 top.getNameAsString(), onlyThePart(access))));
       }
@@ -116,9 +117,9 @@ public final class ReachedThrough extends ProjectRule<ReachedThrough.Gathered> {
     byPath.forEach((path, sites) -> {
       Set<String> members = sites.stream().map(Site::member).collect(Collectors.toSet());
       if (members.size() >= MEMBERS) {
-        sites.forEach(site -> findings.add(new Finding(id(), site.file(), site.line(),
-            site.file() + "|" + site.member() + "|" + path, "`" + path + "` reached in " + site.member() + "; "
-                + members.size() + " members reach through `" + path + "`").read(read(site, members.size()))));
+        sites.forEach(site -> findings.add(site.finding(id(), "`" + path + "` reached in " + site.member()
+            + "; " + members.size() + " members reach through `" + path + "`", path)
+            .read(read(site, members.size()))));
       }
     });
     return findings;

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fpetrola.cerco.baseline.Multiset;
 import com.fpetrola.cerco.exemptions.Approval;
-import com.fpetrola.cerco.exemptions.Digest;
+import com.fpetrola.cerco.model.Digest;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import java.io.IOException;
@@ -34,7 +34,7 @@ class EngineTest {
   }
 
   private Scope scope(Path root, boolean full) {
-    return new Scope("test", new Sources(root, Settings.DEFAULTS.generatedGlobs())
+    return new Scope("test", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
         .under(List.of(root.resolve("src/main/java"))), full);
   }
 
@@ -58,7 +58,7 @@ class EngineTest {
     Path test = root.resolve("src/test/java/p/ATest.java");
     Files.createDirectories(test.getParent());
     Files.writeString(test, SWITCHY.replace("class A", "class ATest"));
-    List<SourceFile> tests = new Sources(root, Settings.DEFAULTS.generatedGlobs())
+    List<SourceFile> tests = new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
         .under(List.of(root.resolve("src/test/java")));
     Scope heard = new Scope("test", scope(root, true).files(), true, tests);
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);

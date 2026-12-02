@@ -1,8 +1,6 @@
 package com.fpetrola.cerco.maven;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.fpetrola.cerco.io.Subprocess;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,15 +29,8 @@ public record GitTree(Path root) {
   private Optional<String> ask(String... arguments) {
     List<String> command = new ArrayList<>(List.of("git", "-C", root.toString()));
     command.addAll(List.of(arguments));
-    try {
-      Process process = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start();
-      String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-      return process.waitFor() == 0 ? Optional.of(output) : Optional.empty();
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not run git under " + root, e);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException("interrupted while asking git under " + root, e);
-    }
+    Subprocess.Exit exit = new Subprocess(new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD),
+        "could not run git under " + root, "interrupted while asking git under " + root).run();
+    return exit.code() == 0 ? Optional.of(exit.output()) : Optional.empty();
   }
 }

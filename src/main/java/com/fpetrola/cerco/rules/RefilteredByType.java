@@ -20,6 +20,10 @@ import java.util.stream.Stream;
  */
 public final class RefilteredByType extends FileRule {
 
+  /** What a loop picks out: the elements of one call, tested for one type. */
+  private record Picked(String iterable, String type) {
+  }
+
   @Override
   public String id() {
     return "refiltered-by-type";
@@ -54,15 +58,15 @@ public final class RefilteredByType extends FileRule {
 
   @Override
   protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
-    Map<String, List<ForEachStmt>> loops = new LinkedHashMap<>();
+    Map<Picked, List<ForEachStmt>> loops = new LinkedHashMap<>();
     unit.findAll(ForEachStmt.class).stream().filter(loop -> loop.getIterable().isMethodCallExpr())
         .forEach(loop -> tested(loop).forEach(type -> loops.computeIfAbsent(
-            clipped(loop.getIterable().toString()) + "|" + type, key -> new ArrayList<>()).add(loop)));
+            new Picked(clipped(loop.getIterable().toString()), type), key -> new ArrayList<>()).add(loop)));
     return loops.entrySet().stream().filter(entry -> entry.getValue().size() >= 2).map(entry -> {
-      String[] parts = entry.getKey().split("\\|", 2);
       ForEachStmt first = entry.getValue().get(0);
-      return finding(file, first, enclosing.of(first) + "|" + entry.getKey(), entry.getValue().size() + " loops over `"
-          + parts[0] + "` pick out " + parts[1] + ", in " + enclosing.of(first));
+      return finding(file, first, entry.getValue().size() + " loops over `"
+          + entry.getKey().iterable() + "` pick out " + entry.getKey().type() + ", in " + enclosing.of(first),
+          enclosing.of(first), entry.getKey().iterable(), entry.getKey().type());
     }).toList();
   }
 

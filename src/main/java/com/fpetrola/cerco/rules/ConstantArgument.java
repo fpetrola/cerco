@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -27,7 +28,7 @@ public final class ConstantArgument extends ProjectRule<ConstantArgument.Seen> {
   private static final String HANDED_ON = "*";
 
   /** A method with a body, by its name and how many arguments it takes, and what it calls each of them. */
-  public record Site(String file, int line, String member, String called, List<String> parameters, boolean open)
+  public record Site(Where where, String called, List<String> parameters, boolean open)
       implements Place {
 
     /** What a finding adds about who may call it: of what is public, only main and the tests of the project are seen. */
@@ -96,7 +97,7 @@ public final class ConstantArgument extends ProjectRule<ConstantArgument.Seen> {
     unit.findAll(MethodDeclaration.class, method -> method.getBody().isPresent() && !method.getParameters().isEmpty()
             && method.getAnnotationByName("Override").isEmpty()
             && method.getParameters().stream().noneMatch(Parameter::isVarArgs))
-        .forEach(method -> seen.declared().add(new Site(file.name(), line(method), enclosing.signatureOf(method),
+        .forEach(method -> seen.declared().add(new Site(where(file, method, enclosing.signatureOf(method)),
             method.getNameAsString() + "/" + method.getParameters().size(),
             method.getParameters().stream().map(Parameter::getNameAsString).toList(),
             method.isPublic() || method.isProtected())));
@@ -118,10 +119,8 @@ public final class ConstantArgument extends ProjectRule<ConstantArgument.Seen> {
       IntStream.range(0, site.parameters().size()).forEach(at -> {
         List<String> passed = calls.stream().map(call -> call.get(at)).filter(one -> !one.equals(HANDED_ON)).toList();
         if (passed.size() >= CALLS && !passed.get(0).isEmpty() && Set.copyOf(passed).size() == 1) {
-          findings.add(new Finding(id(), site.file(), site.line(),
-              site.file() + "|" + site.member() + "|" + site.parameters().get(at),
-              "all " + passed.size() + " calls of " + site.member() + " pass `" + passed.get(0) + "` as `"
-                  + site.parameters().get(at) + "`" + site.reach()));
+          findings.add(site.finding(id(), "all " + passed.size() + " calls of " + site.member() + " pass `"
+              + passed.get(0) + "` as `" + site.parameters().get(at) + "`" + site.reach(), site.parameters().get(at)));
         }
       });
     });

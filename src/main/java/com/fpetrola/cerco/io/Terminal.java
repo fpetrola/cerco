@@ -1,4 +1,4 @@
-package com.fpetrola.cerco.hooks;
+package com.fpetrola.cerco.io;
 
 import java.io.Console;
 import java.lang.reflect.Method;

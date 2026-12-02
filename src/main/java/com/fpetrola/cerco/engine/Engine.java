@@ -5,16 +5,16 @@ import com.fpetrola.cerco.autopsy.Owed;
 import com.fpetrola.cerco.autopsy.Solved;
 import com.fpetrola.cerco.baseline.BaselineStore;
 import com.fpetrola.cerco.baseline.CeilingReconciler;
-import com.fpetrola.cerco.baseline.Key;
 import com.fpetrola.cerco.baseline.Multiset;
 import com.fpetrola.cerco.baseline.Reconciler;
 import com.fpetrola.cerco.baseline.Reconciliation;
 import com.fpetrola.cerco.exemptions.Applied;
 import com.fpetrola.cerco.exemptions.Context;
-import com.fpetrola.cerco.exemptions.Digest;
 import com.fpetrola.cerco.exemptions.Exempting;
 import com.fpetrola.cerco.exemptions.ExemptionsFile;
+import com.fpetrola.cerco.model.Digest;
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Measure;
 import com.fpetrola.cerco.model.Settings;
@@ -59,16 +59,16 @@ public final class Engine {
   public Engine(Settings settings, Path root, String projectVersion, Clock clock) {
     this.settings = settings;
     this.root = root;
-    this.rules = new Rules(settings, root);
-    this.store = new BaselineStore(new Layout(root).baseline());
-    this.exemptionsFile = new ExemptionsFile(new Layout(root).exemptions(), rules.ids(),
-        settings.maxExemptions());
-    this.approvalFile = new Layout(root).approved();
+    Layout layout = new Layout(root);
+    this.rules = new Rules(settings, layout);
+    this.store = new BaselineStore(layout.baseline());
+    this.exemptionsFile = new ExemptionsFile(layout.exemptions(), rules.ids(), settings.maxExemptions());
+    this.approvalFile = layout.approved();
     this.projectVersion = projectVersion;
     this.clock = clock;
-    this.autopsies = new Autopsies(root, rules.ids(), store);
-    this.proposal = new Proposal(root, new Seal(new Layout(root).seal()));
-    this.recall = new Recall(root.resolve("target").resolve("cerco").resolve("project.json"));
+    this.autopsies = new Autopsies(layout, rules.ids(), store);
+    this.proposal = new Proposal(layout, new Seal(layout.seal()));
+    this.recall = new Recall(layout.recall());
   }
 
   public BaselineStore store() {
@@ -289,7 +289,7 @@ public final class Engine {
   }
 
   private int freeze(Rule rule, List<Finding> findings) {
-    Multiset frozen = Multiset.of(findings.stream().map(Finding::key).toList());
+    Multiset frozen = Multiset.of(findings.stream().map(finding -> finding.key().text()).toList());
     store.write(rule.id(), frozen);
     return frozen.total();
   }
@@ -311,17 +311,17 @@ public final class Engine {
   private record Kept(Set<String> inScope, boolean full, Signed signed, String ruleId, Path root) {
 
     boolean entry(String key) {
-      String file = new Key(key).file();
+      String file = Key.parse(key).file();
       return !full || (inScope.contains(file) && !signed.releases(ruleId, file));
     }
 
     boolean gone(String key) {
-      return full && !inScope.contains(new Key(key).file());
+      return full && !inScope.contains(Key.parse(key).file());
     }
 
     /** Whether the entry's file is gone: out of a whole run, or off the disk for a run over a few files. */
     boolean departed(String key) {
-      return full ? gone(key) : !java.nio.file.Files.exists(root.resolve(new Key(key).file()));
+      return full ? gone(key) : !java.nio.file.Files.exists(root.resolve(Key.parse(key).file()));
     }
   }
 

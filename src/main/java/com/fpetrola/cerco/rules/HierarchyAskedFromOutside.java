@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Family;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -29,7 +30,7 @@ public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAsked
   private final ObjectProtocol everyObject = new ObjectProtocol();
 
   /** A test of a type: where, in which member of which type, and how. */
-  public record Test(String file, int line, String member, String enclosingType, String tested, String how)
+  public record Test(Where where, String enclosingType, String tested, String how)
       implements Place {
 
     /** The test as written: how, and for what type. */
@@ -88,8 +89,8 @@ public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAsked
 
   private void keep(ParsedFile file, Node test, Type type, String how, List<Test> tests) {
     boolean inEquals = everyObject.insideEquals(test);
-    simpleName(type).filter(tested -> !inEquals).ifPresent(tested -> tests.add(new Test(file.name(),
-        line(test), enclosing.of(test), test.findAncestor(TypeDeclaration.class)
+    simpleName(type).filter(tested -> !inEquals).ifPresent(tested -> tests.add(new Test(where(file, test,
+        enclosing.of(test)), test.findAncestor(TypeDeclaration.class)
         .map(TypeDeclaration::getNameAsString).orElse(""), tested, how)));
   }
 
@@ -116,8 +117,8 @@ public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAsked
         + (visitors.isEmpty() ? "" : "; the family already accepts " + String.join(", ", visitors));
     String kind = "`" + test.tested() + "` is one of `" + family.root() + "`, which " + shared.members()
         + " members ask";
-    return finding(test, family.root() + "|" + test.asked(), "`" + test.asked() + "` in " + test.member() + "; "
-        + evidence).read(visitors.stream().findFirst()
+    return finding(test, "`" + test.asked() + "` in " + test.member() + "; "
+        + evidence, family.root(), test.asked()).read(visitors.stream().findFirst()
         .map(accepted -> visitor.because(kind + " though it already accepts `" + accepted + "`"))
         .orElseGet(() -> visitor.because(kind)));
   }

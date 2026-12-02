@@ -1,16 +1,14 @@
 package com.fpetrola.cerco.surface;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.fpetrola.cerco.io.Attempt;
+import com.fpetrola.cerco.io.Directory;
+import com.fpetrola.cerco.io.TextFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * What a person signed of each module's surface: .cerco/surface/<module>.yaml, grouped by type and sorted, so a
@@ -81,11 +79,8 @@ public final class Seal {
     Set<String> signed = read(module);
     signed.addAll(signatures);
     write(module, signed);
-    try {
-      Files.deleteIfExists(directory.resolve(DROPPED));
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not clear " + directory.resolve(DROPPED), e);
-    }
+    Path dropped = directory.resolve(DROPPED);
+    new Attempt("could not clear " + dropped).run(() -> Files.deleteIfExists(dropped));
   }
 
   /** What left the seal since the last signature, `module: signature`, for the next one to list. */
@@ -138,43 +133,29 @@ public final class Seal {
 
   private void write(String module, Set<String> signatures) {
     new SealFile(fileOf(module)).write(module, signatures);
-    try {
-      Files.deleteIfExists(legacyOf(module));
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not remove " + legacyOf(module), e);
-    }
+    new TextFile(legacyOf(module), legacyOf(module).toString()).delete();
   }
 
   private Set<String> lines(Path file) {
     if (!Files.isRegularFile(file)) {
       return new TreeSet<>();
     }
-    try {
-      return Files.readAllLines(file, StandardCharsets.UTF_8).stream().filter(line -> !line.isBlank())
-          .collect(Collectors.toCollection(TreeSet::new));
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read the seal " + file, e);
-    }
+    return keptIn(file).text().lines().filter(line -> !line.isBlank())
+        .collect(Collectors.toCollection(TreeSet::new));
   }
 
+  /** One line each, ended as the platform ends lines. */
   private void write(Path file, Set<String> lines) {
-    try {
-      Files.createDirectories(directory);
-      Files.write(file, new ArrayList<>(lines), StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not write the seal " + file, e);
-    }
+    keptIn(file).write(lines.stream().map(line -> line + System.lineSeparator()).collect(Collectors.joining()));
+  }
+
+  private TextFile keptIn(Path file) {
+    return new TextFile(file, "the seal " + file);
   }
 
   private List<Path> sealedFiles() {
-    if (!Files.isDirectory(directory)) {
-      return List.of();
-    }
-    try (Stream<Path> files = Files.list(directory)) {
-      return files.filter(file -> file.getFileName().toString().matches(".*\\.(txt|yaml)")
-          && !file.getFileName().toString().equals(DROPPED)).toList();
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not list the seal " + directory, e);
-    }
+    return new Directory(directory, "the seal " + directory).entries().stream()
+        .filter(file -> file.getFileName().toString().matches(".*\\.(txt|yaml)")
+            && !file.getFileName().toString().equals(DROPPED)).toList();
   }
 }

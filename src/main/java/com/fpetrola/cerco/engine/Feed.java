@@ -1,9 +1,8 @@
 package com.fpetrola.cerco.engine;
 
+import com.fpetrola.cerco.io.Attempt;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.SourceFile;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,10 +61,6 @@ public final class Feed {
   }
 
   private long sizeOf(SourceFile file) {
-    try {
-      return Files.size(file.absolute());
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not size " + file.absolute(), e);
-    }
+    return new Attempt("could not size " + file.absolute()).get(() -> Files.size(file.absolute()));
   }
 }

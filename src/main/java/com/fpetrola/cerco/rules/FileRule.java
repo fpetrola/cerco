@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -14,6 +15,7 @@ import java.util.Optional;
 /** A rule that looks at one compilation unit at a time and forgets it. */
 public abstract class FileRule implements Rule {
   protected final Enclosing enclosing = new Enclosing();
+  private final SourceLine sourceLine = new SourceLine();
 
   @Override
   public Inspection inspection(Project project) {
@@ -33,12 +35,12 @@ public abstract class FileRule implements Rule {
 
   protected abstract List<Finding> inspect(ParsedFile file, CompilationUnit unit);
 
-  protected Finding finding(ParsedFile file, Node node, String key, String detail) {
-    return new Finding(id(), file.name(), line(node), file.name() + "|" + key, detail);
+  protected Finding finding(ParsedFile file, Node node, String detail, String... spot) {
+    return Key.of(file.name(), spot).finding(id(), line(node), detail);
   }
 
   protected int line(Node node) {
-    return node.getBegin().map(position -> position.line).orElse(1);
+    return sourceLine.of(node);
   }
 
   /** Who the call is made on; empty for a type calling itself (no receiver, this or super). */

@@ -2,6 +2,7 @@ package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.FieldDeclaration;
@@ -36,7 +37,7 @@ public final class UnusedMember extends ProjectRule<UnusedMember.Seen> {
       "writeReplace", "readObjectNoData", "serialVersionUID", "main");
 
   /** A method that is not private, where it is declared, the type that declares it, and whether it is an accessor. */
-  public record Site(String file, int line, String member, String called, String type, boolean accessor)
+  public record Site(Where where, String called, String type, boolean accessor)
       implements Place {
   }
 
@@ -86,15 +87,16 @@ public final class UnusedMember extends ProjectRule<UnusedMember.Seen> {
     unit.findAll(FieldDeclaration.class, field -> field.isPrivate() && field.getAnnotations().isEmpty()).stream()
         .flatMap(field -> field.getVariables().stream())
         .filter(field -> !isRead(unit, field) && !keepsAnEffect(field))
-        .forEach(field -> seen.dead().add(finding(file, field, enclosing.typeOf(field) + "." + field.getNameAsString(),
-            "nobody reads private field " + enclosing.typeOf(field) + "." + field.getNameAsString())));
+        .forEach(field -> seen.dead().add(finding(file, field,
+            "nobody reads private field " + enclosing.typeOf(field) + "." + field.getNameAsString(),
+                enclosing.typeOf(field) + "." + field.getNameAsString())));
     List<MethodDeclaration> plain = unit.findAll(MethodDeclaration.class, method -> method.getAnnotations().isEmpty()
         && !CALLED_BY_THE_PLATFORM.contains(method.getNameAsString()));
     plain.stream().filter(method -> method.isPrivate() && !isCalled(unit, method))
-        .forEach(method -> seen.dead().add(finding(file, method, enclosing.signatureOf(method),
-            "nobody calls private method " + enclosing.signatureOf(method))));
+        .forEach(method -> seen.dead().add(finding(file, method,
+            "nobody calls private method " + enclosing.signatureOf(method), enclosing.signatureOf(method))));
     plain.stream().filter(method -> !method.isPrivate() && method.getBody().isPresent())
-        .forEach(method -> seen.open().add(new Site(file.name(), line(method), enclosing.signatureOf(method),
+        .forEach(method -> seen.open().add(new Site(where(file, method, enclosing.signatureOf(method)),
             method.getNameAsString(), typeOf(method), method.getNameAsString().matches("(get|set|is)[A-Z].*"))));
     unit.findAll(TypeDeclaration.class, type -> carriesTheSerializer(type)).forEach(type -> unit.findAll(
         TypeDeclaration.class).stream().filter(inside -> inside == type || inside.isAncestorOf(type) == false
@@ -115,9 +117,8 @@ public final class UnusedMember extends ProjectRule<UnusedMember.Seen> {
 
   @Override
   protected List<Finding> conclude(Seen seen, Project project) {
-    return Stream.concat(seen.dead().stream(), seen.unnamed(readByReflection(seen, project)).map(site -> new Finding(id(), site.file(), site.line(),
-        site.file() + "|" + site.member(), "nothing in main or in the tests calls " + site.member()
-            + Place.FOR_OUTSIDERS))).toList();
+    return Stream.concat(seen.dead().stream(), seen.unnamed(readByReflection(seen, project)).map(site -> site
+        .finding(id(), "nothing in main or in the tests calls " + site.member() + Place.FOR_OUTSIDERS))).toList();
   }
 
   /** The simple name of the type a method sits in. */

@@ -1,6 +1,8 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.io.TextFile;
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.github.javaparser.ast.CompilationUnit;
@@ -89,13 +91,14 @@ public final class PluralName extends FoundInPlaceRule {
       String name = type.getNameAsString();
       if (plural(name)) {
         List<String> signals = signals(type);
-        if (signals.isEmpty() && frozenKeys().contains(file.name() + "|" + name)) {
+        if (signals.isEmpty() && frozenKeys().contains(Key.of(file.name(), name).text())) {
           signals.add("was frozen so: it left no baseline while the name stays");
         }
         if (!signals.isEmpty()) {
-          found.add(finding(file, type, name, name + " is named in plural and " + String.join(", ", signals)
+          found.add(finding(file, type, name + " is named in plural and " + String.join(", ", signals)
               + ": which one, in singular, is missing as an object? Redesign it (an object per element, walked by "
-              + "the collection; a name for the role of the whole; an enum in singular); a rename alone is no fix"));
+              + "the collection; a name for the role of the whole; an enum in singular); a rename alone is no fix",
+                  name));
         }
       }
     }
@@ -104,14 +107,9 @@ public final class PluralName extends FoundInPlaceRule {
 
   /** The keys of this rule the baseline froze: lines `count<TAB>key`. */
   private Set<String> frozenKeys() {
-    return frozen.filter(java.nio.file.Files::isRegularFile).map(file -> {
-      try {
-        return java.nio.file.Files.readAllLines(file).stream().filter(line -> line.contains("\t"))
-            .map(line -> line.substring(line.indexOf('\t') + 1)).collect(java.util.stream.Collectors.toSet());
-      } catch (java.io.IOException e) {
-        throw new java.io.UncheckedIOException("could not read " + file, e);
-      }
-    }).orElse(Set.of());
+    return frozen.filter(java.nio.file.Files::isRegularFile).map(file -> new TextFile(file, file.toString()).text()
+        .lines().filter(line -> line.contains("\t")).map(line -> line.substring(line.indexOf('\t') + 1))
+        .collect(java.util.stream.Collectors.toSet())).orElse(Set.of());
   }
 
   /** Whether the last word of the name is in plural. */

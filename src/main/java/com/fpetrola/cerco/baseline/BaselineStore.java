@@ -1,7 +1,7 @@
 package com.fpetrola.cerco.baseline;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import com.fpetrola.cerco.io.Attempt;
+import com.fpetrola.cerco.io.TextFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -131,22 +131,19 @@ public final class BaselineStore {
   }
 
   private String read(Path file) {
-    try {
-      String text = Files.readString(file, StandardCharsets.UTF_8);
-      boolean conflicted = text.lines().anyMatch(line -> line.startsWith("<<<<<<<") || line.startsWith(">>>>>>>"));
-      if (conflicted && RECORDS.contains(file.getFileName().toString())) {
-        String committed = committedSide(text);
-        Files.writeString(file, committed, StandardCharsets.UTF_8);
-        return committed;
-      }
-      if (conflicted) {
-        throw new IllegalStateException("cerco: " + file + " has git conflict markers (<<<<<<< / >>>>>>>), left by a "
-            + "merge or a stash pop. A person resolves it: `git checkout -- " + file + "` takes the committed one back");
-      }
-      return text;
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read the baseline file " + file, e);
+    String text = baselineFile(file).text();
+    boolean conflicted = text.lines().anyMatch(line -> line.startsWith("<<<<<<<") || line.startsWith(">>>>>>>"));
+    if (conflicted && RECORDS.contains(file.getFileName().toString())) {
+      String committed = committedSide(text);
+      new Attempt("could not read the baseline file " + file)
+          .run(() -> Files.writeString(file, committed, StandardCharsets.UTF_8));
+      return committed;
     }
+    if (conflicted) {
+      throw new IllegalStateException("cerco: " + file + " has git conflict markers (<<<<<<< / >>>>>>>), left by a "
+          + "merge or a stash pop. A person resolves it: `git checkout -- " + file + "` takes the committed one back");
+    }
+    return text;
   }
 
   /**
@@ -158,23 +155,14 @@ public final class BaselineStore {
   }
 
   private void writeOrRemove(Path file, String content, boolean empty) {
-    try {
-      if (empty) {
-        Files.deleteIfExists(file);
-        return;
-      }
-      write(file, content);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not remove the baseline file " + file, e);
-    }
+    baselineFile(file).writeOrDelete(empty ? "" : content);
   }
 
   private void write(Path file, String content) {
-    try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(file, content, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not write the baseline file " + file, e);
-    }
+    baselineFile(file).write(content);
+  }
+
+  private TextFile baselineFile(Path file) {
+    return new TextFile(file, "the baseline file " + file);
   }
 }

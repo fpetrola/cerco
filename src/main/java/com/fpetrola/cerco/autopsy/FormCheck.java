@@ -1,7 +1,7 @@
 package com.fpetrola.cerco.autopsy;
 
 import com.fpetrola.cerco.baseline.BaselineStore;
-import com.fpetrola.cerco.baseline.Key;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.MissingModel;
 import java.util.ArrayList;
 import java.util.List;
@@ -118,7 +118,7 @@ public final class FormCheck {
     atLeast(missing, form.section(Form.CANDIDATE), COVERED_LENGTH, Form.CANDIDATE + ": why what `" + id
         + "` told about this code already led to the model that was missing");
     boolean marked = id.equals(solved.ruleId()) || frozen.read(id).keys().stream()
-        .anyMatch(key -> solved.files().contains(new Key(key).file()));
+        .anyMatch(key -> solved.files().contains(Key.parse(key).file()));
     if (!marked) {
       missing.add(Form.CANDIDATE + ": `" + id + "` neither lost the findings of this autopsy nor has any frozen in "
           + "the file(s) that were fixed, so it did not mark this code; name the rule that did, or propose one");

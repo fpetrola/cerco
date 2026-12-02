@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.surface.Proposal;
 import com.fpetrola.cerco.surface.Seal;
@@ -36,12 +37,12 @@ class SealedSurfaceTest {
   }
 
   private Scope whole(Path root) {
-    return new Scope("all", new Sources(root, Settings.DEFAULTS.generatedGlobs())
+    return new Scope("all", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
         .under(List.of(root.resolve("src/main/java"), root.resolve("m2/src/main/java"))), true);
   }
 
   private Scope only(Path root, Path file) {
-    return new Scope("edit", new Sources(root, Settings.DEFAULTS.generatedGlobs()).under(List.of(file.getParent()))
+    return new Scope("edit", new SourceTree(root, Settings.DEFAULTS.generatedGlobs()).under(List.of(file.getParent()))
         .stream().filter(source -> source.absolute().equals(file)).toList(), false);
   }
 
@@ -193,7 +194,7 @@ class SealedSurfaceTest {
     assertEquals(1, run.awaitingSignature().size());
     assertTrue(run.problems().stream().anyMatch(problem -> problem.contains("is complete")), run.problems().toString());
     Seal seal = new Seal(root.resolve(".cerco/sealed/surface"));
-    new Proposal(root, seal).sign(run.awaitingSignature(), "a person", LocalDate.of(2026, 11, 13));
+    new Proposal(new Layout(root), seal).sign(run.awaitingSignature(), "a person", LocalDate.of(2026, 11, 13));
     assertTrue(seal(root, "_root").contains("p.Shown#hide(): void"));
     assertFalse(Files.exists(root.resolve(".cerco/surface/pending/proposal.md")));
     assertTrue(Files.readString(root.resolve(".cerco/sealed/surface/signed/0001.md")).contains("signed by a person on 2026-11-13"));

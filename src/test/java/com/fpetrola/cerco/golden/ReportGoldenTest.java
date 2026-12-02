@@ -7,10 +7,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fpetrola.cerco.autopsy.Owed;
 import com.fpetrola.cerco.engine.Outcome;
-import com.fpetrola.cerco.engine.Sources;
+import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.engine.Survey;
 import com.fpetrola.cerco.engine.Survey.Surveyed;
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.Reading;
 import com.fpetrola.cerco.model.Settings;
@@ -50,13 +51,16 @@ class ReportGoldenTest {
   private List<Finding> fresh() {
     List<Finding> found = new ArrayList<>();
     IntStream.rangeClosed(1, 27).forEach(line -> found.add(new Finding("no-switch", "src/main/java/p/A.java", line,
-        "src/main/java/p/A.java|p.A.f" + line + "(int)|switch(x)", "switch on x in p.A.f" + line + "(int)")));
+        Key.parse("src/main/java/p/A.java|p.A.f" + line + "(int)|switch(x)"), "switch on x in p.A.f" + line
+            + "(int)")));
     found.set(0, found.get(0).read(reading(MissingModel.VARIATION_AS_DATA)));
-    found.add(new Finding("plural-name", "src/main/java/p/Things.java", 3, "src/main/java/p/Things.java|p.Things",
+    found.add(new Finding("plural-name", "src/main/java/p/Things.java", 3,
+        Key.parse("src/main/java/p/Things.java|p.Things"),
         "Things is named in plural").read(reading(MissingModel.CONCEPT_WITHOUT_A_CLASS)));
-    found.add(new Finding("parseable", "src/main/java/p/Broken.java", 1, "src/main/java/p/Broken.java",
+    found.add(new Finding("parseable", "src/main/java/p/Broken.java", 1, Key.parse("src/main/java/p/Broken.java"),
         "does not parse: ';' expected"));
-    found.add(new Finding("not-a-rule", "src/main/java/p/B.java", 9, "src/main/java/p/B.java|x", "a rule cerco "
+    found.add(new Finding("not-a-rule", "src/main/java/p/B.java", 9, Key.parse("src/main/java/p/B.java|x"),
+        "a rule cerco "
         + "does not know"));
     return found.stream().sorted().toList();
   }
@@ -68,7 +72,8 @@ class ReportGoldenTest {
   }
 
   private Map<String, Outcome> outcomes() {
-    Finding exempted = new Finding("no-cast", "src/main/java/p/C.java", 4, "src/main/java/p/C.java|p.C.f|(String) o",
+    Finding exempted = new Finding("no-cast", "src/main/java/p/C.java", 4,
+        Key.parse("src/main/java/p/C.java|p.C.f|(String) o"),
         "cast to String");
     Map<String, Outcome> outcomes = new LinkedHashMap<>();
     outcomes.put("green", new Outcome("reactor", 12, List.of(), List.of(), 0, 3, List.of(), List.of(), List.of(), 42,
@@ -118,7 +123,7 @@ class ReportGoldenTest {
   }
 
   private List<SourceFile> under(Path root, String... sourceRoots) {
-    return new Sources(root, Settings.DEFAULTS.generatedGlobs())
+    return new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
         .under(List.of(sourceRoots).stream().map(root::resolve).toList());
   }
 

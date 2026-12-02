@@ -71,8 +71,8 @@ public final class NonPrivateStaticMethod extends SiteRule<NonPrivateStaticMetho
     Imports imports = new Imports(unit);
     return unit.findAll(MethodDeclaration.class).stream()
         .filter(method -> method.isStatic() && !method.isPrivate() && !allowed(method))
-        .map(method -> new Procedure(finding(file, method, enclosing.signatureOf(method),
-            "non-private static method " + enclosing.signatureOf(method)),
+        .map(method -> new Procedure(finding(file, method,
+            "non-private static method " + enclosing.signatureOf(method), enclosing.signatureOf(method)),
             method.getParameters().stream().map(taken -> new Taken(taken.getType() + " " + taken.getNameAsString(),
                 taken.getType().toClassOrInterfaceType().map(imports::name))).toList())).toList();
   }

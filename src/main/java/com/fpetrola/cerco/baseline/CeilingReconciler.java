@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.baseline;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Measure;
 import com.fpetrola.cerco.rules.BudgetRule;
 import java.util.ArrayList;
@@ -28,25 +29,25 @@ public final class CeilingReconciler {
       List<Measure> measures, Map<String, Integer> departed) {
     Map<String, Integer> updated = new TreeMap<>();
     stored.forEach((key, ceiling) -> {
-      if (!scopeFiles.contains(new Key(key).file())) {
+      if (!scopeFiles.contains(Key.parse(key).file())) {
         updated.put(key, ceiling);
       }
     });
     List<Finding> fresh = new ArrayList<>();
     Map<String, String> movedFrom = movedFrom(departed, measures, stored);
     for (Measure measure : measures) {
-      String from = movedFrom.get(measure.key());
-      Integer ceiling = from == null ? stored.get(measure.key()) : departed.get(from);
+      String from = movedFrom.get(measure.key().text());
+      Integer ceiling = from == null ? stored.get(measure.key().text()) : departed.get(from);
       int limit = ceiling == null ? rule.ceiling() : ceiling;
       if (measure.value() > limit) {
-        fresh.add(rule.finding(measure, limit));
+        fresh.add(measure.over(limit, rule.id()));
       }
       if (ceiling != null && measure.value() > rule.ceiling()) {
-        updated.put(measure.key(), Math.min(ceiling, measure.value()));
+        updated.put(measure.key().text(), Math.min(ceiling, measure.value()));
       }
     }
     updated.keySet().removeAll(movedFrom.values());
-    List<String> inScope = stored.keySet().stream().filter(key -> scopeFiles.contains(new Key(key).file())).toList();
+    List<String> inScope = stored.keySet().stream().filter(key -> scopeFiles.contains(Key.parse(key).file())).toList();
     int kept = (int) inScope.stream().filter(updated::containsKey).count();
     return new Outcome(fresh.stream().sorted().toList(), inScope.size() - kept, kept, updated,
         Set.copyOf(movedFrom.values()));
@@ -56,12 +57,12 @@ public final class CeilingReconciler {
   private static Map<String, String> movedFrom(Map<String, Integer> departed, List<Measure> measures,
       Map<String, Integer> stored) {
     Map<String, String> byPlace = new TreeMap<>();
-    departed.keySet().forEach(key -> byPlace.put(new Key(key).place(), key));
+    departed.keySet().forEach(key -> byPlace.put(Key.parse(key).place(), key));
     Map<String, String> movedFrom = new TreeMap<>();
     for (Measure measure : measures) {
-      String from = stored.containsKey(measure.key()) ? null : byPlace.remove(new Key(measure.key()).place());
+      String from = stored.containsKey(measure.key().text()) ? null : byPlace.remove(measure.key().place());
       if (from != null)
-        movedFrom.put(measure.key(), from);
+        movedFrom.put(measure.key().text(), from);
     }
     return movedFrom;
   }
@@ -71,7 +72,7 @@ public final class CeilingReconciler {
     Map<String, Integer> ceilings = new TreeMap<>();
     for (Measure measure : measures) {
       if (measure.value() > rule.ceiling()) {
-        ceilings.put(measure.key(), measure.value());
+        ceilings.put(measure.key().text(), measure.value());
       }
     }
     return ceilings;

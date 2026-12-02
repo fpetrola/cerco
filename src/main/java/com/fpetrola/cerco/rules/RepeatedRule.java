@@ -38,8 +38,8 @@ public abstract class RepeatedRule<S extends Place> extends PlacesRule<S> {
   }
 
   /** A finding at a place, keyed under its file and member as the baseline remembers it. */
-  protected Finding finding(S place, String key, String detail) {
-    return new Finding(id(), place.file(), place.line(), place.file() + "|" + place.member() + "|" + key, detail);
+  protected Finding finding(S place, String detail, String... spot) {
+    return place.finding(id(), detail, spot);
   }
 
   @Override

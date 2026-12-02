@@ -54,8 +54,8 @@ public final class AcceptedManyWays extends FoundInPlaceRule {
       List<MethodDeclaration> accepts = type.getMethods().stream().filter(this::accepts).toList();
       if (accepts.size() > 1) {
         List<String> names = accepts.stream().map(MethodDeclaration::getNameAsString).toList();
-        found.add(finding(file, accepts.get(1), type.getNameAsString(), type.getNameAsString() + " has "
-            + accepts.size() + " accepts " + names + ": its structure is walked from outside"));
+        found.add(finding(file, accepts.get(1), type.getNameAsString() + " has "
+            + accepts.size() + " accepts " + names + ": its structure is walked from outside", type.getNameAsString()));
       }
     }
     return found;

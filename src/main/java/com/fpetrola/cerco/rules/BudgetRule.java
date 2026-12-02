@@ -35,7 +35,7 @@ public interface BudgetRule extends Rule {
 
       @Override
       public List<Finding> findings() {
-        return measuring.measures().stream().filter(m -> m.value() > ceiling()).map(m -> finding(m, ceiling()))
+        return measuring.measures().stream().filter(m -> m.value() > ceiling()).map(m -> m.over(ceiling(), id()))
             .toList();
       }
     };
@@ -44,11 +44,5 @@ public interface BudgetRule extends Rule {
   @Override
   default Optional<BudgetRule> asBudget() {
     return Optional.of(this);
-  }
-
-  default Finding finding(Measure measure, int ceiling) {
-    Finding finding = new Finding(id(), measure.file(), measure.line(), measure.key(),
-        measure.detail() + " (ceiling " + ceiling + ")");
-    return measure.reading().map(finding::read).orElse(finding);
   }
 }

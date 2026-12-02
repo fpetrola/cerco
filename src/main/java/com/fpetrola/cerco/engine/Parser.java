@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.engine;
 
-import com.fpetrola.cerco.exemptions.Digest;
+import com.fpetrola.cerco.io.Attempt;
+import com.fpetrola.cerco.model.Digest;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.SourceFile;
 import com.github.javaparser.JavaParser;
@@ -8,8 +9,6 @@ import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.Problem;
 import com.github.javaparser.ast.CompilationUnit;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Comparator;
@@ -27,11 +26,8 @@ public final class Parser {
   }
 
   public ParsedFile parse(SourceFile file) {
-    try {
-      return parse(file, new String(Files.readAllBytes(file.absolute()), StandardCharsets.UTF_8));
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read " + file.absolute(), e);
-    }
+    byte[] bytes = new Attempt("could not read " + file.absolute()).get(() -> Files.readAllBytes(file.absolute()));
+    return parse(file, new String(bytes, StandardCharsets.UTF_8));
   }
 
   public ParsedFile parse(SourceFile file, String text) {

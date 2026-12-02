@@ -1,6 +1,6 @@
 package com.fpetrola.cerco.maven;
 
-import java.io.IOException;
+import com.fpetrola.cerco.io.Attempt;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,13 +36,12 @@ public final class InstallHooksMojo extends AbstractCercoMojo {
         new HookSpec("Stop", Optional.empty(), launcher + "audit" + maven, 900, "HookMain audit"));
     List<String> denies = List.of("Edit(.cerco/sealed/**)", "Edit(.claude/settings.json)", "Bash(*-Dcerco.skip*)");
     Path settings = root().resolve(".claude").resolve("settings.json");
-    try {
+    String failure = "could not write " + settings;
+    new Attempt(failure).runOrThrow(() -> {
       String existing = Files.exists(settings) ? Files.readString(settings, StandardCharsets.UTF_8) : "";
       Files.createDirectories(settings.getParent());
       Files.writeString(settings, new ClaudeSettings().merged(existing, hooks, denies), StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new MojoExecutionException("could not write " + settings, e);
-    }
+    }, cause -> new MojoExecutionException(failure, cause));
     getLog().info("cerco: hooks installed in " + settings + ": guard on every Bash call, quick after every edit "
         + "and after every shell command that writes, "
         + "audit before the agent stops; .cerco/sealed/ and the settings are denied to the agent's editor. Commit it.");

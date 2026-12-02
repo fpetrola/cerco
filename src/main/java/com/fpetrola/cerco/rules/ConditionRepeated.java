@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
 import com.fpetrola.cerco.project.Imports;
 import com.fpetrola.cerco.project.Names;
@@ -33,7 +34,7 @@ public final class ConditionRepeated extends RepeatedRule<ConditionRepeated.Site
    * One condition: where, in which member, how it is written, and its shape: the same text with the objects it asks
    * left unnamed, so that two members asking the same of differently named variables read alike.
    */
-  public record Site(String file, int line, String member, String condition, String shape, List<Chain> asked)
+  public record Site(Where where, String condition, String shape, List<Chain> asked)
       implements Place {
   }
 
@@ -77,8 +78,8 @@ public final class ConditionRepeated extends RepeatedRule<ConditionRepeated.Site
         unit.findAll(IfStmt.class).stream().map(IfStmt::getCondition),
         unit.findAll(WhileStmt.class).stream().map(WhileStmt::getCondition),
         unit.findAll(ConditionalExpr.class).stream().map(ConditionalExpr::getCondition)).flatMap(found -> found);
-    conditions.filter(this::composed).forEach(condition -> sites.add(new Site(file.name(), line(condition),
-        enclosing.of(condition), condition.toString().replaceAll("\\s+", " "), shape(condition),
+    conditions.filter(this::composed).forEach(condition -> sites.add(new Site(where(file, condition,
+        enclosing.of(condition)), condition.toString().replaceAll("\\s+", " "), shape(condition),
         asked(condition, names))));
   }
 
@@ -126,7 +127,7 @@ public final class ConditionRepeated extends RepeatedRule<ConditionRepeated.Site
 
   @Override
   protected Finding found(Site place, Shared<Site> shared, Project project) {
-    return finding(place, shared.what(), "`" + clipped(place.condition()) + "` in " + place.member() + "; "
-        + shared.members() + " members write this same condition");
+    return finding(place, "`" + clipped(place.condition()) + "` in " + place.member() + "; "
+        + shared.members() + " members write this same condition", shared.what());
   }
 }

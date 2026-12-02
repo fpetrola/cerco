@@ -1,7 +1,7 @@
 package com.fpetrola.cerco.exemptions;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import com.fpetrola.cerco.io.Attempt;
+import com.fpetrola.cerco.model.Digest;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -101,10 +101,6 @@ public final class ExemptionsFile {
   }
 
   private byte[] read() {
-    try {
-      return Files.readAllBytes(path);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read " + path, e);
-    }
+    return new Attempt("could not read " + path).get(() -> Files.readAllBytes(path));
   }
 }

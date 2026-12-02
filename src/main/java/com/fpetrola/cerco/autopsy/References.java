@@ -1,7 +1,6 @@
 package com.fpetrola.cerco.autopsy;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import com.fpetrola.cerco.io.Attempt;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,10 +43,10 @@ public final class References {
       return false;
     }
     // Latin-1 reads any byte, so a file that is not UTF-8 still has its lines counted rather than failing the gate.
-    try (var lines = Files.lines(file, StandardCharsets.ISO_8859_1)) {
-      return lines.limit(place.line()).count() == place.line();
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read " + file + ", named by an autopsy", e);
-    }
+    return new Attempt("could not read " + file + ", named by an autopsy").get(() -> {
+      try (var lines = Files.lines(file, StandardCharsets.ISO_8859_1)) {
+        return lines.limit(place.line()).count() == place.line();
+      }
+    });
   }
 }

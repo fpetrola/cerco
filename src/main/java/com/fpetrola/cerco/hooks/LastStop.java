@@ -1,8 +1,7 @@
 package com.fpetrola.cerco.hooks;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.fpetrola.cerco.io.Attempt;
+import com.fpetrola.cerco.io.TextFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -15,28 +14,19 @@ public record LastStop(Path file) {
 
   /** Whether this report is the one the last block showed, timings aside. */
   public boolean repeats(String report) {
-    try {
-      return Files.isRegularFile(file) && same(Files.readString(file), report);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read " + file, e);
-    }
+    return Files.isRegularFile(file) && same(kept().text(), report);
   }
 
   public void blockedWith(String report) {
-    try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(file, report, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not write " + file, e);
-    }
+    kept().write(report);
   }
 
   public void clear() {
-    try {
-      Files.deleteIfExists(file);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not delete " + file, e);
-    }
+    new Attempt("could not delete " + file).run(() -> Files.deleteIfExists(file));
+  }
+
+  private TextFile kept() {
+    return new TextFile(file, file.toString());
   }
 
   private boolean same(String before, String now) {

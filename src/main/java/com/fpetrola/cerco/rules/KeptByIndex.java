@@ -73,9 +73,9 @@ public final class KeptByIndex extends FoundInPlaceRule {
           .map(method -> method.getNameAsString() + "(" + method.getParameters().stream()
               .map(parameter -> parameter.getType().asString()).collect(Collectors.joining(", ")) + ")").toList();
       if (!methods.isEmpty()) {
-        found.add(finding(file, type, type.getNameAsString(), type.getNameAsString() + " works by position: "
+        found.add(finding(file, type, type.getNameAsString() + " works by position: "
             + String.join(", ", methods) + ". Callers keep a position and hand it back: the element at that "
-            + "position is missing as an object; give it the behaviour and hand it out"));
+            + "position is missing as an object; give it the behaviour and hand it out", type.getNameAsString()));
       }
     }
     return found;

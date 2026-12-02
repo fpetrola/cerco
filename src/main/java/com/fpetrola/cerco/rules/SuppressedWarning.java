@@ -35,8 +35,9 @@ public final class SuppressedWarning extends FileRule {
   protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(AnnotationExpr.class).stream()
         .filter(annotation -> annotation.getNameAsString().equals("SuppressWarnings"))
-        .map(annotation -> finding(file, annotation, enclosing.of(annotation) + "|" + clipped(annotation.toString()),
-            "`" + clipped(annotation.toString()) + "` on " + enclosing.of(annotation)))
+        .map(annotation -> finding(file, annotation,
+            "`" + clipped(annotation.toString()) + "` on " + enclosing.of(annotation), enclosing.of(annotation),
+                clipped(annotation.toString())))
         .toList();
   }
 }

@@ -52,8 +52,8 @@ public final class UtilityClassName extends FileRule {
   protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(TypeDeclaration.class).stream()
         .filter(type -> suffixes.stream().anyMatch(type.getNameAsString()::endsWith))
-        .map(type -> finding(file, type, enclosing.nameOf(type),
-            "type name `" + type.getNameAsString() + "` ends in a utility suffix"))
+        .map(type -> finding(file, type,
+            "type name `" + type.getNameAsString() + "` ends in a utility suffix", enclosing.nameOf(type)))
         .toList();
   }
 }

@@ -1,8 +1,7 @@
 package com.fpetrola.cerco.engine;
 
+import com.fpetrola.cerco.io.Attempt;
 import com.fpetrola.cerco.model.SourceFile;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,11 +11,11 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /** The Java files under some source roots, minus the generated ones, named relative to the gated root. */
-public final class Sources {
+public final class SourceTree {
   private final Path root;
   private final List<PathMatcher> generated;
 
-  public Sources(Path root, List<String> generatedGlobs) {
+  public SourceTree(Path root, List<String> generatedGlobs) {
     this.root = root;
     this.generated = generatedGlobs.stream()
         .map(glob -> FileSystems.getDefault().getPathMatcher("glob:" + glob)).toList();
@@ -31,10 +30,10 @@ public final class Sources {
   }
 
   private Stream<Path> walk(Path sourceRoot) {
-    try (Stream<Path> paths = Files.walk(sourceRoot)) {
-      return paths.filter(path -> path.toString().endsWith(".java") && Files.isRegularFile(path)).toList().stream();
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not list the sources under " + sourceRoot, e);
-    }
+    return new Attempt("could not list the sources under " + sourceRoot).get(() -> {
+      try (Stream<Path> paths = Files.walk(sourceRoot)) {
+        return paths.filter(path -> path.toString().endsWith(".java") && Files.isRegularFile(path)).toList();
+      }
+    }).stream();
   }
 }

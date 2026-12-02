@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Key;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -11,10 +12,11 @@ import org.junit.jupiter.api.Test;
 class ExemptingTest {
   private final Context context = new Context(LocalDate.of(2026, 11, 9), "1.0", 0);
   private final Finding inOpcodes = new Finding("no-switch", "pipeline/zx-opcodes/src/main/java/Z80.java", 10,
-      "k1", "d");
-  private final Finding elsewhere = new Finding("no-switch", "oop/zx-oop/src/main/java/Foo.java", 10, "k2", "d");
+      Key.parse("k1"), "d");
+  private final Finding elsewhere = new Finding("no-switch", "oop/zx-oop/src/main/java/Foo.java", 10, Key.parse("k2"),
+      "d");
   private final Finding otherRule = new Finding("no-instanceof", "pipeline/zx-opcodes/src/main/java/Z80.java", 11,
-      "k3", "d");
+      Key.parse("k3"), "d");
 
   private Exemption exemption(Limit limit) {
     return new Exemption(1, "no-switch", "pipeline/zx-opcodes/**", "the decoder is the parsing boundary", "decision",

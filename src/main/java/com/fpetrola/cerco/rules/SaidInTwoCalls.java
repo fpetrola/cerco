@@ -3,6 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
 import com.fpetrola.cerco.project.Imports;
 import com.fpetrola.cerco.project.Names;
@@ -28,7 +29,7 @@ public final class SaidInTwoCalls extends RepeatedRule<SaidInTwoCalls.Site> {
    * Two calls in a row on one receiver: where, in which member, on what, how it is reached, for the
    * project to say its type, and the two calls with their arities.
    */
-  public record Site(String file, int line, String member, String receiver, Optional<Chain> told, Said first,
+  public record Site(Where where, String receiver, Optional<Chain> told, Said first,
       Said second) implements Place {
 
     /** The two calls as one phrase: `stop(); clear()`. */
@@ -88,8 +89,8 @@ public final class SaidInTwoCalls extends RepeatedRule<SaidInTwoCalls.Site> {
       for (int at = 0; at + 1 < statements.size(); at++) {
         Optional<MethodCallExpr> first = told(statements.get(at));
         Optional<MethodCallExpr> second = told(statements.get(at + 1));
-        first.flatMap(one -> second.filter(other -> sameReceiver(one, other)).map(other -> new Site(file.name(),
-            line(one), enclosing.of(one), one.getScope().map(Expression::toString).orElse(""),
+        first.flatMap(one -> second.filter(other -> sameReceiver(one, other)).map(other -> new Site(where(file, one,
+            enclosing.of(one)), one.getScope().map(Expression::toString).orElse(""),
             one.getScope().flatMap(names::chainOf), said(one), said(other)))).ifPresent(sites::add);
       }
     }
@@ -126,7 +127,7 @@ public final class SaidInTwoCalls extends RepeatedRule<SaidInTwoCalls.Site> {
 
   @Override
   protected Finding found(Site place, Shared<Site> shared, Project project) {
-    return finding(place, shared.what(), "`" + clipped(place.receiver()) + "` is told `" + shared.what() + "` in "
-        + place.member() + "; " + shared.members() + " members say the same two calls in a row");
+    return finding(place, "`" + clipped(place.receiver()) + "` is told `" + shared.what() + "` in "
+        + place.member() + "; " + shared.members() + " members say the same two calls in a row", shared.what());
   }
 }

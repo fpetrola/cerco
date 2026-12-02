@@ -1,15 +1,14 @@
 package com.fpetrola.cerco.autopsy;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.fpetrola.cerco.io.Attempt;
+import com.fpetrola.cerco.io.Directory;
+import com.fpetrola.cerco.io.TextFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
-import java.util.stream.Stream;
 
 /**
  * The autopsies owed, under .cerco/autopsies where the agent cannot write: one file per autopsy, its rule on the
@@ -33,14 +32,8 @@ public final class Ledger {
   }
 
   public List<Entry> open() {
-    if (!Files.isDirectory(dir)) {
-      return List.of();
-    }
-    try (Stream<Path> files = Files.list(dir)) {
-      return files.filter(file -> file.getFileName().toString().endsWith(SUFFIX)).sorted().map(this::entry).toList();
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not list the owed autopsies in " + dir, e);
-    }
+    return new Directory(dir, "the owed autopsies in " + dir).filesEndingIn(SUFFIX).stream().map(this::entry)
+        .toList();
   }
 
   public Optional<Entry> openFor(String ruleId) {
@@ -59,33 +52,20 @@ public final class Ledger {
     Entry entry = new Entry(existing.id(), solved.ruleId(), List.copyOf(keys));
     StringBuilder out = new StringBuilder(entry.ruleId()).append('\n');
     entry.keys().forEach(key -> out.append(key).append('\n'));
-    try {
-      Files.createDirectories(dir);
-      Files.writeString(file(entry.id()), out.toString(), StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not write the owed autopsy " + entry.id(), e);
-    }
+    new TextFile(file(entry.id()), "the owed autopsy " + entry.id()).write(out);
     return entry;
   }
 
   public void settle(String id) {
-    try {
-      Files.deleteIfExists(file(id));
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not settle the autopsy " + id, e);
-    }
+    new Attempt("could not settle the autopsy " + id).run(() -> Files.deleteIfExists(file(id)));
   }
 
   private Entry entry(Path file) {
     String name = file.getFileName().toString();
-    try {
-      List<String> lines = new ArrayList<>(Files.readAllLines(file, StandardCharsets.UTF_8).stream()
-          .map(String::strip).filter(line -> !line.isEmpty()).toList());
-      String ruleId = lines.isEmpty() ? "" : lines.remove(0);
-      return new Entry(name.substring(0, name.length() - SUFFIX.length()), ruleId, List.copyOf(lines));
-    } catch (IOException e) {
-      throw new UncheckedIOException("could not read the owed autopsy " + file, e);
-    }
+    List<String> lines = new ArrayList<>(new TextFile(file, "the owed autopsy " + file).text().lines()
+        .map(String::strip).filter(line -> !line.isEmpty()).toList());
+    String ruleId = lines.isEmpty() ? "" : lines.remove(0);
+    return new Entry(name.substring(0, name.length() - SUFFIX.length()), ruleId, List.copyOf(lines));
   }
 
   private Path file(String id) {

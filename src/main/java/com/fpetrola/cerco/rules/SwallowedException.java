@@ -40,9 +40,8 @@ public final class SwallowedException extends FileRule {
     return unit.findAll(CatchClause.class).stream()
         .filter(this::swallows)
         .map(clause -> finding(file, clause,
-            enclosing.of(clause) + "|catch(" + clause.getParameter().getTypeAsString() + ")",
             "catch (" + clause.getParameter() + ") neither rethrows nor uses the exception in "
-                + enclosing.of(clause)))
+                + enclosing.of(clause), enclosing.of(clause), "catch(" + clause.getParameter().getTypeAsString() + ")"))
         .toList();
   }
 

@@ -1,7 +1,10 @@
 package com.fpetrola.cerco.hooks;
 
+import com.fpetrola.cerco.io.StdinText;
+import com.fpetrola.cerco.io.Terminal;
 import com.fpetrola.cerco.json.JsonException;
 import com.fpetrola.cerco.json.JsonQuote;
+import com.fpetrola.cerco.model.Layout;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.io.InputStream;
@@ -89,7 +92,7 @@ public final class HookMain {
     ByteArrayOutputStream report = new ByteArrayOutputStream();
     int code = new MavenRun(mavenPath(), root(), "audit", input).run(new PrintStream(report, true, StandardCharsets.UTF_8));
     String text = report.toString(StandardCharsets.UTF_8);
-    LastStop last = new LastStop(root().resolve("target").resolve("cerco").resolve("stop-report.txt"));
+    LastStop last = new LastStop(new Layout(root()).stopReport());
     if (code == 0) {
       last.clear();
       return 0;

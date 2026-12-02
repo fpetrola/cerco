@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Reading;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import java.util.Comparator;
@@ -80,7 +81,8 @@ public final class FileLength implements BudgetRule {
     return new Measuring() {
       @Override
       public void visit(ParsedFile file) {
-        Measure measure = new Measure(file.name() + "|file", file.name(), 1, file.lines(), file.lines() + " lines");
+        Measure measure = new Measure(Key.of(file.name(), "file"), file.name(), 1, file.lines(),
+            file.lines() + " lines");
         measures.add(file.lines() > ceiling ? read(file, measure) : measure);
       }
 

@@ -72,8 +72,8 @@ public final class EnumDecidedOutside extends DecisionRule {
         keep(places, names, new Place(test, finding -> reader.ofTest(finding, test)))));
     return places.entrySet().stream().filter(entry -> entry.getValue().size() >= 2).map(entry -> {
       Place first = entry.getValue().get(0);
-      return first.read().apply(finding(file, first.node(), entry.getKey(), entry.getValue().size()
-          + " places decide over " + entry.getKey() + ", the first in " + enclosing.of(first.node())));
+      return first.read().apply(finding(file, first.node(), entry.getValue().size()
+          + " places decide over " + entry.getKey() + ", the first in " + enclosing.of(first.node()), entry.getKey()));
     }).toList();
   }
 
