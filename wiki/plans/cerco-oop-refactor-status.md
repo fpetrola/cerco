@@ -1,9 +1,9 @@
 # cerco-oop-refactor — estado
 
 - **Current Phase**: Implementation
-- **Plan Phases**: 10 de 16 completas (F0–F15)
+- **Plan Phases**: 11 de 16 completas (F0–F15)
 - **Last Action**: plan escrito (`cerco-oop-refactor-plan.md`) y aprobado por Dodo con autorización del usuario ("usa tu criterio para aprobar cada fase y decisión, hacé commit cuando necesites")
-- **Next Action**: F6 y F14 en curso; luego F8, F9, F12, F15
+- **Next Action**: F8 y F14 en curso; luego F9, F12, F15
 
 ## Decisiones tomadas (Dodo, por delegación del usuario 2026-12-02)
 
@@ -37,9 +37,9 @@
 | F3 | IO y Layout dueño único | ✅ Aprobada y commiteada |
 | F4 | Protocolo de corrida único (Harvest) | ✅ Aprobada y commiteada |
 | F5 | Ledger polimórfico | ✅ Aprobada y commiteada |
-| F6 | Scope polimórfico | 🔄 En curso — implementando |
+| F6 | Scope polimórfico | ✅ Aprobada y commiteada |
 | F7 | RuleCard y catálogos | ✅ Aprobada y commiteada |
-| F8 | Workspace raíz de composición | ⬜ Pendiente |
+| F8 | Workspace raíz de composición | 🔄 En curso — implementando |
 | F9 | Engine como pasos, Witness partido | ⬜ Pendiente |
 | F10 | MarkdownForm, FieldRule, Candidate | ✅ Aprobada y commiteada |
 | F11 | Superficie tipada | ✅ Aprobada y commiteada |
