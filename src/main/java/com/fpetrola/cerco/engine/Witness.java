@@ -39,16 +39,27 @@ public final class Witness {
   }
 
   /**
-   * The solved keys whose code changed. The others are recorded as loosened: a per-file finding whose file has the
-   * digest it had, a project-wide one when no file of the project changed since the last full run, and any finding
-   * of a file that is now generated, since saying a tool wrote it is no fix and a person accepts it. A project-wide
-   * finding gone in a run that lost files (they left the project, for another repository) is neither: its other half
-   * left with them, and nothing was fixed.
+   * The solved keys whose code changed in a run over the whole project. The others are recorded as loosened: a
+   * per-file finding whose file has the digest it had, a project-wide one when no file of the project changed since
+   * the last full run, and any finding of a file that is now generated, since saying a tool wrote it is no fix and a
+   * person accepts it. A project-wide finding gone in a run that lost files (they left the project, for another
+   * repository) is neither: its other half left with them, and nothing was fixed.
    */
-  List<Solved> fixedInCode(List<Solved> solved, Digests digests, boolean full) {
+  List<Solved> fixedInWhole(List<Solved> solved, Digests digests) {
     Map<String, String> before = read(DIGESTS);
-    boolean projectSame = full && digests.ofAll().equals(read(SELF).get(PROJECT));
-    boolean filesLeft = full && digests.lostSince(before);
+    return fixed(solved, digests, before, digests.ofAll().equals(read(SELF).get(PROJECT)), digests.lostSince(before));
+  }
+
+  /**
+   * The solved keys whose code changed in a run over part of the project, which can neither tell the whole project
+   * stayed the same nor that files left it: a project-wide finding gone counts as fixed.
+   */
+  List<Solved> fixedInPart(List<Solved> solved, Digests digests) {
+    return fixed(solved, digests, read(DIGESTS), false, false);
+  }
+
+  private List<Solved> fixed(List<Solved> solved, Digests digests, Map<String, String> before, boolean projectSame,
+      boolean filesLeft) {
     List<String> loosened = new ArrayList<>(store.lines(LOOSENED));
     List<Solved> fixed = new ArrayList<>();
     for (Solved one : solved.stream().filter(one -> !(filesLeft && projectWide.contains(one.ruleId()))).toList()) {

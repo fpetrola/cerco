@@ -6,6 +6,8 @@ import com.fpetrola.cerco.autopsy.Solved;
 import com.fpetrola.cerco.baseline.BaselineStore;
 import com.fpetrola.cerco.baseline.Multiset;
 import com.fpetrola.cerco.engine.Engine;
+import com.fpetrola.cerco.engine.FullScope;
+import com.fpetrola.cerco.engine.PartialScope;
 import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.exemptions.Approval;
@@ -80,8 +82,8 @@ class DiskFormatsGoldenTest {
   }
 
   private Scope whole(Path root) {
-    return new Scope("test", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
-        .under(List.of(root.resolve("src/main/java"))), true);
+    return new FullScope("test", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
+        .under(List.of(root.resolve("src/main/java"))));
   }
 
   @Test
@@ -93,7 +95,7 @@ class DiskFormatsGoldenTest {
     engine.freeze(whole(root));
     out.append("--- frozen\n").append(new TreeText(root).text());
     Files.writeString(b, CLEAN.replace("return x;", "return x + 1;"));
-    engine.run(new Scope("quick", List.of(new SourceFile(root, b)), false));
+    engine.run(new PartialScope("quick", List.of(new SourceFile(root, b))));
     out.append("--- a run over one file\n").append(new TreeText(root).text());
     Files.writeString(a, SWITCHY.replace("class A", "@javax.annotation.processing.Generated(\"tool\") class A"));
     engine.run(whole(root));

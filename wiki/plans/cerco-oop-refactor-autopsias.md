@@ -2,6 +2,88 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F6 — `Scope` polimórfico y `Retention`
+
+**Olor quitado**: "corrida sobre todo el proyecto" o "sobre una parte" era un `boolean` (`Scope.full`) que
+atravesaba siete firmas y se ramificaba en 13 sitios de 6 clases: 5 `if` en `Engine` (`fed` ×2, `witnessed`,
+`proposed`, `adopt`), 3 en `model.Retention` (`entry`, `gone`, `departed`), `Signed.releasing`, 2 en
+`Witness.fixedInCode`, `Scope.rulesOf` y `Exempting.judge`. Además `Signed.releases` fabricaba un `Finding` de relleno
+(línea 0, detalle vacío) sólo para llamar `Exemption.matches`.
+
+```java
+// Engine.run y Signed, antes: el mismo flag reenviado a cuatro tipos
+Signed signed = new Signed(exemptionsFile, approvalFile, configDigest(), settings.isDefault(), scope.full());
+Retention retention = new Retention(inScope, scope.full(), signed::releases, root);
+List<Owed> owed = owed(witness.fixedInCode(solved, pass.digests(), scope.full()), signed, problems);
+Applied applied = exempt(signed, tally.fresh(), scope.full());
+// Signed.releases
+return releasing && exemptions.stream().anyMatch(exemption -> exemption.matches(Key.of(file).finding(ruleId, 0, "")));
+```
+
+Ahora `engine.Scope` es una interfaz sellada con `FullScope` y `PartialScope` (records). Cada `if (full)` es un
+método del alcance: `rulesOf`, `adopted(active, arrived, notes)` (adoptar con nota o saltar con nota),
+`retention(released, root)`, `recalled`/`learnt` (antes y después de alimentar el `Pass`: `remember` vs
+`sawEveryFile` + `leaveFor`), `fixedInCode(witness, …)` (→ `Witness.fixedInWhole`/`fixedInPart`), `witness(…)`
+(`recordAll`/`recordSome`), `propose(proposal, unsigned)` (sólo el completo reescribe la propuesta) y `unused()`.
+`model.Retention` pasa a interfaz (sin IO en `model`): `baseline.FullRetention` (alcance menos lo que libera una
+excepción firmada; `gone` = fuera del alcance) y `baseline.PartialRetention` (todo se queda; `departed` = no está en
+el disco, el único `Files.exists`). `exemptions.Unused` (`STALE`/`UNSEEN`) dice qué es una excepción que no cubrió
+nada: `Exempting.apply(fresh, Unused)`. `Exemption.covers(rule, file)` y `matches(Finding)` lo usa; `Signed` pierde el
+booleano (libera si es válida: sólo `FullRetention` pregunta). `CheckMojo` elige el tipo una vez.
+
+**Por qué cerco no lo vio**:
+- `flag-argument` sólo mira métodos **no privados** que ramifican sobre **su propio** parámetro, y sólo cuando la
+  condición de un `if`/ternario es el flag solo. `Exempting.apply(fresh, fullScope)` es público pero reenvía a
+  `judge`, privado, que pregunta `fullScope && count == 0` (compuesto); `Witness.fixedInCode(…, full)` lo usa en
+  `boolean projectSame = full && …` (ni `if` ni ternario); `Signed(…, fullScope)` lo guarda en un campo
+  (`releasing = found.isEmpty() && fullScope`) que pregunta otro método; `Scope` lo tiene como componente de record.
+- `state-asked-across-methods` cuenta un campo probado en 3+ métodos, pero sólo en condiciones de `if`, `while` y
+  ternario. `Retention.full` se probaba en `entry` (`return !full || …`), `gone` (`return full && …`) y `departed`
+  (`full ? …`): en cortocircuitos de un `return`, sólo uno de los tres cuenta. Verificado: la regla da 0 en `35a56ea`.
+- Nada mira valores fabricados para pasar un argumento: `Key.of(file).finding(ruleId, 0, "")` arma un `Finding`
+  completo con relleno (`0`, `""`) para que `matches` lea dos de sus campos.
+
+**Reglas candidatas**:
+- `flag-travels`: un parámetro o componente `boolean` que se reenvía (como argumento o a un campo) a 2+ tipos del
+  proyecto distintos del que lo recibe. Umbral: 2 tipos. Medición: `Scope.full` llegaba a `Signed`, `Retention`,
+  `Witness` y `Exempting` (4). Falso positivo más probable: opciones de configuración que se pasan tal cual a
+  constructores de librerías (`new Parser(lenient)`); contar sólo tipos del proyecto, y sólo si alguno ramifica.
+- Ampliar `state-asked-across-methods` (y `flag-argument`) a todo uso del campo/parámetro como operando de `&&`,
+  `||`, `!` o condición, no sólo a la condición de `if`/`while`/ternario. Falso positivo: un campo de verdad de estado
+  que se combina en una expresión (`return open && !empty`): el umbral de 3 métodos lo sigue filtrando.
+- `fabricated-argument`: un objeto del proyecto construido en la misma expresión que lo pasa a un método, con 2+
+  argumentos literales de relleno (`0`, `""`, `-1`, `null`, `List.of()`). Umbral: 2 rellenos. Falso positivo:
+  constructores de prueba en tests (excluir `src/test`) y valores por defecto legítimos (`new Context(today, v, 0)`
+  aquí mismo: un solo relleno no alcanza).
+
+**Medición rápida** (en `35a56ea`): 13 ramas sobre el flag en 6 clases, 7 firmas que lo reenvían (`Signed`,
+`Signed.applied`, `Exempting.apply`, `Exempting.judge`, `Witness.fixedInCode`, `Retention`, `Engine.adopt`/
+`proposed`/`exempt`), 1 `Finding` fabricado. Después: 0; `grep -rnw 'full\|fullScope' src/main` sólo encuentra
+texto y nombres ajenos (`TypeName`, `MavenOutput`, javadoc).
+
+**Desvíos y notas**:
+- `Scope` es `sealed` y sus métodos de comportamiento reciben tipos privados del paquete (`Pass`, `Digests`,
+  `Witness.recordAll`…): sólo los puede llamar `engine`; fuera sólo se construye y se piden `label`/`files`/`tests`.
+- El plan pedía un `int feed(Pass, Feed, Recall, notes)`; quedaron dos ganchos, `recalled` (antes) y `learnt`
+  (después), y `Engine.fed` sigue alimentando: así el `feed.each` de archivos y tests no se duplica en los dos tipos.
+  Las implementaciones vacías llevan un comentario.
+- `Witness` reparte `fixedInCode` en `fixedInWhole`/`fixedInPart` sobre un privado `fixed(…, projectSame,
+  filesLeft)`: dos booleanos privados que son **hechos** de los digests (el parcial pasa `false, false`, porque no
+  puede afirmar ninguno de los dos). Es el resquicio que la autopsia describe; el candidato ampliado de
+  `state-asked-across-methods` no lo tocaría (es un parámetro), `flag-travels` tampoco (no sale del tipo).
+- `FullRetention` ignora `root` y `PartialRetention` ignora `released`: `Scope.retention(released, root)` recibe los
+  dos para que el que elige no tenga que preguntar.
+- `Signed.releases` ya no mira el alcance: libera si la firma es válida; `PartialRetention.entry` nunca lo llama,
+  como antes el `releasing` en falso.
+- `RetentionTest` pasa de `model` a `baseline`.
+- Rebasada sobre F11 (`dd1d41d`): sólo chocó esta bitácora.
+- Tests (`@Test`): 339 en `dd1d41d` → 343 (+4: `ScopeTest` 3,
+  `ExemptingTest.anExemptionCoversARuleInTheFilesItsTargetMatches`; `ExemptingTest` usa `Unused`,
+  `RetentionTest`/`LedgerTest` usan las dos `Retention`); surefire 347 en verde. Goldens sin cambios.
+- Métrica estricta: 1.334 en `dd1d41d` → 1.330 (antes de rebasar: 1.279 en `35a56ea` → 1.275). `file-length` 11 → 10
+  (`Engine` 232 → 197 líneas, bajo el techo estricto de 200), `unpromised-member` 1.240 → 1.237 (los métodos de
+  `FullScope`/`PartialScope` y de las `Retention` los promete su interfaz; se van `Scope.full` y compañía).
+
 ## F11 — Superficie con tipos
 
 **Olor quitado**: un miembro de la superficie era un constructor de 9 parámetros con 3 booleanos, la raíz del

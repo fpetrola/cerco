@@ -1,6 +1,8 @@
 package com.fpetrola.cerco.golden;
 
 import com.fpetrola.cerco.engine.Engine;
+import com.fpetrola.cerco.engine.FullScope;
+import com.fpetrola.cerco.engine.PartialScope;
 import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.model.Settings;
@@ -45,12 +47,12 @@ final class ScratchProject {
   Scope whole() {
     List<SourceFile> files = new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
         .under(List.of(root.resolve("src/main/java")));
-    return new Scope("reactor", files, true, List.of());
+    return new FullScope("reactor", files, List.of());
   }
 
   /** A run over one file. */
   Scope only(String name) {
-    return new Scope("quick", List.of(new SourceFile(root, root.resolve(name))), false);
+    return new PartialScope("quick", List.of(new SourceFile(root, root.resolve(name))));
   }
 
   /** A class of that package and name whose one method switches. */

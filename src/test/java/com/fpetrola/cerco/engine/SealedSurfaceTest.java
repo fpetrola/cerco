@@ -39,13 +39,14 @@ class SealedSurfaceTest {
   }
 
   private Scope whole(Path root) {
-    return new Scope("all", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
-        .under(List.of(root.resolve("src/main/java"), root.resolve("m2/src/main/java"))), true);
+    return new FullScope("all", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
+        .under(List.of(root.resolve("src/main/java"), root.resolve("m2/src/main/java"))));
   }
 
   private Scope only(Path root, Path file) {
-    return new Scope("edit", new SourceTree(root, Settings.DEFAULTS.generatedGlobs()).under(List.of(file.getParent()))
-        .stream().filter(source -> source.absolute().equals(file)).toList(), false);
+    return new PartialScope("edit", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
+        .under(List.of(file.getParent()))
+        .stream().filter(source -> source.absolute().equals(file)).toList());
   }
 
   private List<String> unsigned(Outcome outcome) {

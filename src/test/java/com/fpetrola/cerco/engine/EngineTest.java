@@ -34,9 +34,9 @@ class EngineTest {
     return file;
   }
 
-  private Scope scope(Path root, boolean full) {
-    return new Scope("test", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
-        .under(List.of(root.resolve("src/main/java"))), full);
+  private Scope whole(Path root) {
+    return new FullScope("test", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
+        .under(List.of(root.resolve("src/main/java"))));
   }
 
   @Test
@@ -44,9 +44,9 @@ class EngineTest {
     Path a = write(root, "A.java", SWITCHY);
     write(root, "B.java", CLEAN);
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
+    engine.freeze(whole(root));
     Files.writeString(a, SWITCHY.replace("class A", "@javax.annotation.processing.Generated(\"tool\") class A"));
-    Outcome marked = engine.run(scope(root, true));
+    Outcome marked = engine.run(whole(root));
     assertFalse(marked.green(), marked.toString());
     assertTrue(marked.owed().isEmpty(), marked.owed().toString());
     assertTrue(marked.problems().stream().anyMatch(problem -> problem.contains("now generated")),
@@ -61,7 +61,7 @@ class EngineTest {
     Files.writeString(test, SWITCHY.replace("class A", "class ATest"));
     List<SourceFile> tests = new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
         .under(List.of(root.resolve("src/test/java")));
-    Scope heard = new Scope("test", scope(root, true).files(), true, tests);
+    Scope heard = new FullScope("test", whole(root).files(), tests);
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
     assertEquals(0, engine.freeze(heard));
     Outcome run = engine.run(heard);
@@ -74,15 +74,15 @@ class EngineTest {
     write(root, "A.java", SWITCHY);
     Path b = write(root, "B.java", CLEAN);
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    assertEquals(1, engine.freeze(scope(root, true)));
+    assertEquals(1, engine.freeze(whole(root)));
     assertTrue(engine.store().exists());
 
-    Outcome same = engine.run(scope(root, true));
+    Outcome same = engine.run(whole(root));
     assertTrue(same.green(), same.toString());
     assertEquals(1, same.frozen());
 
     Files.writeString(b, SWITCHY.replace("class A", "class B"));
-    Outcome worse = engine.run(scope(root, true));
+    Outcome worse = engine.run(whole(root));
     assertFalse(worse.green());
     assertEquals(1, worse.fresh().size());
     assertEquals("no-switch", worse.fresh().get(0).rule());
@@ -90,7 +90,7 @@ class EngineTest {
 
     Files.writeString(b, CLEAN);
     write(root, "A.java", CLEAN.replace("class B", "class A"));
-    Outcome better = engine.run(scope(root, true));
+    Outcome better = engine.run(whole(root));
     assertTrue(better.fresh().isEmpty() && better.problems().isEmpty(), better.toString());
     assertEquals(1, better.solved());
     assertEquals(1, better.owed().size(), "a fix owes an autopsy");
@@ -101,23 +101,23 @@ class EngineTest {
   void aFindingGoneWhileItsCodeStayedTheSameIsALooseningOnlyAPersonAccepts(@TempDir Path root) throws IOException {
     Path a = write(root, "A.java", SWITCHY);
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
+    engine.freeze(whole(root));
     Multiset switches = engine.store().counted("no-switch", Narrowing.NEVER).frozen();
     switches.add("src/main/java/p/A.java|p.A.g(int)|switch(y)", 1);
     engine.store().counted("no-switch", Narrowing.NEVER).write(switches);
     engine.store().counted("no-package-cycles", Narrowing.NEVER)
         .write(Multiset.of(List.of("src/main/java/p/A.java|p|p -> q -> p")));
 
-    Outcome loosened = engine.run(scope(root, true));
+    Outcome loosened = engine.run(whole(root));
     assertTrue(loosened.fresh().isEmpty() && loosened.owed().isEmpty(), "a rule change owes no autopsy");
     assertEquals(1, loosened.problems().size(), loosened.toString());
     assertTrue(loosened.problems().get(0).startsWith("2 frozen finding(s) left the baseline"));
-    assertFalse(engine.run(scope(root, true)).green(), "it stays red after the run that saw it");
+    assertFalse(engine.run(whole(root)).green(), "it stays red after the run that saw it");
 
     engine.witness().accept();
-    assertTrue(engine.run(scope(root, true)).green());
+    assertTrue(engine.run(whole(root)).green());
     Files.writeString(a, CLEAN.replace("class B", "class A"));
-    Outcome fixed = engine.run(new Scope("quick", List.of(new SourceFile(root, a)), false));
+    Outcome fixed = engine.run(new PartialScope("quick", List.of(new SourceFile(root, a))));
     assertTrue(fixed.problems().isEmpty() && fixed.owed().size() == 1, fixed.toString());
   }
 
@@ -125,20 +125,20 @@ class EngineTest {
   void aRuleGoneFromCercoAndChangedDefaultsWaitForAPerson(@TempDir Path root) throws IOException {
     write(root, "A.java", SWITCHY);
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
+    engine.freeze(whole(root));
     engine.store().extendFrozen(List.of("no-goto"));
     engine.store().counted("no-goto", Narrowing.NEVER).write(Multiset.of(List.of("src/main/java/p/A.java|p.A|goto")));
     Path self = root.resolve(".cerco/sealed/baseline/self");
     Files.writeString(self, Files.readString(self).replaceFirst("[0-9a-f]{64}\tdefaults", "0\tdefaults"));
 
-    Outcome gone = engine.run(scope(root, true));
+    Outcome gone = engine.run(whole(root));
     assertTrue(gone.fresh().isEmpty() && gone.owed().isEmpty(), gone.toString());
     assertEquals(2, gone.problems().size(), gone.toString());
     assertTrue(gone.problems().get(0).contains("[no-goto]"));
     assertTrue(gone.problems().get(1).contains("defaults"));
 
     engine.witness().accept();
-    assertTrue(engine.run(scope(root, true)).green());
+    assertTrue(engine.run(whole(root)).green());
     assertFalse(engine.store().frozenRules().contains("no-goto"));
     assertEquals(0, engine.store().counted("no-goto", Narrowing.NEVER).frozen().total());
   }
@@ -148,8 +148,8 @@ class EngineTest {
     Path a = write(root, "A.java", SWITCHY);
     write(root, "B.java", SWITCHY.replace("class A", "class B"));
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
-    Outcome partial = engine.run(new Scope("quick", List.of(new SourceFile(root, a)), false));
+    engine.freeze(whole(root));
+    Outcome partial = engine.run(new PartialScope("quick", List.of(new SourceFile(root, a))));
     assertTrue(partial.green());
     assertEquals(2, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
   }
@@ -158,7 +158,7 @@ class EngineTest {
   void exemptionsApplyOnlyWhenSigned(@TempDir Path root) throws IOException {
     write(root, "A.java", CLEAN.replace("class B", "class A"));
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
+    engine.freeze(whole(root));
     write(root, "A.java", SWITCHY);
     Path yaml = root.resolve(".cerco/sealed/exemptions.yaml");
     Files.writeString(yaml, """
@@ -169,7 +169,7 @@ class EngineTest {
             category: migration
             until: 2027-01-01
         """);
-    Outcome unsigned = engine.run(scope(root, true));
+    Outcome unsigned = engine.run(whole(root));
     assertFalse(unsigned.green());
     assertEquals(1, unsigned.fresh().size());
     assertTrue(unsigned.problems().get(0).contains("not approved"));
@@ -177,7 +177,7 @@ class EngineTest {
     String digest = new Digest(Files.readAllBytes(yaml)).hex();
     Approval.of(Optional.of(digest), Optional.empty(), "fernando", LocalDate.of(2026, 11, 9))
         .write(engine.approvalFile());
-    Outcome signed = engine.run(scope(root, true));
+    Outcome signed = engine.run(whole(root));
     assertTrue(signed.green(), signed.toString());
     assertEquals(1, signed.exempted().size());
     assertTrue(signed.notes().get(0).contains("expires in"));
@@ -189,8 +189,8 @@ class EngineTest {
     Settings loosened = new Settings(400, 40, Settings.DEFAULTS.utilitySuffixes(), Settings.DEFAULTS.factoryPrefixes(),
         Settings.DEFAULTS.generatedGlobs(), 10, false, List.of("no-switch"), true, List.of(), java.util.Optional.empty());
     Engine engine = new Engine(loosened, root, "1.0", clock);
-    engine.freeze(scope(root, true));
-    Outcome outcome = engine.run(scope(root, true));
+    engine.freeze(whole(root));
+    Outcome outcome = engine.run(whole(root));
     assertFalse(outcome.green());
     assertTrue(outcome.problems().get(0).contains("configuration"));
   }
@@ -200,16 +200,16 @@ class EngineTest {
       throws IOException {
     Path a = write(root, "A.java", "package p; class A { Object f(Object o) { return (String) o; } }");
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
+    engine.freeze(whole(root));
     Files.writeString(root.resolve(".cerco/sealed/baseline/frozen"), "2026-11-01\nno-switch\n");
     Files.deleteIfExists(root.resolve(".cerco/sealed/baseline/no-cast.txt"));
 
-    Outcome partial = engine.run(new Scope("quick", List.of(new SourceFile(root, a)), false));
+    Outcome partial = engine.run(new PartialScope("quick", List.of(new SourceFile(root, a))));
     assertTrue(partial.green(), partial.toString());
     assertTrue(partial.notes().get(0).contains("skipped until a full run"));
     assertTrue(partial.notes().get(0).contains("no-cast"));
 
-    Outcome full = engine.run(scope(root, true));
+    Outcome full = engine.run(whole(root));
     assertTrue(full.green(), full.toString());
     assertTrue(full.notes().stream().anyMatch(note -> note.contains("rule no-cast is new to this project")));
     assertEquals(1, engine.store().counted("no-cast", Narrowing.NEVER).frozen().total());
@@ -218,7 +218,7 @@ class EngineTest {
 
     Files.writeString(a, "package p; class A { Object f(Object o) { return (String) o; }"
         + " Object g(Object o) { return (Integer) o; } }");
-    Outcome worse = engine.run(new Scope("quick", List.of(new SourceFile(root, a)), false));
+    Outcome worse = engine.run(new PartialScope("quick", List.of(new SourceFile(root, a))));
     assertFalse(worse.green());
     assertEquals("no-cast", worse.fresh().get(0).rule());
   }
@@ -228,16 +228,16 @@ class EngineTest {
     Path a = write(root, "A.java", SWITCHY);
     Path b = write(root, "B.java", SWITCHY.replace("class A", "class B"));
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
+    engine.freeze(whole(root));
     assertEquals(2, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
 
     Files.delete(b);
-    Outcome partial = engine.run(new Scope("quick", List.of(new SourceFile(root, a)), false));
+    Outcome partial = engine.run(new PartialScope("quick", List.of(new SourceFile(root, a))));
     assertTrue(partial.green());
     assertEquals(0, partial.solved());
     assertEquals(2, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
 
-    Outcome full = engine.run(scope(root, true));
+    Outcome full = engine.run(whole(root));
     assertTrue(full.fresh().isEmpty() && full.problems().isEmpty(), full.toString());
     assertEquals(1, full.solved());
     assertEquals(0, full.owed().size(), "code that left the project owes no autopsy: nothing was fixed");
@@ -256,10 +256,10 @@ class EngineTest {
       Files.writeString(file, "package " + unit[0] + "; import " + unit[2] + "; class " + unit[1] + " { }");
     }
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
+    engine.freeze(whole(root));
     Files.writeString(root.resolve("src/main/java/b/B.java"), "package b; import a.A; class B { }");
     Files.delete(c);
-    Outcome shrunk = engine.run(scope(root, true));
+    Outcome shrunk = engine.run(whole(root));
     assertTrue(shrunk.fresh().isEmpty() && shrunk.owed().isEmpty(), shrunk.toString());
   }
 
@@ -269,10 +269,10 @@ class EngineTest {
     write(root, "B.java", "package p; class B { int sides() { return 0; } }");
     Path c = write(root, "C.java", "package p; class C { int sides() { return 0; } }");
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
+    engine.freeze(whole(root));
     assertTrue(engine.store().counted("no-cloned-methods", Narrowing.NEVER).frozen().total() > 0);
     Files.delete(c);
-    Outcome left = engine.run(scope(root, true));
+    Outcome left = engine.run(whole(root));
     assertTrue(left.fresh().isEmpty() && left.owed().isEmpty(), left.toString());
   }
 
@@ -280,7 +280,7 @@ class EngineTest {
   void aSignedExemptionReleasesTheFrozenFindingsItCoversFromTheBaseline(@TempDir Path root) throws IOException {
     write(root, "A.java", SWITCHY);
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
-    engine.freeze(scope(root, true));
+    engine.freeze(whole(root));
     Path yaml = root.resolve(".cerco/sealed/exemptions.yaml");
     Files.writeString(yaml, """
         exemptions:
@@ -294,13 +294,13 @@ class EngineTest {
     Approval.of(Optional.of(digest), Optional.empty(), "fernando", LocalDate.of(2026, 11, 9))
         .write(engine.approvalFile());
 
-    Outcome full = engine.run(scope(root, true));
+    Outcome full = engine.run(whole(root));
     assertTrue(full.green(), full.toString());
     assertEquals(1, full.exempted().size());
     assertEquals(0, full.frozen());
     assertEquals(0, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
 
-    Outcome again = engine.run(scope(root, true));
+    Outcome again = engine.run(whole(root));
     assertTrue(again.green(), again.toString());
     assertEquals(1, again.exempted().size());
   }

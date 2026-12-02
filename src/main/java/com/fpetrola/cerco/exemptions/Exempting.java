@@ -8,8 +8,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Applies exemptions to fresh findings. An exemption past its limit is a problem, and in a full run so is one that
- * covers nothing: an exemption protecting nothing is only hiding the next violation.
+ * Applies exemptions to fresh findings. An exemption past its limit is a problem; one that covers nothing is what
+ * the run's {@link Unused} makes of it.
  */
 public final class Exempting {
   private final List<Exemption> exemptions;
@@ -20,7 +20,7 @@ public final class Exempting {
     this.context = context;
   }
 
-  public Applied apply(List<Finding> fresh, boolean fullScope) {
+  public Applied apply(List<Finding> fresh, Unused unused) {
     Map<Exemption, Integer> matched = new LinkedHashMap<>();
     exemptions.forEach(exemption -> matched.put(exemption, 0));
     List<Finding> remaining = new ArrayList<>();
@@ -34,19 +34,19 @@ public final class Exempting {
     }
     List<String> notes = new ArrayList<>();
     List<String> problems = new ArrayList<>();
-    matched.forEach((exemption, count) -> judge(exemption, count, fullScope, notes, problems));
+    matched.forEach((exemption, count) -> judge(exemption, count, unused, notes, problems));
     return new Applied(remaining, exempted, notes, problems);
   }
 
-  private void judge(Exemption exemption, int count, boolean fullScope, List<String> notes, List<String> problems) {
+  private void judge(Exemption exemption, int count, Unused unused, List<String> notes, List<String> problems) {
     Verdict verdict = exemption.limit().judge(context.withMatched(count));
     String line = exemption.describe() + ": covers " + count + ", " + verdict.note();
     if (verdict.expired()) {
       problems.add("exemption " + line + "; remove it or let a human renew it");
       return;
     }
-    if (fullScope && count == 0) {
-      problems.add("exemption " + exemption.describe() + " covers nothing any more; remove it");
+    if (count == 0) {
+      unused.judge(exemption, line, notes, problems);
       return;
     }
     notes.add(line);

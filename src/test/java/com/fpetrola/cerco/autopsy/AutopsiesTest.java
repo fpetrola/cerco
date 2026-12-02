@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fpetrola.cerco.engine.Engine;
+import com.fpetrola.cerco.engine.FullScope;
 import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.SourceTree;
@@ -50,8 +51,8 @@ class AutopsiesTest {
   }
 
   private Scope scope(Path root) {
-    return new Scope("test", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
-        .under(List.of(root.resolve("src/main/java"))), true);
+    return new FullScope("test", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
+        .under(List.of(root.resolve("src/main/java"))));
   }
 
   private String filled(String cause, String candidate) {

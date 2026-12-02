@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.maven;
 
 import com.fpetrola.cerco.engine.Engine;
+import com.fpetrola.cerco.engine.FullScope;
 import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.engine.SourceTree;
@@ -164,7 +165,7 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
 
   /** The whole reactor as one run reads it: its sources judged, its tests heard. */
   protected Scope reactor() {
-    return new Scope("reactor", reactorSources(), true, reactorTests());
+    return new FullScope("reactor", reactorSources(), reactorTests());
   }
 
   protected List<SourceFile> reactorSources() {

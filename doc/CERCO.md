@@ -128,12 +128,13 @@ regla que queda vacío se elimina.
 
 ### 3.4 Alcance (Scope)
 
-`engine/Scope(label, files, full)`:
+`engine/Scope` es una interfaz sellada con dos tipos; todo lo que una corrida hace distinto según el alcance lo
+responde el alcance (reglas, adopción, `Retention`, recuerdo, testigo, propuesta, excepción sin uso):
 
-- **Completo** (`audit`; `check` de un proyecto de un solo módulo): todo el reactor. Corren también las reglas de
+- **Completo**, `FullScope(label, files, tests)` (`audit`; `check` de un proyecto de un solo módulo): todo el reactor. Corren también las reglas de
   proyecto, se adoptan reglas nuevas, se podan las entradas de archivos que ya no existen (cuentan como `solved`),
   se liberan las entradas cubiertas por excepciones firmadas, y una excepción que no cubre nada es rojo.
-- **Parcial** (`check` de un módulo, `quick`): sólo reglas por archivo. Las entradas de la baseline fuera del alcance
+- **Parcial**, `PartialScope(label, files)` (`check` de un módulo, `quick`): sólo reglas por archivo. Las entradas de la baseline fuera del alcance
   se conservan intactas: una corrida parcial no puede distinguir "borrado" de "fuera de alcance".
 
 ### 3.5 Adopción de reglas nuevas
@@ -162,7 +163,7 @@ nada = rojo: sólo serviría para esconder la próxima violación. `explain` imp
 
 Una excepción cubre sólo hallazgos **nuevos**… y desde `ee5db5e`, también lo congelado: en corrida completa y con
 firma válida, las entradas de la baseline que una excepción cubre **salen** de la baseline y vuelven como hallazgos
-cubiertos por ella (`engine/Signed.releases`, `model/Retention`). La deuda tolerada en silencio pasa a ser decisión
+cubiertos por ella (`engine/Signed.releases`, `baseline/FullRetention`). La deuda tolerada en silencio pasa a ser decisión
 explícita con motivo y vencimiento. Ojo: si después la excepción vence, la corrida es roja por el *problema*
 "exemption … expired", pero los hallazgos siguen listados como exceptuados (`Exempting` los cubre igual) y no vuelven
 a la baseline; como no hay hallazgos *nuevos*, el hook lo trata como rojo humano (§3.8) y deja pasar, y sólo el
@@ -266,7 +267,7 @@ código. `engine/Witness` guarda, junto a la baseline:
 - `self`: `project`, el digest de todos los archivos en la última corrida completa, y `defaults`, el de
   `Settings.DEFAULTS.fingerprint()` del cerco que guardó la baseline.
 
-Lo que sale de la baseline (`Solved`) pasa por `Witness.fixedInCode`: una clave de regla por archivo cuyo archivo
+Lo que sale de la baseline (`Solved`) pasa por `Witness.fixedInWhole` (o `fixedInPart`, que no juzga el proyecto entero; lo elige el `Scope`): una clave de regla por archivo cuyo archivo
 tiene el mismo digest que la última vez, o una de regla de proyecto sin que ningún archivo haya cambiado desde la
 última completa (las reglas de proyecto dependen de otros archivos, por eso no alcanza el del suyo), se anota en
 `loosened` y no pide autopsia. Son problemas de rojo humano (§3.8), junto con una regla de `frozen` que el cerco no
@@ -360,12 +361,12 @@ de "arreglar" todo.
 
 | paquete | qué tiene |
 |---|---|
-| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Ledger`, `LedgerShelf`, `Bookkeeping` (`Counted`, `Ceilinged`, `SignedOnly`), `Narrowing`, `Retention`, `Settled`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Digest` (SHA-256) |
+| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Ledger`, `LedgerShelf`, `Bookkeeping` (`Counted`, `Ceilinged`, `SignedOnly`), `Narrowing`, `Retention` (interfaz; `FullRetention`/`PartialRetention` en `baseline`), `Settled`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Digest` (SHA-256) |
 | `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`Imports` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
 | `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Enclosing` (nombres de miembros para las claves), `SourceLine`, `Place`, `PackageGraph`, las 23 reglas, `RuleCard` (lo que una regla dice de sí misma), `CardedRule`, `RuleCatalog`, `CandidateCatalog` |
-| `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope`, `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
-| `baseline` | `BaselineStore` (el `LedgerShelf`), `CountedLedger`, `CeilingLedger`, `SignatureLedger`, `Multiset`; por dentro, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
-| `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Applied`, `Loaded`, `Approval` |
+| `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope` (`FullScope`, `PartialScope`), `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
+| `baseline` | `BaselineStore` (el `LedgerShelf`), `CountedLedger`, `CeilingLedger`, `SignatureLedger`, `FullRetention`, `PartialRetention`, `Multiset`; por dentro, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
+| `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Unused` (qué es una excepción que no cubrió nada), `Applied`, `Loaded`, `Approval` |
 | `report` | `ConsoleReport` (lo que lee el agente), `JsonReport` (`target/cerco/<label>.json`), `ExplainText` (lo que imprime `cerco:explain`) |
 | `hooks` | `HookMain` y sus `HookGoal`, `HookInput`/`ToolUse`, `Guard`, `Decision`, `ShellCommand`/`ShellLexer`/`SimpleCommand`/`Writer`, `MavenRun`, `MavenOutput` |
 | `json` | parser JSON mínimo para `HookMain` |
@@ -380,10 +381,11 @@ Dependencias de runtime: JavaParser, Jackson, SnakeYAML. Maven es `provided`; `g
 2. Si hay baseline, `adopt`: reglas sin congelar se adoptan (completo) o se saltan con nota (parcial).
 3. `Feed` parsea y entrega cada archivo a cada `Inspection` (`Pass`); al final cada regla entrega su `Harvest`.
 4. Carga excepciones y firma (`Signed`): problemas de YAML, firma ausente o vieja, configuración sin firmar.
-5. Por regla, su `Ledger`: `Retention` decide qué entradas de la baseline siguen (fuera de alcance, o en alcance y
+5. Por regla, su `Ledger`: la `Retention` del alcance decide qué entradas de la baseline siguen (fuera de alcance, o en alcance y
    no liberadas), cuáles son de archivos desaparecidos (sólo en completo); `CountedLedger`/`CeilingLedger` cruzan
    con los hallazgos y reescriben su archivo si cambió; `SignatureLedger` deja los hallazgos esperando firma.
-6. Si la firma es válida, `Exempting` aplica las excepciones a lo nuevo y las juzga (vencida, vacía).
+6. Si la firma es válida, `Exempting` aplica las excepciones a lo nuevo y las juzga (vencida; vacía según el
+   `Unused` del alcance: `STALE` en completo, `UNSEEN` en parcial).
 7. `Outcome`: nuevos, exceptuados, resueltos, congelados, notas, problemas, milisegundos. Verde = sin nuevos y sin
    problemas.
 

@@ -9,7 +9,12 @@ import java.nio.file.PathMatcher;
 public record Exemption(int ordinal, String rule, String target, String reason, String category, Limit limit) {
 
   public boolean matches(Finding finding) {
-    return finding.rule().equals(rule) && matcher().matches(Path.of(finding.file()));
+    return covers(finding.rule(), finding.file());
+  }
+
+  /** Whether it exempts this rule in this file. */
+  public boolean covers(String rule, String file) {
+    return this.rule.equals(rule) && matcher().matches(Path.of(file));
   }
 
   private PathMatcher matcher() {

@@ -1,7 +1,9 @@
 package com.fpetrola.cerco.golden;
 
 import com.fpetrola.cerco.engine.Engine;
+import com.fpetrola.cerco.engine.FullScope;
 import com.fpetrola.cerco.engine.Outcome;
+import com.fpetrola.cerco.engine.PartialScope;
 import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.exemptions.Approval;
@@ -55,11 +57,11 @@ class EngineScenarioGoldenTest {
   }
 
   private Scope whole() {
-    return new Scope("reactor", under("src/main/java", "m2/src/main/java"), true, under("src/test/java"));
+    return new FullScope("reactor", under("src/main/java", "m2/src/main/java"), under("src/test/java"));
   }
 
   private Scope only(Path file) {
-    return new Scope("quick", List.of(new SourceFile(root, file)), false);
+    return new PartialScope("quick", List.of(new SourceFile(root, file)));
   }
 
   /** A class longer than the file ceiling, with one method longer than the method ceiling. */

@@ -29,8 +29,8 @@ class LedgerTest {
   private final List<String> solved = new ArrayList<>();
   private final BiConsumer<String, List<String>> told = (rule, keys) -> solved.add(rule + " " + keys);
 
-  private Retention whole(Path root, String... files) {
-    return new Retention(Set.of(files), true, (rule, file) -> false, root);
+  private Retention whole(String... files) {
+    return new FullRetention(Set.of(files), (rule, file) -> false);
   }
 
   private Measure measure(String file, int value) {
@@ -46,12 +46,12 @@ class LedgerTest {
     assertFalse(ledger.adopted(store.frozenRules()));
     FoundHarvest two = new FoundHarvest(List.of(Key.of(A, "s").finding("no-switch", 1, "a"),
         Key.of(B, "s").finding("no-switch", 2, "b")));
-    assertEquals(new Settled(List.of(), 0, 2), ledger.reconcile(two, whole(root, A, B), told));
+    assertEquals(new Settled(List.of(), 0, 2), ledger.reconcile(two, whole(A, B), told));
     assertTrue(ledger.adopted(store.frozenRules()));
     assertEquals(2, ledger.frozenCount());
     assertEquals(List.of(), solved);
     FoundHarvest one = new FoundHarvest(List.of(Key.of(A, "s").finding("no-switch", 1, "a")));
-    assertEquals(new Settled(List.of(), 1, 1), ledger.reconcile(one, whole(root, A, B), told));
+    assertEquals(new Settled(List.of(), 1, 1), ledger.reconcile(one, whole(A, B), told));
     assertEquals(List.of("no-switch [" + B + "|s]"), solved);
     assertTrue(ledger.holdsAnyIn(Set.of(A)));
     assertFalse(ledger.holdsAnyIn(Set.of(B)));
@@ -62,7 +62,7 @@ class LedgerTest {
     BaselineStore store = new BaselineStore(root);
     Ledger ledger = store.counted("no-switch", Narrowing.NEVER);
     FoundHarvest one = new FoundHarvest(List.of(Key.of(A, "s").finding("no-switch", 1, "a")));
-    assertEquals(1, ledger.reconcile(one, whole(root, A), told).fresh().size());
+    assertEquals(1, ledger.reconcile(one, whole(A), told).fresh().size());
     assertEquals(0, ledger.frozenCount());
     assertEquals(1, ledger.freeze(one));
     assertEquals(1, ledger.frozenCount());
@@ -76,7 +76,7 @@ class LedgerTest {
     String from = "old/src/main/java/p/A.java", to = "new/src/main/java/p/A.java";
     ledger.write(Map.of(from + "|file", 536, "old/src/main/java/p/C.java|file", 450));
     Settled settled = ledger.reconcile(new MeasuredHarvest("file-length", 400, List.of(measure(to, 536))),
-        whole(root, to), told);
+        whole(to), told);
     assertEquals(new Settled(List.of(), 1, 0), settled);
     assertEquals(Map.of(to + "|file", 536), ledger.frozen());
     assertEquals(List.of("file-length []"), solved);
@@ -101,7 +101,7 @@ class LedgerTest {
     assertFalse(ledger.keeps());
     assertTrue(ledger.adopted(Set.of()));
     assertEquals(0, ledger.freeze(one));
-    assertEquals(new Settled(List.of(), one.findings(), 0, 0), ledger.reconcile(one, whole(root, A), told));
+    assertEquals(new Settled(List.of(), one.findings(), 0, 0), ledger.reconcile(one, whole(A), told));
     assertEquals(0, ledger.frozenCount());
     assertEquals(Set.of(), store.frozenRules());
     assertEquals(List.of(), solved);

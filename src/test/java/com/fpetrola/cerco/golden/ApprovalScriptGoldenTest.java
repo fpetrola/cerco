@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.golden;
 
 import com.fpetrola.cerco.engine.Engine;
+import com.fpetrola.cerco.engine.FullScope;
 import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.SourceTree;
@@ -86,7 +87,7 @@ class ApprovalScriptGoldenTest {
   private Scope reactor() {
     SourceTree sources = new SourceTree(root, sealing.generatedGlobs());
     List<SourceFile> tests = sources.under(List.of(root.resolve("src/test/java")));
-    return new Scope("reactor", sources.under(List.of(root.resolve("src/main/java"))), true, tests);
+    return new FullScope("reactor", sources.under(List.of(root.resolve("src/main/java"))), tests);
   }
 
   // ---- ApproveMojo.run, step by step; keep it in the order and with the formats of the mojo ----
