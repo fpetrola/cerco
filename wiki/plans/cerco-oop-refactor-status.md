@@ -1,9 +1,9 @@
 # cerco-oop-refactor — estado
 
 - **Current Phase**: Implementation
-- **Plan Phases**: 6 de 16 completas (F0–F15)
+- **Plan Phases**: 7 de 16 completas (F0–F15)
 - **Last Action**: plan escrito (`cerco-oop-refactor-plan.md`) y aprobado por Dodo con autorización del usuario ("usa tu criterio para aprobar cada fase y decisión, hacé commit cuando necesites")
-- **Next Action**: cerrar F10; luego F5 (Ledger) y F7 (RuleCard) en paralelo
+- **Next Action**: F5 y F7 en paralelo (worktrees); luego F6, F11
 
 ## Decisiones tomadas (Dodo, por delegación del usuario 2026-12-02)
 
@@ -35,12 +35,12 @@
 | F2 | Valores Key/Where/Finding/Measure | ✅ Aprobada y commiteada |
 | F3 | IO y Layout dueño único | ✅ Aprobada y commiteada |
 | F4 | Protocolo de corrida único (Harvest) | ✅ Aprobada y commiteada |
-| F5 | Ledger polimórfico | ⬜ Pendiente |
+| F5 | Ledger polimórfico | 🔄 En curso — implementando |
 | F6 | Scope polimórfico | ⬜ Pendiente |
-| F7 | RuleCard y catálogos | ⬜ Pendiente |
+| F7 | RuleCard y catálogos | 🔄 En curso — implementando |
 | F8 | Workspace raíz de composición | ⬜ Pendiente |
 | F9 | Engine como pasos, Witness partido | ⬜ Pendiente |
-| F10 | MarkdownForm, FieldRule, Candidate | ⚠️ Revisión — null en OneOf + rebase sobre main |
+| F10 | MarkdownForm, FieldRule, Candidate | ✅ Aprobada y commiteada |
 | F11 | Superficie tipada | ⬜ Pendiente |
 | F12 | ApprovalSession y mojos como plantilla | ⬜ Pendiente |
 | F13 | Hooks como objetos | ✅ Aprobada y commiteada |
