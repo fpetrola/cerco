@@ -18,7 +18,7 @@ class CandidatesTest {
     for (String source : sources) {
       files.add(snippets.parse("src/main/java/p/F" + files.size() + ".java", source));
     }
-    return rule.inspect(files);
+    return new WholeProjectTrial().of(rule, files);
   }
 
   private List<String> details(Rule rule, String... sources) {
@@ -166,7 +166,7 @@ class CandidatesTest {
 
   @Test
   void requestsNamedByTextAreCommands() {
-    List<Finding> found = new SwitchDispatch().inspect(List.of(new Snippets().parse("src/main/java/p/A.java",
+    List<Finding> found = new WholeProjectTrial().of(new SwitchDispatch(), List.of(new Snippets().parse("src/main/java/p/A.java",
         "package p; class Core { void run(String command) { switch (command) { case \"reset\": stop(); clear();"
             + " break; case \"go\": start(); break; default: stop(); } } void stop() {} void clear() {}"
             + " void start() {} }")));
@@ -273,14 +273,14 @@ class CandidatesTest {
             + " void unseen() { } }"));
     String outside = "; if a consumer outside this project uses it, write a test that uses it the same way";
     assertEquals(List.of("all 2 calls of p.Knob.number(String, double) pass `0.05` as `step`" + outside),
-        new ConstantArgument().inspect(main).stream().map(Finding::detail).toList());
-    assertEquals(List.of(), new ConstantArgument().inspect(main, tests));
+        new WholeProjectTrial().of(new ConstantArgument(), main).stream().map(Finding::detail).toList());
+    assertEquals(List.of(), new WholeProjectTrial().of(new ConstantArgument(), main, tests));
     assertEquals(List.of("nothing in main or in the tests calls p.Knob.gone()" + outside,
         "nothing in main or in the tests calls p.Knob.kept()" + outside, "nothing in main or in the tests calls "
-            + "p.Knob.a()" + outside), new UnusedMember().inspect(main).stream().map(Finding::detail).toList());
+            + "p.Knob.a()" + outside), new WholeProjectTrial().of(new UnusedMember(), main).stream().map(Finding::detail).toList());
     assertEquals(List.of("nothing in main or in the tests calls p.Knob.gone()" + outside,
         "nothing in main or in the tests calls p.Knob.a()" + outside),
-        new UnusedMember().inspect(main, tests).stream().map(Finding::detail).toList());
+        new WholeProjectTrial().of(new UnusedMember(), main, tests).stream().map(Finding::detail).toList());
   }
 
   @Test

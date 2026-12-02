@@ -11,7 +11,7 @@ import com.github.javaparser.ast.stmt.ThrowStmt;
 import java.util.List;
 
 /** A catch that neither rethrows nor looks at the exception: a refusal dropped on the floor. */
-public final class SwallowedException extends FileRule {
+public final class SwallowedException extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -36,7 +36,7 @@ public final class SwallowedException extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(CatchClause.class).stream()
         .filter(this::swallows)
         .map(clause -> finding(file, clause,

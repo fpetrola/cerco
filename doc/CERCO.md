@@ -75,13 +75,16 @@ dice qué hacer. Hay tres formas:
 
 | forma | clase base | corre en | ejemplo |
 |---|---|---|---|
-| por archivo | `FileRule` | todas las corridas, incluido `quick` | `no-switch` |
+| por archivo | `FoundInPlaceRule` (`sites` de cada archivo ya son sus hallazgos) | todas las corridas, incluido `quick` | `no-switch` |
 | de proyecto entero | `ProjectRule<S>` (estado `S` acumulado archivo por archivo, `conclude` al final) | sólo corridas completas | `no-package-cycles`, `no-cloned-methods`, `no-repeated-statements`, `no-ignored-result` |
-| de presupuesto | `BudgetRule` + `Measuring` | todas | `file-length`, `method-length` |
+| de presupuesto | `BudgetRule` (`measured` de cada archivo) | todas | `file-length`, `method-length` |
 
 `Rule.perFile()` vale `true` por defecto; `ProjectRule` lo fija en `false`. La regla no recibe la lista de archivos:
-recibe una `Inspection` con estado que el motor alimenta un archivo por vez, en orden de nombre. Eso es lo que
-permite que un proyecto de 52 MB entre en 768 MB de heap (§5.3).
+recibe una `Inspection` con estado que el motor alimenta un archivo por vez, en orden de nombre (todas son una
+`CollectingRun`), y que al final entrega un `Harvest`: `FoundHarvest` (hallazgos que la baseline cuenta) o
+`MeasuredHarvest` (medidas que la baseline acota con techos). El motor no pregunta de qué clase es la regla: el
+`Harvest` se reconcilia o se congela con el `Bookkeeper` de su clase. Eso es lo que permite que un proyecto de 52 MB
+entre en 768 MB de heap (§5.3).
 
 El catálogo es `rules/Rules`, en el orden en que se reportan, menos las que el proyecto apagó (`disabledRules`).
 
@@ -349,10 +352,10 @@ de "arreglar" todo.
 
 | paquete | qué tiene |
 |---|---|
-| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Digest` (SHA-256) |
+| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Bookkeeper`, `Settled`, `FrozenCount`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Digest` (SHA-256) |
 | `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`Imports` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
-| `rules` | `Rule`, `Inspection`, `FileRule`, `ProjectRule<S>`, `BudgetRule`/`Measuring`, `Enclosing` (nombres de miembros para las claves), `SourceLine`, `Place`, `PackageGraph`, las 23 reglas, `Rules` |
-| `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Runs` (una `Inspection` por regla), `Tally`, `Scope`, `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
+| `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Enclosing` (nombres de miembros para las claves), `SourceLine`, `Place`, `PackageGraph`, las 23 reglas, `Rules` |
+| `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope`, `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
 | `baseline` | `BaselineStore`, `Multiset`, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
 | `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Applied`, `Loaded`, `Approval` |
 | `report` | `ConsoleReport` (lo que lee el agente), `JsonReport` (`target/cerco/<label>.json`), `ExplainText` (lo que imprime `cerco:explain`) |
@@ -367,7 +370,7 @@ Dependencias de runtime: JavaParser, Jackson, SnakeYAML. Maven es `provided`; `g
 
 1. Elige las reglas: todas si el alcance es completo, sólo las `perFile` si no.
 2. Si hay baseline, `adopt`: reglas sin congelar se adoptan (completo) o se saltan con nota (parcial).
-3. `Feed` parsea y entrega cada archivo a cada `Inspection` (`Runs`).
+3. `Feed` parsea y entrega cada archivo a cada `Inspection` (`Pass`); al final cada regla entrega su `Harvest`.
 4. Carga excepciones y firma (`Signed`): problemas de YAML, firma ausente o vieja, configuración sin firmar.
 5. Por regla: `Kept` decide qué entradas de la baseline siguen (fuera de alcance, o en alcance y no liberadas),
    cuáles son de archivos desaparecidos (sólo en completo); `Reconciler`/`CeilingReconciler` cruzan con los
@@ -551,7 +554,7 @@ configurar `<generated>` y firmar.
 - `mvn install` compila, corre los tests (incluido `SelfCheckTest`) e instala en `~/.m2`. Los proyectos que lo usan
   toman la versión instalada; los hooks apuntan al jar de esa versión.
 - **Agregar una regla**:
-  1. una clase en `rules/` que extienda `FileRule` (si un cambio en un archivo sólo puede mover hallazgos de ese
+  1. una clase en `rules/` que extienda `FoundInPlaceRule` (si un cambio en un archivo sólo puede mover hallazgos de ese
      archivo) o `ProjectRule<S>`; `principle`, `description` y `remedy` escritos para que el agente sepa qué hacer;
   2. una clave estable y sin línea: `Enclosing.of(nodo)` + `|` + qué;
   3. registrarla en `Rules.all()` en su lugar;

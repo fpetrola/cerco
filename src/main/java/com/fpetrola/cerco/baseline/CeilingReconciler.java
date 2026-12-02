@@ -3,7 +3,8 @@ package com.fpetrola.cerco.baseline;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Measure;
-import com.fpetrola.cerco.rules.BudgetRule;
+import com.fpetrola.cerco.model.MeasuredHarvest;
+import com.fpetrola.cerco.model.Settled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -23,10 +24,16 @@ public final class CeilingReconciler {
     public Outcome plusSolved(int more) {
       return new Outcome(fresh, solved + more, frozen, updated, carried);
     }
+
+    /** What the run counts of it: the new findings, how many went away, how many stand. */
+    public Settled settled() {
+      return new Settled(fresh, solved, frozen);
+    }
   }
 
-  public Outcome reconcile(BudgetRule rule, Map<String, Integer> stored, Set<String> scopeFiles,
-      List<Measure> measures, Map<String, Integer> departed) {
+  public Outcome reconcile(MeasuredHarvest harvest, Map<String, Integer> stored, Set<String> scopeFiles,
+      Map<String, Integer> departed) {
+    List<Measure> measures = harvest.measures();
     Map<String, Integer> updated = new TreeMap<>();
     stored.forEach((key, ceiling) -> {
       if (!scopeFiles.contains(Key.parse(key).file())) {
@@ -38,11 +45,11 @@ public final class CeilingReconciler {
     for (Measure measure : measures) {
       String from = movedFrom.get(measure.key().text());
       Integer ceiling = from == null ? stored.get(measure.key().text()) : departed.get(from);
-      int limit = ceiling == null ? rule.ceiling() : ceiling;
+      int limit = ceiling == null ? harvest.ceiling() : ceiling;
       if (measure.value() > limit) {
-        fresh.add(measure.over(limit, rule.id()));
+        fresh.add(measure.over(limit, harvest.rule()));
       }
-      if (ceiling != null && measure.value() > rule.ceiling()) {
+      if (ceiling != null && measure.value() > harvest.ceiling()) {
         updated.put(measure.key().text(), Math.min(ceiling, measure.value()));
       }
     }
@@ -68,10 +75,10 @@ public final class CeilingReconciler {
   }
 
   /** The ceilings to freeze on day one: every measure above the default, at its current value. */
-  public Map<String, Integer> freeze(BudgetRule rule, List<Measure> measures) {
+  public Map<String, Integer> freeze(MeasuredHarvest harvest) {
     Map<String, Integer> ceilings = new TreeMap<>();
-    for (Measure measure : measures) {
-      if (measure.value() > rule.ceiling()) {
+    for (Measure measure : harvest.measures()) {
+      if (measure.value() > harvest.ceiling()) {
         ceilings.put(measure.key().text(), measure.value());
       }
     }

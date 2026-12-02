@@ -8,7 +8,7 @@ import com.github.javaparser.ast.body.TypeDeclaration;
 import java.util.List;
 
 /** A type whose name confesses it is a bag of functions: Util, Helper, Manager, Impl. */
-public final class UtilityClassName extends FileRule {
+public final class UtilityClassName extends FoundInPlaceRule {
   private final List<String> suffixes;
 
   public UtilityClassName(List<String> suffixes) {
@@ -49,7 +49,7 @@ public final class UtilityClassName extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(TypeDeclaration.class).stream()
         .filter(type -> suffixes.stream().anyMatch(type.getNameAsString()::endsWith))
         .map(type -> finding(file, type,

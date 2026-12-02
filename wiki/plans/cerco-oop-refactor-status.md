@@ -1,7 +1,7 @@
 # cerco-oop-refactor — estado
 
 - **Current Phase**: Implementation
-- **Plan Phases**: 4 de 16 completas (F0–F15)
+- **Plan Phases**: 5 de 16 completas (F0–F15)
 - **Last Action**: plan escrito (`cerco-oop-refactor-plan.md`) y aprobado por Dodo con autorización del usuario ("usa tu criterio para aprobar cada fase y decisión, hacé commit cuando necesites")
 - **Next Action**: F4 (+ F10 y F13 en paralelo)
 
@@ -21,7 +21,9 @@
 
 - Métrica estricta base (StrictSelfMetricTest): 1.123.
 - Pendiente de golden: propuesta incompleta en aprobación (antes de F12). Witness y límites de exención ya fijados en F3.
-- Métrica estricta tras F2+F3: 1.164.
+- Métrica estricta (medida real): base e3c7ec0 = 1.166; tras F4 = 1.193. Sube por unpromised-member (cuenta métodos de test nuevos y miembros públicos nuevos); se evalúa en F15.
+- Deuda para F5 (revisión F4): quitar Engine.Keeper/Kept del freeze, identidad de regla en el Ledger, 8 walked-from-outside (`pass.harvest(rule).findings()`), digests innecesarios en Survey, Pass.harvest re-ejecuta conclude.
+- Agujero del guard (preexistente, hallado en F13): `sed -i.bak … .cerco/sealed/...` no se ve como edición in situ y pasa el guard. Se mantiene igual en el refactor; Dodo planea arreglarlo como commit aparte al final (cambia decisiones del guard).
 - Bug fijado sin arreglar: absence-as-state revienta con dos campos homónimos (Collectors.toMap sin merge).
 
 ## Tabla de estado
@@ -32,15 +34,15 @@
 | F1 | Red B: golden de formatos, reportes, motor, aprobación | ✅ Aprobada y commiteada |
 | F2 | Valores Key/Where/Finding/Measure | ✅ Aprobada y commiteada |
 | F3 | IO y Layout dueño único | ✅ Aprobada y commiteada |
-| F4 | Protocolo de corrida único (Harvest) | 🔄 En curso — implementando |
+| F4 | Protocolo de corrida único (Harvest) | ✅ Aprobada y commiteada |
 | F5 | Ledger polimórfico | ⬜ Pendiente |
 | F6 | Scope polimórfico | ⬜ Pendiente |
 | F7 | RuleCard y catálogos | ⬜ Pendiente |
 | F8 | Workspace raíz de composición | ⬜ Pendiente |
 | F9 | Engine como pasos, Witness partido | ⬜ Pendiente |
-| F10 | MarkdownForm, FieldRule, Candidate | ⬜ Pendiente |
+| F10 | MarkdownForm, FieldRule, Candidate | 🔄 En curso — implementando (worktree) |
 | F11 | Superficie tipada | ⬜ Pendiente |
 | F12 | ApprovalSession y mojos como plantilla | ⬜ Pendiente |
-| F13 | Hooks como objetos | ⬜ Pendiente |
+| F13 | Hooks como objetos | 🔄 En curso — en revisión (worktree) |
 | F14 | Vocabulario AST | ⬜ Pendiente |
 | F15 | Cierre: plurales, ratchet, backlog | ⬜ Pendiente |

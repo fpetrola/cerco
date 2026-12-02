@@ -1,10 +1,9 @@
 package com.fpetrola.cerco.rules;
 
-import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.FoundHarvest;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.project.Project;
-import java.util.ArrayList;
 import java.util.List;
 
 /** A file the parser could not read: nothing else can be checked in it, so that is a finding of its own. */
@@ -32,18 +31,8 @@ public final class Unparseable implements Rule {
 
   @Override
   public Inspection inspection(Project project) {
-    List<Finding> findings = new ArrayList<>();
-    return new Inspection() {
-      @Override
-      public void visit(ParsedFile file) {
-        file.problem().ifPresent(problem ->
-            findings.add(Key.of(file.name(), "parse").finding(id(), 1, problem)));
-      }
-
-      @Override
-      public List<Finding> findings() {
-        return List.copyOf(findings);
-      }
-    };
+    return CollectingRun.of(file -> file.problem()
+            .map(problem -> List.of(Key.of(file.name(), "parse").finding(id(), 1, problem))).orElse(List.of()),
+        found -> new FoundHarvest(id(), found));
   }
 }

@@ -68,11 +68,10 @@ public final class PackageCycles extends ProjectRule<PackageCycles.Graph> {
   }
 
   /** Remembers each package's first file and raw imports; resolves them against the package set at the end. */
-  final class Graph implements Inspection {
+  final class Graph {
     private final Map<String, Seen> packages = new TreeMap<>();
 
-    @Override
-    public void visit(ParsedFile file) {
+    void visit(ParsedFile file) {
       file.unit().ifPresent(unit -> {
         List<String> mine = packages.computeIfAbsent(packageOf(unit), key -> new Seen(file.name(),
             new ArrayList<>())).imports();
@@ -83,8 +82,7 @@ public final class PackageCycles extends ProjectRule<PackageCycles.Graph> {
       });
     }
 
-    @Override
-    public List<Finding> findings() {
+    List<Finding> findings() {
       Map<String, Set<String>> edges = new TreeMap<>();
       packages.forEach((from, seen) -> {
         Set<String> targets = new TreeSet<>();

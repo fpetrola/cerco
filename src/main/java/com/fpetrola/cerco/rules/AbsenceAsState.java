@@ -30,7 +30,7 @@ import java.util.stream.Stream;
  * and without it, and every method has to find out which one it is in. Candidate born from the plan of model smells:
  * the indicator gave 0 in oozx's emulator and 14 in the modules written by an agent.
  */
-public final class AbsenceAsState extends FileRule {
+public final class AbsenceAsState extends FoundInPlaceRule {
   private static final int METHODS = 2;
   private static final Set<String> NULL_QUESTIONS = Set.of("isNull", "nonNull", "ofNullable");
 
@@ -73,7 +73,7 @@ public final class AbsenceAsState extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> findings = new ArrayList<>();
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
       Map<VariableDeclarator, Set<String>> asked = new LinkedHashMap<>();

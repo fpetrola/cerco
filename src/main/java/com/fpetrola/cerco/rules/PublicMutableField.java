@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** A public instance field that is not final: state anybody can rewrite from outside. */
-public final class PublicMutableField extends FileRule {
+public final class PublicMutableField extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -42,7 +42,7 @@ public final class PublicMutableField extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> out = new ArrayList<>();
     for (FieldDeclaration field : unit.findAll(FieldDeclaration.class)) {
       if (field.isPublic() && !field.isStatic() && !field.isFinal()) {

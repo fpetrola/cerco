@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Global mutable state: a static field that is not final. */
-public final class MutableStaticField extends FileRule {
+public final class MutableStaticField extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -48,7 +48,7 @@ public final class MutableStaticField extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> out = new ArrayList<>();
     for (FieldDeclaration field : unit.findAll(FieldDeclaration.class)) {
       if (field.isStatic() && !field.isFinal() && !implicitlyFinal(field)) {

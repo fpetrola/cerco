@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
  * asks can walk it and change it, and the object no longer knows what it holds. It is where walked-from-outside
  * starts. Candidate from the plan of model smells (leaky encapsulation).
  */
-public final class HandedOutWhole extends FileRule {
+public final class HandedOutWhole extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -54,7 +54,7 @@ public final class HandedOutWhole extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> findings = new ArrayList<>();
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
       Map<String, String> kept = type.getFields().stream().filter(field -> !field.isStatic())

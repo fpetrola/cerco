@@ -10,7 +10,7 @@ import com.github.javaparser.ast.body.FieldDeclaration;
 import java.util.List;
 
 /** A type that is only a bag of constants: a utility class whose name does not confess it. */
-public final class ConstantHolder extends FileRule {
+public final class ConstantHolder extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -46,7 +46,7 @@ public final class ConstantHolder extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(ClassOrInterfaceDeclaration.class).stream()
         .filter(this::isConstantHolder)
         .map(type -> finding(file, type,

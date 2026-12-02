@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.FoundHarvest;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Location;
@@ -59,31 +60,30 @@ public final class SealedSurface implements Rule {
 
   @Override
   public Inspection inspection(Project project) {
-    Map<String, List<Member>> offered = new LinkedHashMap<>();
-    return new Inspection() {
-      @Override
-      public void visit(ParsedFile file) {
+    return new CollectingRun<Map<String, List<Member>>>(new LinkedHashMap<>(), (file, offered) ->
         offered.computeIfAbsent(new Location(file.name()).module(), k -> new ArrayList<>()).addAll(
-            new Offered(file).members().stream().filter(member -> member.within(reach)).toList());
-      }
+            new Offered(file).members().stream().filter(member -> member.within(reach)).toList()),
+        (use, offered) -> { }, offered -> new FoundHarvest(id(), unsigned(offered, project)));
+  }
 
-      @Override
-      public List<Finding> findings() {
-        if (project.sawEveryFile()) {
-          if (offered.isEmpty()) {
-            seal.adopt("", List.of());
-          }
-          offered.forEach((module, members) -> {
-            seal.adopt(module, members);
-            seal.shrink(module, members);
-          });
-        }
-        List<Finding> found = new ArrayList<>();
-        offered.forEach((module, members) -> seal.unsigned(module, members).forEach(member -> found.add(
-            new Where(member.file(), member.line(), member.signature()).finding(id(),
-                member.signature() + " is not in the sealed surface of " + (module.isEmpty() ? "the project" : module)))));
-        return found;
+  /**
+   * What each module offers that the seal lacks; a run that saw every file first seals what was never sealed and
+   * drops from the seal what is offered no more.
+   */
+  private List<Finding> unsigned(Map<String, List<Member>> offered, Project project) {
+    if (project.sawEveryFile()) {
+      if (offered.isEmpty()) {
+        seal.adopt("", List.of());
       }
-    };
+      offered.forEach((module, members) -> {
+        seal.adopt(module, members);
+        seal.shrink(module, members);
+      });
+    }
+    List<Finding> found = new ArrayList<>();
+    offered.forEach((module, members) -> seal.unsigned(module, members).forEach(member -> found.add(
+        new Where(member.file(), member.line(), member.signature()).finding(id(),
+            member.signature() + " is not in the sealed surface of " + (module.isEmpty() ? "the project" : module)))));
+    return found;
   }
 }

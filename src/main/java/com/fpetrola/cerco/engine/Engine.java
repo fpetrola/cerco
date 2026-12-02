@@ -12,15 +12,17 @@ import com.fpetrola.cerco.exemptions.Applied;
 import com.fpetrola.cerco.exemptions.Context;
 import com.fpetrola.cerco.exemptions.Exempting;
 import com.fpetrola.cerco.exemptions.ExemptionsFile;
+import com.fpetrola.cerco.model.Bookkeeper;
 import com.fpetrola.cerco.model.Digest;
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.FoundHarvest;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Layout;
-import com.fpetrola.cerco.model.Measure;
+import com.fpetrola.cerco.model.MeasuredHarvest;
+import com.fpetrola.cerco.model.Settled;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.project.Recall;
-import com.fpetrola.cerco.rules.BudgetRule;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.Rules;
 import com.fpetrola.cerco.rules.SealedSurface;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -102,22 +105,20 @@ public final class Engine {
     if (store.exists()) {
       active = adopt(active, scope.full(), notes);
     }
-    Runs runs = new Runs(active);
-    int parsed = fed(scope, runs, notes);
+    Pass pass = new Pass(active);
+    int parsed = fed(scope, pass, notes);
     Set<String> inScope = scope.names();
     Signed signed = new Signed(exemptionsFile, approvalFile, configDigest(), settings.isDefault(), scope.full());
     Tally tally = new Tally();
     List<Solved> solved = new ArrayList<>();
-    List<Finding> unbaselined = unbaselined(active, runs);
+    List<Finding> unbaselined = unbaselined(active, pass);
     for (Rule rule : active.stream().filter(Rule::baselined).toList()) {
-      Kept kept = new Kept(inScope, scope.full(), signed, rule.id(), root);
-      rule.asBudget().ifPresentOrElse(
-          budget -> tally.add(reconcile(budget, runs.measures(budget), inScope, kept, solved)),
-          () -> tally.add(reconcile(rule, runs.findings(rule), inScope, kept, solved)));
+      Kept kept = new Kept(inScope, scope.full(), file -> signed.releases(rule.id(), file), root);
+      tally.add(pass.harvest(rule).settleWith(new Keeper(rule, kept, solved)));
     }
     Witness witness = witness();
     List<String> problems = signed.problemsSoFar();
-    List<Owed> owed = owed(witness.fixedInCode(solved, runs.digests(), scope.full()), signed, problems);
+    List<Owed> owed = owed(witness.fixedInCode(solved, pass.digests(), scope.full()), signed, problems);
     Applied applied = exempt(signed, tally.fresh(), scope.full());
     List<Finding> fresh = new ArrayList<>(applied.remaining());
     List<Finding> awaiting = proposed(unbaselined.stream()
@@ -126,7 +127,7 @@ public final class Engine {
     problems.addAll(applied.problems());
     notes.addAll(applied.notes());
     if (store.exists()) {
-      witnessed(witness, runs, scope);
+      witnessed(witness, pass, scope);
       problems.addAll(witness.problems());
     } else {
       notes.add("no baseline is frozen yet: every finding counts as new until `mvn verify` freezes the project");
@@ -140,30 +141,32 @@ public final class Engine {
    * Feeds the scope's files through the rules. A run over a few files starts from what the last whole run learnt
    * about the project, and a whole run leaves what it learnt for those.
    */
-  private int fed(Scope scope, Runs runs, List<String> notes) {
+  private int fed(Scope scope, Pass pass, List<String> notes) {
     if (!scope.full()) {
-      runs.remember(recall).ifPresent(notes::add);
+      pass.remember(recall).ifPresent(notes::add);
     }
-    int parsed = feed.each(scope.files(), runs::visit, runs::generated);
-    feed.each(scope.tests(), runs::hear);
+    int parsed = feed.each(scope.files(), pass::visit, pass::generated);
+    feed.each(scope.tests(), pass::hear);
     if (scope.full()) {
-      runs.sawTheWholeProject(recall);
+      pass.sawEveryFile();
+      pass.leaveFor(recall);
     }
     return parsed;
   }
 
   /** What a run read is kept as witness: in place of what was kept when it read everything, beside it otherwise. */
-  private void witnessed(Witness witness, Runs runs, Scope scope) {
+  private void witnessed(Witness witness, Pass pass, Scope scope) {
     if (scope.full()) {
-      witness.recordAll(runs.digests());
+      witness.recordAll(pass.digests());
     } else {
-      witness.recordSome(runs.digests());
+      witness.recordSome(pass.digests());
     }
   }
 
   /** What the rules whose way out is a signature found: never frozen, never exempted. */
-  private List<Finding> unbaselined(List<Rule> active, Runs runs) {
-    return active.stream().filter(rule -> !rule.baselined()).flatMap(rule -> runs.findings(rule).stream()).toList();
+  private List<Finding> unbaselined(List<Rule> active, Pass pass) {
+    return active.stream().filter(rule -> !rule.baselined()).flatMap(rule -> pass.harvest(rule).findings().stream())
+        .toList();
   }
 
   /**
@@ -191,16 +194,16 @@ public final class Engine {
   /** Freezes the project as it stands: every current finding and every oversize measure become the baseline. */
   public int freeze(Scope scope) {
     List<Rule> active = rules.all().stream().filter(Rule::baselined).toList();
-    Runs runs = new Runs(active);
-    feed.each(scope.files(), runs::visit);
-    feed.each(scope.tests(), runs::hear);
+    Pass pass = new Pass(active);
+    feed.each(scope.files(), pass::visit);
+    feed.each(scope.tests(), pass::hear);
     int total = 0;
+    Kept kept = new Kept(scope.names(), scope.full(), file -> false, root);  // a freeze releases nothing
     for (Rule rule : active) {
-      total += rule.asBudget().map(budget -> freeze(budget, runs.measures(budget)))
-          .orElseGet(() -> freeze(rule, runs.findings(rule)));
+      total += pass.harvest(rule).freezeWith(new Keeper(rule, kept, new ArrayList<>()));
     }
     store.markFrozen(LocalDate.now(clock), active.stream().map(Rule::id).toList());
-    witness().recordAll(runs.digests());
+    witness().recordAll(pass.digests());
     return total;
   }
 
@@ -224,8 +227,8 @@ public final class Engine {
     return active;
   }
 
-  private boolean adopting(Rule rule) {
-    return store.exists() && !store.frozenRules().contains(rule.id());
+  private boolean adopting(String rule) {
+    return store.exists() && !store.frozenRules().contains(rule);
   }
 
   /**
@@ -246,58 +249,93 @@ public final class Engine {
     return owed;
   }
 
-  private Reconciliation reconcile(Rule rule, List<Finding> findings, Set<String> inScope, Kept kept,
-      List<Solved> solved) {
-    if (adopting(rule)) {
-      freeze(rule, findings);
+  private Settled reconcile(Rule rule, FoundHarvest harvest, Kept kept, List<Solved> solved) {
+    if (adopting(rule.id())) {
+      freeze(harvest);
       store.extendFrozen(List.of(rule.id()));
     }
     Multiset stored = store.read(rule.id());
     Multiset baseline = stored.where(kept::entry);
-    Reconciliation reconciliation = reconciler.reconcile(baseline, inScope, findings, stored.where(kept::departed),
-        rule::narrows);
+    Reconciliation reconciliation = reconciler.reconcile(baseline, kept.inScope(), harvest.findings(),
+        stored.where(kept::departed), rule::narrows);
     if (store.exists() && !reconciliation.updated().sameAs(stored)) {
       store.write(rule.id(), reconciliation.updated());
       solved.add(new Solved(rule.id(), reconciliation.solvedAmong(stored.where(kept::entry))));
     }
-    return reconciliation;
+    return reconciliation.settled();
   }
 
-  private CeilingReconciler.Outcome reconcile(BudgetRule rule, List<Measure> measures, Set<String> inScope,
-      Kept kept, List<Solved> solved) {
+  private Settled reconcile(MeasuredHarvest harvest, Kept kept, List<Solved> solved) {
+    String rule = harvest.rule();
     if (adopting(rule)) {
-      freeze(rule, measures);
-      store.extendFrozen(List.of(rule.id()));
+      freeze(harvest);
+      store.extendFrozen(List.of(rule));
     }
-    Map<String, Integer> stored = store.readCeilings(rule.id());
+    Map<String, Integer> stored = store.readCeilings(rule);
     Map<String, Integer> baseline = new TreeMap<>(stored);
     baseline.keySet().removeIf(key -> !kept.entry(key));
     Map<String, Integer> departed = new TreeMap<>(stored);
     departed.keySet().removeIf(key -> !kept.departed(key));
-    CeilingReconciler.Outcome reconciled = ceilings.reconcile(rule, baseline, inScope, measures, departed);
+    CeilingReconciler.Outcome reconciled = ceilings.reconcile(harvest, baseline, kept.inScope(), departed);
     int gone = (int) stored.keySet().stream().filter(key -> kept.gone(key) && !reconciled.carried().contains(key))
         .count();
     CeilingReconciler.Outcome outcome = reconciled.plusSolved(gone);
     if (store.exists() && !outcome.updated().equals(stored)) {
-      store.writeCeilings(rule.id(), outcome.updated());
-      solved.add(new Solved(rule.id(), stored.keySet().stream()
+      store.writeCeilings(rule, outcome.updated());
+      solved.add(new Solved(rule, stored.keySet().stream()
           .filter(key -> baseline.containsKey(key) && !outcome.updated().containsKey(key)
               && !outcome.carried().contains(key))
           .toList()));
     }
-    return outcome;
+    return outcome.settled();
   }
 
-  private int freeze(Rule rule, List<Finding> findings) {
-    Multiset frozen = Multiset.of(findings.stream().map(finding -> finding.key().text()).toList());
-    store.write(rule.id(), frozen);
+  private int freeze(FoundHarvest harvest) {
+    Multiset frozen = Multiset.of(harvest.findings().stream().map(finding -> finding.key().text()).toList());
+    store.write(harvest.rule(), frozen);
     return frozen.total();
   }
 
-  private int freeze(BudgetRule rule, List<Measure> measures) {
-    Map<String, Integer> frozen = ceilings.freeze(rule, measures);
-    store.writeCeilings(rule.id(), frozen);
+  private int freeze(MeasuredHarvest harvest) {
+    Map<String, Integer> frozen = ceilings.freeze(harvest);
+    store.writeCeilings(harvest.rule(), frozen);
     return frozen.size();
+  }
+
+  /**
+   * The bookkeeping of one rule in one run, told by the rule's harvest which kind it is. Until each baseline has a
+   * type of its own (F5), it is the engine's: findings counted by key, or ceilings over measures.
+   */
+  private final class Keeper implements Bookkeeper {
+    private final Rule rule;
+    private final Kept kept;
+    private final List<Solved> solved;
+
+    Keeper(Rule rule, Kept kept, List<Solved> solved) {
+      this.rule = rule;
+      this.kept = kept;
+      this.solved = solved;
+    }
+
+    @Override
+    public Settled counted(FoundHarvest harvest) {
+      return reconcile(rule, harvest, kept, solved);
+    }
+
+    @Override
+    public Settled ceilinged(MeasuredHarvest harvest) {
+      return reconcile(harvest, kept, solved);
+    }
+
+    @Override
+    public int freezeCounted(FoundHarvest harvest) {
+      return freeze(harvest);
+    }
+
+    @Override
+    public int freezeCeilinged(MeasuredHarvest harvest) {
+      return freeze(harvest);
+    }
   }
 
   private Applied exempt(Signed signed, List<Finding> fresh, boolean fullScope) {
@@ -308,11 +346,11 @@ public final class Engine {
    * Which frozen entries of one rule stay in the baseline for this run. In a full run an entry whose file is gone
    * is solved, and one a signed exemption covers is released, to come back as a finding that exemption covers.
    */
-  private record Kept(Set<String> inScope, boolean full, Signed signed, String ruleId, Path root) {
+  private record Kept(Set<String> inScope, boolean full, Predicate<String> released, Path root) {
 
     boolean entry(String key) {
       String file = Key.parse(key).file();
-      return !full || (inScope.contains(file) && !signed.releases(ruleId, file));
+      return !full || (inScope.contains(file) && !released.test(file));
     }
 
     boolean gone(String key) {

@@ -9,7 +9,6 @@ import java.util.stream.Collectors;
 import com.fpetrola.cerco.model.Measure;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
-import java.util.ArrayList;
 import java.util.List;
 
 /** How long a file is. A long file is several concepts sharing a name. */
@@ -76,20 +75,8 @@ public final class FileLength implements BudgetRule {
   }
 
   @Override
-  public Measuring measuring() {
-    List<Measure> measures = new ArrayList<>();
-    return new Measuring() {
-      @Override
-      public void visit(ParsedFile file) {
-        Measure measure = new Measure(Key.of(file.name(), "file"), file.name(), 1, file.lines(),
-            file.lines() + " lines");
-        measures.add(file.lines() > ceiling ? read(file, measure) : measure);
-      }
-
-      @Override
-      public List<Measure> measures() {
-        return List.copyOf(measures);
-      }
-    };
+  public List<Measure> measured(ParsedFile file) {
+    Measure measure = new Measure(Key.of(file.name(), "file"), file.name(), 1, file.lines(), file.lines() + " lines");
+    return List.of(file.lines() > ceiling ? read(file, measure) : measure);
   }
 }

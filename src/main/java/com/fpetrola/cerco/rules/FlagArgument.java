@@ -16,7 +16,7 @@ import java.util.List;
  * A method that is not private and branches on its own boolean parameter: two methods behind one name, told apart
  * by a true or a false at every call. Candidate from the plan of model smells (Fowler's flag argument).
  */
-public final class FlagArgument extends FileRule {
+public final class FlagArgument extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -49,7 +49,7 @@ public final class FlagArgument extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> findings = new ArrayList<>();
     for (MethodDeclaration method : unit.findAll(MethodDeclaration.class, one -> !one.isPrivate()
         && !isAPropertySetter(one))) {

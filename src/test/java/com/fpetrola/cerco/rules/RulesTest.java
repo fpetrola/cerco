@@ -89,9 +89,9 @@ class RulesTest {
     }
     code.append(" }\n}\n");
     ParsedFile file = snippets.parse("src/main/java/p/A.java", code.toString());
-    assertEquals(49, new FileLength(400).measure(List.of(file)).get(0).value());
-    assertTrue(new FileLength(400).inspect(List.of(file)).isEmpty());
-    List<Finding> methods = new MethodLength(40).inspect(List.of(file));
+    assertEquals(49, new FileLength(400).measured(file).get(0).value());
+    assertTrue(new WholeProjectTrial().of(new FileLength(400), List.of(file)).isEmpty());
+    List<Finding> methods = new WholeProjectTrial().of(new MethodLength(40), List.of(file));
     assertEquals(1, methods.size());
     assertEquals("src/main/java/p/A.java|p.A.f()", methods.get(0).key().text());
     assertTrue(methods.get(0).detail().contains("47 lines in p.A.f() (ceiling 40)"));
@@ -100,7 +100,7 @@ class RulesTest {
   @Test
   void repeatedRunsOfSixStatements() {
     String six = " a(); b(); c(); d(); e(); f();";
-    List<Finding> found = new RepeatedStatements().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new RepeatedStatements(), List.of(
         snippets.parse("src/main/java/p/A.java", "package p; class A { void one() {" + six + " } void a() {} }"),
         snippets.parse("src/main/java/p/B.java", "package p; class B { void two() {" + six + " } void b() {} }")));
     assertEquals(1, found.size());
@@ -110,7 +110,7 @@ class RulesTest {
 
   @Test
   void packageCycles() {
-    List<Finding> found = new PackageCycles().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new PackageCycles(), List.of(
         snippets.parse("src/main/java/a/A.java", "package a; import b.B; class A { B b; }"),
         snippets.parse("src/main/java/b/B.java", "package b; import a.A.Inner; class B { Object a; }"),
         snippets.parse("src/main/java/c/C.java", "package c; import a.*; import java.util.List; class C {}")));
@@ -120,7 +120,7 @@ class RulesTest {
 
   @Test
   void filesThatDoNotParseAreFindings() {
-    List<Finding> found = new Unparseable().inspect(List.of(snippets.parse("src/main/java/p/A.java", "class {")));
+    List<Finding> found = new WholeProjectTrial().of(new Unparseable(), List.of(snippets.parse("src/main/java/p/A.java", "class {")));
     assertEquals(1, found.size());
     assertEquals("src/main/java/p/A.java|parse", found.get(0).key().text());
   }

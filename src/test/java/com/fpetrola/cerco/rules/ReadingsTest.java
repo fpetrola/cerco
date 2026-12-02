@@ -9,6 +9,7 @@ import com.fpetrola.cerco.model.Reading;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** Each finding says which model the code at that place is missing, read against what the project declares. */
@@ -22,7 +23,7 @@ class ReadingsTest {
     for (String source : sources) {
       files.add(snippets.parse("src/main/java/p/F" + files.size() + ".java", source));
     }
-    return rule.inspect(files);
+    return new WholeProjectTrial().of(rule, files);
   }
 
   private String read(Finding finding) {
@@ -61,7 +62,7 @@ class ReadingsTest {
 
   @Test
   void aFamilyOfAnotherModuleCannotTakeTheOperationIn() {
-    List<Finding> found = new InstanceOfDispatch().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new InstanceOfDispatch(), List.of(
         snippets.parse("core/src/main/java/p/Shape.java", SHAPES),
         snippets.parse("ui/src/main/java/q/Painter.java",
             "package q; import p.Circle; class Painter { boolean round(p.Shape s) { return s instanceof Circle; } }")));
@@ -203,7 +204,7 @@ class ReadingsTest {
     partial.learn(file);
     Inspection inspection = rule.inspection(partial);
     inspection.visit(file);
-    assertEquals(List.of("unread"), inspection.findings().stream().map(this::read).toList());
+    assertEquals(List.of("unread"), inspection.harvest().findings().stream().map(this::read).toList());
   }
 
   private static final String RUN = "{ a(); b(); c(); d(); e(); f(); }";
@@ -226,15 +227,15 @@ class ReadingsTest {
         + " void louder() { volume++; } void left() { balance = volume; } }";
     String handed = "package p; class Tools { int made;"
         + " int a(int x) { return x; } int b(int x) { return x; } int c(int x) { return x; } void d() { made++; } }";
-    Measuring measuring = new FileLength(0).measuring();
+    FileLength rule = new FileLength(0);
     String inherited = "package p; class Game extends Machine { void a() { } void b() { } void c() { } }";
-    List.of(two, handed, inherited).forEach(source -> measuring.visit(snippets.parse("src/main/java/p/X.java", source)));
     assertEquals(List.of(
         Optional.of("concept-without-a-class: `Deck` has 2 groups of methods that share no field and never call each "
             + "other: `head`, `tape` with 2 methods; `balance`, `volume` with 2 methods"),
         Optional.of("behaviour-not-on-owner: 3 of the 4 methods of `Tools` reach none of its fields"),
         Optional.empty()),
-        measuring.measures().stream().map(measure -> measure.reading()
+        Stream.of(two, handed, inherited).flatMap(source -> rule.measured(snippets.parse("src/main/java/p/X.java",
+            source)).stream()).map(measure -> measure.reading()
             .map(reading -> reading.model().id() + ": " + reading.because())).toList());
   }
 
@@ -470,7 +471,7 @@ class ReadingsTest {
     Inspection inspection = new InstanceOfDispatch().inspection(edited);
     inspection.visit(after);
     assertEquals(List.of("dispatch-from-outside: `Square` is a kind of `Shape` (3 subtypes)"),
-        inspection.findings().stream().map(this::read).toList());
+        inspection.harvest().findings().stream().map(this::read).toList());
     assertEquals(5, edited.everything().size());
   }
 }

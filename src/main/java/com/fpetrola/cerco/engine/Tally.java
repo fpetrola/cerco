@@ -1,38 +1,26 @@
 package com.fpetrola.cerco.engine;
 
-import com.fpetrola.cerco.baseline.CeilingReconciler;
-import com.fpetrola.cerco.baseline.Reconciliation;
 import com.fpetrola.cerco.model.Finding;
-import java.util.ArrayList;
+import com.fpetrola.cerco.model.Settled;
 import java.util.List;
 
 /** The running totals of a run across rules. */
 final class Tally {
-  private final List<Finding> fresh = new ArrayList<>();
-  private int solved;
-  private int frozen;
+  private Settled total = Settled.NOTHING;
 
-  void add(Reconciliation reconciliation) {
-    fresh.addAll(reconciliation.fresh());
-    solved += reconciliation.solved();
-    frozen += reconciliation.frozen();
-  }
-
-  void add(CeilingReconciler.Outcome outcome) {
-    fresh.addAll(outcome.fresh());
-    solved += outcome.solved();
-    frozen += outcome.frozen();
+  void add(Settled settled) {
+    total = total.plus(settled);
   }
 
   List<Finding> fresh() {
-    return fresh.stream().sorted().toList();
+    return total.fresh().stream().sorted().toList();
   }
 
   int solved() {
-    return solved;
+    return total.solved();
   }
 
   int frozen() {
-    return frozen;
+    return total.frozen();
   }
 }

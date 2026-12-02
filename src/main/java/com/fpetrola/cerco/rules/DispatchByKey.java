@@ -15,7 +15,7 @@ import java.util.Optional;
  * looked up by a value. Candidate from the plan of model smells (the covert dispatch that no-switch names as not
  * a fix).
  */
-public final class DispatchByKey extends FileRule {
+public final class DispatchByKey extends FoundInPlaceRule {
   private static final String CODE = "Runnable|Callable|Supplier|Consumer|BiConsumer|Function|BiFunction|Predicate"
       + "|BiPredicate|UnaryOperator|BinaryOperator|\\w*Action|\\w*Handler";
 
@@ -50,7 +50,7 @@ public final class DispatchByKey extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(VariableDeclarator.class).stream().flatMap(variable -> dispatch(variable.getType())
         .map(shape -> finding(file, variable, "`"
             + variable.getNameAsString() + "` in " + enclosing.of(variable) + " maps a key to code: " + shape,

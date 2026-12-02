@@ -1,13 +1,17 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.FoundHarvest;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
+import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.expr.MethodCallExpr;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A rule that keeps what it saw in each file and answers at the end, when the project is whole and can say whose a
@@ -21,23 +25,9 @@ public abstract class GatheringRule<S> implements Rule {
 
   @Override
   public final Inspection inspection(Project project) {
-    S state = start();
-    return new Inspection() {
-      @Override
-      public void visit(ParsedFile file) {
-        file.unit().ifPresent(unit -> gather(file, unit, state));
-      }
-
-      @Override
-      public void hear(ParsedFile use) {
-        use.unit().ifPresent(unit -> overhear(unit, state));
-      }
-
-      @Override
-      public List<Finding> findings() {
-        return conclude(state, project).stream().map(diagnosis()::settle).toList();
-      }
-    };
+    return new CollectingRun<>(start(), (file, state) -> file.unit().ifPresent(unit -> gather(file, unit, state)),
+        (use, state) -> use.unit().ifPresent(unit -> overhear(unit, state)),
+        state -> new FoundHarvest(id(), conclude(state, project).stream().map(diagnosis()::settle).toList()));
   }
 
   protected abstract S start();
@@ -62,6 +52,11 @@ public abstract class GatheringRule<S> implements Rule {
   /** Where a node sits in a file, under the member the baseline names it by. */
   protected Where where(ParsedFile file, Node node, String member) {
     return new Where(file.name(), line(node), member);
+  }
+
+  /** Who the call is made on; empty for a type calling itself (no receiver, this or super). */
+  protected Optional<String> receiver(MethodCallExpr call) {
+    return call.getScope().filter(scope -> !scope.isThisExpr() && !scope.isSuperExpr()).map(Expression::toString);
   }
 
   protected String clipped(String text) {

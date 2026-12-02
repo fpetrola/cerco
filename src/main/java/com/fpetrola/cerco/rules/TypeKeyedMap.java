@@ -8,7 +8,7 @@ import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import java.util.List;
 
 /** A map from classes to behaviour: a switch on the type, kept in a data structure. */
-public final class TypeKeyedMap extends FileRule {
+public final class TypeKeyedMap extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -48,7 +48,7 @@ public final class TypeKeyedMap extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(ClassOrInterfaceType.class).stream()
         .filter(this::isMapKeyedByClass)
         .map(type -> finding(file, type,

@@ -2,6 +2,92 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F4 — Protocolo de corrida único (`Harvest`)
+
+**Olor quitado**: `Rule.asBudget()` era un downcast con otro nombre (`Optional<BudgetRule>` desde `Rule`), y por él
+había dos protocolos paralelos (`Inspection.findings()` / `Measuring.measures()`), un record con dos `Optional` de los
+que siempre había exactamente uno, y cuatro llamadores que ramificaban sobre su presencia.
+
+```java
+// engine/Runs, antes
+private record Run(Optional<Inspection> inspection, Optional<Measuring> measuring) { ... }
+Optional<Measuring> measuring = rule.asBudget().map(BudgetRule::measuring);
+// engine/Engine.run, antes
+rule.asBudget().ifPresentOrElse(
+    budget -> tally.add(reconcile(budget, runs.measures(budget), inScope, kept, solved)),
+    () -> tally.add(reconcile(rule, runs.findings(rule), inScope, kept, solved)));
+```
+
+Ahora toda regla corre igual: `Inspection` (`visit`, `hear`, `harvest()`), y lo que entrega es un `model.Harvest`
+(`FoundHarvest` o `MeasuredHarvest`) que se reconcilia o se congela llamando al método de su clase del `Bookkeeper`
+(doble despacho de un método; el `Bookkeeper` es temporal, un `Engine.Keeper` por regla, hasta los `Ledger` de F5).
+Las siete clases anónimas de `Inspection`/`Measuring` (`FileRule`, `GatheringRule`, `BudgetRule`, `Unparseable`,
+`SealedSurface`, `FileLength`, `MethodLength`) son una sola `rules.CollectingRun`; `PackageCycles.Graph`, que
+implementaba `Inspection` sin serlo (era el estado de la regla), deja de implementarla. `engine.Runs` es
+`engine.Pass` (una `Inspection` por regla) y `Survey.take` la reusa en vez de reimplementarla. `Rule.inspect(...)`
+(conveniencia de tests en la interfaz de producción) es `WholeProjectTrial`, en `src/test`. `Settled` absorbe los
+dos `Tally.add`. `baseline` ya no importa `rules` (`CeilingReconciler` recibe el `MeasuredHarvest`), y el ciclo de
+paquetes pierde `baseline`.
+
+**Por qué cerco no lo vio**:
+- `cast-dispatch`/`instanceof-dispatch` buscan la sintaxis `instanceof` o `(T)`. Un método de un supertipo que
+  devuelve `Optional<Subtipo>`, y el `ifPresentOrElse`/`map().orElseGet()` del que llama, son el mismo despacho por
+  tipo con otra ropa.
+- `absence-as-state` mira campos `Optional` preguntados en varios métodos de la clase; el record `Run` los preguntaba
+  en sus propios métodos, pero lo que lo delataba (que siempre había **uno** de los dos) es un invariante de
+  construcción, no de uso.
+- `cloned-methods` pide mismo nombre y mismo cuerpo en 3 tipos con nombre: las 7 implementaciones eran clases
+  anónimas, y sus cuerpos eran parecidos, no iguales (variaba qué se juntaba y cómo se cerraba).
+- `Measuring` e `Inspection` eran dos interfaces con la misma forma (`visit(ParsedFile)` + una lista al final) que
+  solo diferían en el tipo del elemento; ninguna regla compara interfaces entre sí.
+- Al deshacer `FileRule` apareció otro caso: `FileRule` y `FoundInPlaceRule` eran la misma idea (los hallazgos de un
+  archivo ya son sus sitios) por dos caminos de la jerarquía; `cloned-methods` lo vio recién cuando `FileRule.start()`
+  quedó igual a `PlacesRule.start()` y `SiteRule.start()`.
+
+**Reglas candidatas**:
+- `downcast-by-method`: un método de un tipo del proyecto que devuelve `Optional<S>` (o `S`) donde `S` es un subtipo
+  del propio tipo, con al menos un llamador que ramifica sobre su presencia (`ifPresent*`, `map(...).orElse*`,
+  `isPresent`). Umbral: 1. Falso positivo más probable: navegación legítima de árboles (`Node.getParentNode()` que
+  devuelve `Optional<Node>`): el retorno es el **mismo** tipo, no un subtipo; excluirlo.
+- `exclusive-optionals`: record o clase con 2+ componentes `Optional` que en todos sus sitios de construcción recibe
+  exactamente uno presente (`Optional.of`/`map` en uno, `empty`/`filter` complementario en el otro). Falso positivo:
+  configuraciones con opciones independientes que hoy casualmente se construyen de a una; pedir 2+ sitios de
+  construcción.
+- `parallel-interfaces`: dos interfaces del proyecto con los mismos nombres de método y aridades, que difieren solo en
+  el tipo del elemento devuelto (`List<A>` vs `List<B>`). Falso positivo: puertos de entrada/salida simétricos a
+  propósito (`Reader`/`Writer`); pedir que alguien elija entre las dos por tipo.
+- `cloned-methods` contando clases anónimas (y lambdas de 3+ sentencias) como tipos, con cuerpos "casi iguales"
+  (misma secuencia de llamadas salvo argumentos).
+
+**Medición rápida** (en `e3c7ec0`): 4 llamadores de `asBudget()` (`Runs`, `Engine.run`, `Engine.freeze`,
+`ExplainText`); 7 clases anónimas de `Inspection`/`Measuring` en `src/main`; 1 record con dos `Optional` exclusivos.
+Después: 0, 0 y 0.
+
+**Desvíos y notas**:
+- Base común: en vez de un colaborador `Sighting`, `FileRule` se borró: sus 23 reglas extienden `FoundInPlaceRule`
+  (`inspect` → `sites`), que ya era exactamente eso; los ayudantes (`finding`, `line`, `where`, `clipped`,
+  `receiver`, `enclosing`) quedan en `GatheringRule`, que ahora es la única base, y `SetFromOutside` pierde su copia
+  de `receiver`. Cero duplicados y sin tercera clase abstracta; los ~200 usos de los ayudantes no se tocaron.
+- `ExplainText` cuenta los congelados con `Rule.frozenIn(FrozenCount)` (`BudgetRule` cuenta techos), y
+  `BaselineStore` implementa `model.FrozenCount`, en lugar de pasar por el `Bookkeeper`: explicar no corre ninguna
+  regla, así que no hay `Harvest`. Anticipa el `LedgerShelf` de F5.
+- `Engine.freeze(scope)` crea el `Keeper` con un `Kept` que no libera nada (`file -> false`): `Kept` recibe ahora
+  un `Predicate<String>` en lugar de `Signed` + id de regla. Los dos métodos de congelar del `Keeper` no lo usan; F5
+  lo reemplaza por el `Ledger` de cada regla.
+- `WholeProjectTrial` vive en `src/test/java/.../rules` (público, porque lo usan `golden`): la conveniencia era de
+  tests y sale de la interfaz de producción del todo.
+- `Pass` separa `sawEveryFile()` y `leaveFor(recall)`: `Engine` los llama juntos tras oír los tests, como antes;
+  `Survey` marca el proyecto entero **antes** de oír los tests, como antes. Se conservó cada orden.
+- Caracterización previa: `golden/SurveyGoldenTest` + `reports/survey-corpus.txt` (nuevo, generado contra `e3c7ec0`):
+  todas las reglas estrictas, techos, superficie sellada y `unpromised-member` sobre el cerco del corpus en dos
+  módulos. Ningún golden existente cambió (`git diff --stat src/test/resources/golden` vacío); el aviso del revisor
+  de F0 sobre el orden de `GoldenRun` no llegó a aplicar.
+- Métrica estricta: 1.166 en `e3c7ec0` (medida en un worktree; el estado decía 1.164) → 1.193. `plural-name` −1
+  (`Runs`), `unpromised-member` +20 (tipos públicos nuevos de `model`, `Pass`, los tests nuevos), `walked-from-outside`
+  +8 (`findings()` de `Harvest` recorrido en `Engine.unbaselined`, `Survey.take` y tests; `all()` de `Rules` sube a 5
+  miembros y vuelve a contar en tests), `method-length` +1 (`SurveyGoldenTest`), `no-package-cycles` igual pero sin
+  `baseline` en el ciclo.
+
 ## F3 — IO y `Layout`: cimientos de infraestructura
 
 **Olor quitado**: la traducción de `IOException` repetida en 41 `catch` de 22 archivos (cada uno con su `try`, su

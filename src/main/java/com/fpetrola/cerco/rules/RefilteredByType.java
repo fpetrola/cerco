@@ -18,7 +18,7 @@ import java.util.stream.Stream;
  * walked `desktop.getAllFrames()` testing for its machine windows in every question about its machines, and so had
  * two different answers for the machine in use.
  */
-public final class RefilteredByType extends FileRule {
+public final class RefilteredByType extends FoundInPlaceRule {
 
   /** What a loop picks out: the elements of one call, tested for one type. */
   private record Picked(String iterable, String type) {
@@ -57,7 +57,7 @@ public final class RefilteredByType extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     Map<Picked, List<ForEachStmt>> loops = new LinkedHashMap<>();
     unit.findAll(ForEachStmt.class).stream().filter(loop -> loop.getIterable().isMethodCallExpr())
         .forEach(loop -> tested(loop).forEach(type -> loops.computeIfAbsent(

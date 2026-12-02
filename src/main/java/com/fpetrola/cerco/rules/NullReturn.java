@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** Returning null: an absence the caller has to remember to check for, and forgets. */
-public final class NullReturn extends FileRule {
+public final class NullReturn extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -59,7 +59,7 @@ public final class NullReturn extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     Names names = new Names(new Imports(unit));
     return unit.findAll(ReturnStmt.class).stream()
         .filter(statement -> statement.getExpression().filter(value -> value.isNullLiteralExpr()).isPresent())

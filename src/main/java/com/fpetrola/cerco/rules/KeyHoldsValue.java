@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  * its machine and then registered with the desk next to it, so a machine's window asked the desk for the machine its
  * own core held.
  */
-public final class KeyHoldsValue extends FileRule {
+public final class KeyHoldsValue extends FoundInPlaceRule {
   private static final Pattern KEEPS = Pattern.compile("put|register\\w*");
 
   @Override
@@ -54,7 +54,7 @@ public final class KeyHoldsValue extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(BlockStmt.class).stream().flatMap(block -> block.findAll(VariableDeclarator.class).stream()
         .filter(local -> local.getInitializer().filter(Expression::isObjectCreationExpr).isPresent())
         .flatMap(local -> block.findAll(MethodCallExpr.class).stream().filter(call -> keeps(call, local))))

@@ -29,7 +29,7 @@ import java.util.stream.Stream;
  * all of them share, so one fills it and another empties it for everybody. Candidate born from the autopsies of oozx
  * (SwingKeyboard.unicodeKeysymsHash, filled by each window and cleared for all by the end() of any).
  */
-public final class StaticFilledByInstances extends FileRule {
+public final class StaticFilledByInstances extends FoundInPlaceRule {
   private static final Set<String> CHANGING = Set.of("add", "addAll", "addFirst", "addLast", "put", "putAll",
       "putIfAbsent", "computeIfAbsent", "merge", "remove", "removeAll", "removeIf", "retainAll", "clear", "push",
       "pop", "offer", "poll", "set", "append", "insert", "delete", "setLength", "sort");
@@ -67,7 +67,7 @@ public final class StaticFilledByInstances extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> findings = new ArrayList<>();
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
       Set<String> shared = type.getFields().stream().filter(FieldDeclaration::isStatic)

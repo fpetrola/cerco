@@ -11,8 +11,7 @@ public final class ExplainText {
     StringBuilder out = new StringBuilder("cerco rules (baseline frozen on "
         + store.frozenOn().orElse("never") + "):\n");
     rules.each(rule -> {
-      int frozen = rule.asBudget().map(budget -> store.readCeilings(budget.id()).size())
-          .orElseGet(() -> store.read(rule.id()).total());
+      int frozen = rule.frozenIn(store);
       out.append("\n").append(rule.id()).append("  (frozen: ").append(frozen).append(")\n")
           .append("  principle: ").append(rule.principle()).append('\n')
           .append("  what: ").append(rule.description()).append('\n')

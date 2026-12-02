@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.baseline;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Settled;
 import java.util.List;
 
 /**
@@ -13,6 +14,11 @@ public record Reconciliation(List<Finding> fresh, int solved, int frozen, Multis
   public List<String> solvedAmong(Multiset considered) {
     return considered.keys().stream().filter(key -> considered.count(key) > updated.count(key) + carried.count(key))
         .toList();
+  }
+
+  /** What the run counts of it: the new findings, how many went away, how many stand. */
+  public Settled settled() {
+    return new Settled(fresh, solved, frozen);
   }
 
 }

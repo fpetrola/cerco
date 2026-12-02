@@ -17,7 +17,7 @@ import java.util.TreeMap;
  * A type that keeps two or more maps with the same kind of key: what it knows about one key is spread over them,
  * and each has to be kept in step with the others. Candidate from the plan of model smells.
  */
-public final class MapsKeyedAlike extends FileRule {
+public final class MapsKeyedAlike extends FoundInPlaceRule {
   private static final int MAPS = 2;
 
   @Override
@@ -51,7 +51,7 @@ public final class MapsKeyedAlike extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> findings = new ArrayList<>();
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
       Map<String, List<String>> byKey = new TreeMap<>();

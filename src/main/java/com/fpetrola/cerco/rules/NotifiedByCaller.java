@@ -19,7 +19,7 @@ import java.util.stream.IntStream;
  * written three times as `speccy.loop.setPaused(..); notifyPauseStateChange(..)` while a breakpoint, a restored
  * session and the debugger paused it without telling anyone.
  */
-public final class NotifiedByCaller extends FileRule {
+public final class NotifiedByCaller extends FoundInPlaceRule {
   private static final Pattern SETTER = Pattern.compile("set[A-Z]\\w*");
   private static final Pattern ANNOUNCE = Pattern.compile("(?:notify|fire|publish)[A-Z]?\\w*");
 
@@ -55,7 +55,7 @@ public final class NotifiedByCaller extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(BlockStmt.class).stream().flatMap(block -> {
       List<Statement> statements = block.getStatements();
       return IntStream.range(1, statements.size())

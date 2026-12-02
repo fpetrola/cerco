@@ -136,9 +136,4 @@ public final class SetFromOutside extends ProjectRule<SetFromOutside.Gathered> {
         && expression.asMethodCallExpr().getNameAsString().matches("(get|is)[A-Z].*")
         && expression.asMethodCallExpr().getScope().filter(scope -> !scope.isThisExpr()).isPresent();
   }
-
-  private java.util.Optional<String> receiver(MethodCallExpr call) {
-    return call.getScope().filter(scope -> !scope.isThisExpr() && !scope.isSuperExpr()).map(Expression::toString);
-  }
-
 }

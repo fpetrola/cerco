@@ -21,7 +21,7 @@ import java.util.stream.Stream;
  * transition. Born from an autopsy of oozx, where leaving HALT (clear the flag, step past the HALT) was written in
  * both interrupt paths as `if (state.isHalted()) { state.setHalted(false); ... }`.
  */
-public final class AskThenTell extends FileRule {
+public final class AskThenTell extends FoundInPlaceRule {
   private static final Pattern GETTER = Pattern.compile("(?:is|get)([A-Z]\\w*)");
 
   @Override
@@ -58,7 +58,7 @@ public final class AskThenTell extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     Set<MethodCallExpr> told = new LinkedHashSet<>();
     unit.findAll(IfStmt.class).forEach(test -> test.getCondition().findAll(MethodCallExpr.class).stream()
         .flatMap(asked -> setters(test, asked)).forEach(told::add));

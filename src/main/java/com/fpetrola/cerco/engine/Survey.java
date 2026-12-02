@@ -3,14 +3,11 @@ package com.fpetrola.cerco.engine;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.SourceFile;
-import com.fpetrola.cerco.project.Project;
-import com.fpetrola.cerco.rules.Inspection;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.surface.Surface;
 import com.fpetrola.cerco.surface.Surfaces;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,26 +33,23 @@ public final class Survey {
       moduleOf.put(file.name(), module);
       all.add(file);
     }));
-    Project project = new Project();
-    Map<String, Inspection> inspections = new LinkedHashMap<>();
-    rules.forEach(rule -> inspections.put(rule.id(), rule.inspection(project)));
+    Pass pass = new Pass(rules);
     Map<String, Integer> lines = new HashMap<>();
     Surfaces surfaces = new Surfaces();
     feed.each(all, file -> {
-      project.learn(file);
+      pass.visit(file);
       surfaces.visit(moduleOf.get(file.name()), file);
       lines.merge(moduleOf.get(file.name()), file.lines(), Integer::sum);
-      inspections.values().forEach(inspection -> inspection.visit(file));
     });
-    project.markWhole();
+    pass.sawEveryFile();
     feed.each(tests, test -> {
       surfaces.hear(test);
-      inspections.values().forEach(inspection -> inspection.hear(test));
+      pass.hear(test);
     });
     Map<String, Map<String, List<Finding>>> found = new HashMap<>();
-    inspections.forEach((id, inspection) -> inspection.findings().forEach(finding ->
+    rules.forEach(rule -> pass.harvest(rule).findings().forEach(finding ->
         found.computeIfAbsent(moduleOf.getOrDefault(finding.file(), ""), k -> new HashMap<>())
-            .computeIfAbsent(id, k -> new ArrayList<>()).add(finding)));
+            .computeIfAbsent(rule.id(), k -> new ArrayList<>()).add(finding)));
     return modules.keySet().stream().map(module -> new Surveyed(module, lines.getOrDefault(module, 0),
         found.getOrDefault(module, Map.of()), surfaces.of(module))).toList();
   }

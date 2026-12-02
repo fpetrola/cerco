@@ -26,7 +26,7 @@ class UnpromisedMemberTest {
     for (String source : sources) {
       files.add(snippets.parse("src/main/java/p/F" + files.size() + ".java", source));
     }
-    return new UnpromisedMember(new Seal(seal), Reach.ALL).inspect(files).stream().map(Finding::detail).toList();
+    return new WholeProjectTrial().of(new UnpromisedMember(new Seal(seal), Reach.ALL), files).stream().map(Finding::detail).toList();
   }
 
   @Test

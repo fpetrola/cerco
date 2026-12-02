@@ -2,6 +2,7 @@ package com.fpetrola.cerco.baseline;
 
 import com.fpetrola.cerco.io.Attempt;
 import com.fpetrola.cerco.io.TextFile;
+import com.fpetrola.cerco.model.FrozenCount;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,7 +21,7 @@ import java.util.stream.Stream;
  * The frozen state of the project on the day the gate arrived, one text file per rule under .cerco/baseline, written
  * to be read in a diff: a count, a tab, the key. The store only ever loses entries.
  */
-public final class BaselineStore {
+public final class BaselineStore implements FrozenCount {
   /**
    * What cerco records of its own runs (the digest of each file, of the project and of itself): a git conflict in them
    * has nothing for a person to decide, and is resolved to the committed side.
@@ -101,6 +102,18 @@ public final class BaselineStore {
     StringBuilder out = new StringBuilder("# cerco baseline v1 " + ruleId + ": count, key\n");
     set.view().forEach((key, times) -> out.append(times).append('\t').append(key).append('\n'));
     writeOrRemove(dir.resolve(ruleId + ".txt"), out.toString(), set.view().isEmpty());
+  }
+
+  /** How many findings of the rule the baseline froze. */
+  @Override
+  public int counted(String rule) {
+    return read(rule).total();
+  }
+
+  /** How many ceilings of the rule the baseline froze. */
+  @Override
+  public int ceilinged(String rule) {
+    return readCeilings(rule).size();
   }
 
   public Map<String, Integer> readCeilings(String ruleId) {

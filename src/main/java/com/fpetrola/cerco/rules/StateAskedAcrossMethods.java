@@ -34,7 +34,7 @@ import java.util.stream.Stream;
  * in several ways and each method asks which one it is in. Changed along the way, the field is a state; fixed at
  * construction, a kind. Candidate from the plan of model smells (the state checking of JDeodorant, extended to flags).
  */
-public final class StateAskedAcrossMethods extends FileRule {
+public final class StateAskedAcrossMethods extends FoundInPlaceRule {
   private static final int METHODS = 3;
   private final Compared compared = new Compared();
   private final Flags flags = new Flags();
@@ -74,7 +74,7 @@ public final class StateAskedAcrossMethods extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> findings = new ArrayList<>();
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
       Set<String> fields = type.getFields().stream().filter(field -> !field.isStatic())

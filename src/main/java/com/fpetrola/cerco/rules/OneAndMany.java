@@ -17,7 +17,7 @@ import java.util.Optional;
  * handled by separate code, and callers have to know which they hold. Candidate from the plan of model smells
  * (Kerievsky's Replace One/Many Distinctions with Composite).
  */
-public final class OneAndMany extends FileRule {
+public final class OneAndMany extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -51,7 +51,7 @@ public final class OneAndMany extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> findings = new ArrayList<>();
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
       for (MethodDeclaration many : type.getMethods()) {

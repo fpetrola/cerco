@@ -88,7 +88,7 @@ class NewRulesTest {
 
   @Test
   void ignoredResultsOfTheProjectsOwnMethods() {
-    List<Finding> found = new IgnoredResult().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new IgnoredResult(), List.of(
         snippets.parse("src/main/java/p/Table.java", "package p; import java.util.*; class Table {"
             + " boolean follow(String s) { return true; } Optional<String> find(String s) { return Optional.empty(); }"
             + " void run() {} boolean add(String s) { return true; } }"),
@@ -103,7 +103,7 @@ class NewRulesTest {
   @Test
   void methodsClonedAcrossThreeTypes() {
     String slot = " public java.util.List<String> parts() { return java.util.List.of(); }";
-    List<Finding> found = new ClonedMethods().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new ClonedMethods(), List.of(
         snippets.parse("src/main/java/p/A.java", "package p; class A {" + slot + " }"),
         snippets.parse("src/main/java/p/B.java", "package p; class B {" + slot + " }"),
         snippets.parse("src/main/java/p/C.java", "package p; class C {" + slot + " }"),
@@ -118,7 +118,7 @@ class NewRulesTest {
   @Test
   void twoCopiesAreNotYetAClone() {
     String slot = " public java.util.List<String> parts() { return java.util.List.of(); }";
-    assertTrue(new ClonedMethods().inspect(List.of(
+    assertTrue(new WholeProjectTrial().of(new ClonedMethods(), List.of(
         snippets.parse("src/main/java/p/A.java", "package p; class A {" + slot + " }"),
         snippets.parse("src/main/java/p/B.java", "package p; class B {" + slot + " }"))).isEmpty());
   }
@@ -207,7 +207,7 @@ class NewRulesTest {
 
   @Test
   void flagsSwitchedFromAnotherClass() {
-    List<Finding> found = new FlagDrivenFromOutside().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new FlagDrivenFromOutside(), List.of(
         snippets.parse("src/main/java/p/State.java", "package p; class State { private boolean pending;"
             + " private boolean busy; void setPending(boolean pending) { this.pending = pending; }"
             + " void setBusy(boolean b) { busy = b; if (b) { pending = false; } }"
@@ -238,7 +238,7 @@ class NewRulesTest {
 
   @Test
   void aFamilyOfTheProjectTestedFromTwoMembersOutsideIt() {
-    List<Finding> found = new HierarchyAskedFromOutside().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new HierarchyAskedFromOutside(), List.of(
         snippets.parse("src/main/java/p/Ref.java", "package p; interface Ref { void accept(RefVisitor v); }"
             + " class Reg implements Ref {} class Mem implements Ref {} class Ind extends Mem {}"
             + " class Own implements Ref { boolean same(Object o) { return o instanceof Reg; }"
@@ -259,7 +259,7 @@ class NewRulesTest {
 
   @Test
   void threeOfTheProjectsSettersOnOneObjectButNotLibrarySetters() {
-    List<Finding> found = new SetFromOutside().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new SetFromOutside(), List.of(
         snippets.parse("src/main/java/p/Z.java", "package p; class Z { void setA(int a) {} void setB(int b) {}"
             + " void setC(int c) {} void setD(int d) {} }"),
         snippets.parse("src/main/java/p/L.java", "package p; class L {"
@@ -274,7 +274,7 @@ class NewRulesTest {
 
   @Test
   void aFieldOfAnotherObjectReachedThroughFromTwoMembers() {
-    List<Finding> found = new ReachedThrough().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new ReachedThrough(), List.of(
         snippets.parse("src/main/java/p/Speccy.java", "package p; class Speccy { Loop loop; Machine machine; }"),
         snippets.parse("src/main/java/p/Core.java", "package p; class Core { Speccy speccy;"
             + " void pause() { speccy.loop.setPaused(true); } void resume() { speccy.loop.setPaused(false); }"
@@ -288,7 +288,7 @@ class NewRulesTest {
 
   @Test
   void whatOneMethodHandsOutWalkedFromThreeMembersOfOtherTypes() {
-    List<Finding> found = new WalkedFromOutside().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new WalkedFromOutside(), List.of(
         snippets.parse("src/main/java/p/Desk.java", "package p; import java.util.*; class Desk {"
             + " List<W> windows() { return null; } Map<String, W> table() { return null; }"
             + " int own() { int n = 0; for (W w : windows()) n++; return n; } }"),
@@ -306,7 +306,7 @@ class NewRulesTest {
 
   @Test
   void theConstantsOfOneEnumDecidedInTwoMembersOfDifferentFiles() {
-    List<Finding> found = new EnumDecidedAcross().inspect(List.of(
+    List<Finding> found = new WholeProjectTrial().of(new EnumDecidedAcross(), List.of(
         snippets.parse("src/main/java/p/Kind.java", "package p; enum Kind { CHOICE, NUMBER, SWITCH }"),
         snippets.parse("src/main/java/p/Rows.java", "package p; class Rows { int f(Knob k) {"
             + " switch (k.kind()) { case CHOICE: return 1; case NUMBER: return 2; default: return 3; } } }"),

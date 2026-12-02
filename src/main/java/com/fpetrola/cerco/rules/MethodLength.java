@@ -75,23 +75,14 @@ public final class MethodLength implements BudgetRule {
   }
 
   @Override
-  public Measuring measuring() {
+  public List<Measure> measured(ParsedFile file) {
     List<Measure> measures = new ArrayList<>();
-    return new Measuring() {
-      @Override
-      public void visit(ParsedFile file) {
-        file.unit().ifPresent(unit -> {
-          for (CallableDeclaration<?> callable : unit.findAll(CallableDeclaration.class)) {
-            measures.add(measure(file, callable));
-          }
-        });
+    file.unit().ifPresent(unit -> {
+      for (CallableDeclaration<?> callable : unit.findAll(CallableDeclaration.class)) {
+        measures.add(measure(file, callable));
       }
-
-      @Override
-      public List<Measure> measures() {
-        return List.copyOf(measures);
-      }
-    };
+    });
+    return measures;
   }
 
   private Measure measure(ParsedFile file, CallableDeclaration<?> callable) {

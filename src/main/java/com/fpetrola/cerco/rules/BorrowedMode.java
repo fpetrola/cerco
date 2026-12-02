@@ -19,7 +19,7 @@ import java.util.stream.IntStream;
  * where a register pair wrote each half with `boolean was = half.isListening(); half.setListening(false);
  * half.write(v); half.setListening(was);`.
  */
-public final class BorrowedMode extends FileRule {
+public final class BorrowedMode extends FoundInPlaceRule {
   private static final Pattern GETTER = Pattern.compile("(?:is|get)([A-Z]\\w*)");
 
   @Override
@@ -57,7 +57,7 @@ public final class BorrowedMode extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(BlockStmt.class).stream().flatMap(block -> {
       List<Statement> statements = block.getStatements();
       return IntStream.range(0, statements.size()).boxed()

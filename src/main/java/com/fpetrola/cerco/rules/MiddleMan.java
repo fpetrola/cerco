@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  * A class of three or more methods that each do nothing but pass the call on to one same field: it stands between
  * its callers and the object that does the work. Candidate from the plan of model smells (middle man).
  */
-public final class MiddleMan extends FileRule {
+public final class MiddleMan extends FoundInPlaceRule {
   private static final int METHODS = 3;
 
   @Override
@@ -53,7 +53,7 @@ public final class MiddleMan extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> findings = new ArrayList<>();
     for (ClassOrInterfaceDeclaration type : unit.findAll(ClassOrInterfaceDeclaration.class,
         one -> !one.isInterface())) {

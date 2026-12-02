@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  * Born from an autopsy of oozx, where RETN was `state.setIff1(state.isIff2())` and the NMI
  * `state.setIff2(state.isIff1())`, the interrupt flip-flops' protocol written by their callers.
  */
-public final class PropertyShuffle extends FileRule {
+public final class PropertyShuffle extends FoundInPlaceRule {
   private static final Pattern SETTER = Pattern.compile("set([A-Z]\\w*)");
   private static final Pattern GETTER = Pattern.compile("(?:is|get)([A-Z]\\w*)");
 
@@ -55,7 +55,7 @@ public final class PropertyShuffle extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(MethodCallExpr.class).stream().filter(this::shuffles)
         .map(call -> finding(file, call,
             "`" + clipped(call.toString()) + "` moves one property of an object into another, in "

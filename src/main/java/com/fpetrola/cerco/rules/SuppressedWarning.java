@@ -7,7 +7,7 @@ import com.github.javaparser.ast.expr.AnnotationExpr;
 import java.util.List;
 
 /** Telling the compiler to look away: a design problem it saw and the code decided to keep. */
-public final class SuppressedWarning extends FileRule {
+public final class SuppressedWarning extends FoundInPlaceRule {
 
   @Override
   public String id() {
@@ -32,7 +32,7 @@ public final class SuppressedWarning extends FileRule {
   }
 
   @Override
-  protected List<Finding> inspect(ParsedFile file, CompilationUnit unit) {
+  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(AnnotationExpr.class).stream()
         .filter(annotation -> annotation.getNameAsString().equals("SuppressWarnings"))
         .map(annotation -> finding(file, annotation,

@@ -7,6 +7,7 @@ import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.Rules;
 import com.fpetrola.cerco.rules.SealedSurface;
 import com.fpetrola.cerco.rules.UnpromisedMember;
+import com.fpetrola.cerco.rules.WholeProjectTrial;
 import com.fpetrola.cerco.surface.Reach;
 import com.fpetrola.cerco.surface.Seal;
 import java.nio.file.Path;
@@ -45,6 +46,6 @@ final class GoldenRun {
         ? Stream.concat(unit.sources().stream(), unit.tests().stream())
             .sorted(Comparator.comparing(ParsedFile::name)).toList()
         : unit.sources();
-    return rule.inspect(judged, unit.tests());
+    return new WholeProjectTrial().of(rule, judged, unit.tests());
   }
 }

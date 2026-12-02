@@ -17,6 +17,6 @@ final class Snippets {
   }
 
   List<Finding> findings(Rule rule, String code) {
-    return rule.inspect(List.of(parse("src/main/java/p/A.java", code)));
+    return new WholeProjectTrial().of(rule, List.of(parse("src/main/java/p/A.java", code)));
   }
 }
