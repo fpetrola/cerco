@@ -35,9 +35,9 @@ final class Signed {
     return valid() ? new Exempting(exemptions, context).apply(fresh, unused) : Applied.untouched(fresh);
   }
 
-  /** What is wrong with the exemptions or their signature, as a list the run goes on adding to. */
-  List<String> problemsSoFar() {
-    return new ArrayList<>(problems);
+  /** What is wrong with the exemptions or their signature. */
+  List<String> problems() {
+    return List.copyOf(problems);
   }
 
   boolean valid() {

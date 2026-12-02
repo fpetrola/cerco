@@ -19,7 +19,11 @@ import java.util.function.BiPredicate;
  * whose file is gone is solved, what it learns about the project is left for runs over a part, and an exemption that
  * covers nothing is stale.
  */
-public record FullScope(String label, List<SourceFile> files, List<SourceFile> tests) implements Scope {
+public final class FullScope extends Scope {
+
+  public FullScope(String label, List<SourceFile> files, List<SourceFile> tests) {
+    super(label, files, tests);
+  }
 
   /** The whole project with no tests to hear. */
   public FullScope(String label, List<SourceFile> files) {
@@ -27,50 +31,50 @@ public record FullScope(String label, List<SourceFile> files, List<SourceFile> t
   }
 
   @Override
-  public List<Rule> rulesOf(RuleCatalog rules) {
+  List<Rule> rulesOf(RuleCatalog rules) {
     return rules.all();
   }
 
   @Override
-  public List<Rule> adopted(List<Rule> active, List<Rule> arrived, List<String> notes) {
-    arrived.forEach(rule -> notes.add("rule " + rule.id() + " is new to this project: its current findings were "
+  List<Rule> adopted(List<Rule> active, List<Rule> arrived, RunLog log) {
+    arrived.forEach(rule -> log.note("rule " + rule.id() + " is new to this project: its current findings were "
         + "frozen into the baseline now, and only shrink from here"));
     return active;
   }
 
   @Override
-  public Retention retention(BiPredicate<String, String> released, Path root) {
+  Retention retention(BiPredicate<String, String> released, Path root) {
     return new FullRetention(names(), released);
   }
 
   @Override
-  public void recalled(Pass pass, Recall recall, List<String> notes) {
+  void recalled(Pass pass, Recall recall, RunLog log) {
     // a whole run learns the project from its own files
   }
 
   @Override
-  public void learnt(Pass pass, Recall recall) {
+  void learnt(Pass pass, Recall recall) {
     pass.sawEveryFile();
     pass.leaveFor(recall);
   }
 
   @Override
-  public List<Solved> fixedInCode(Witness witness, List<Solved> solved, Digests digests) {
-    return witness.fixedInWhole(solved, digests);
+  List<Solved> fixedInCode(Witness witness, List<Solved> solved, DigestSheet sheet) {
+    return witness.fixedInWhole(solved, sheet);
   }
 
   @Override
-  public void witness(Witness witness, Digests digests) {
-    witness.recordAll(digests);
+  void witness(Witness witness, DigestSheet sheet) {
+    witness.recordAll(sheet);
   }
 
   @Override
-  public void propose(Proposal proposal, List<Finding> unsigned) {
+  void propose(Proposal proposal, List<Finding> unsigned) {
     proposal.settle(unsigned);
   }
 
   @Override
-  public Unused unused() {
+  Unused unused() {
     return Unused.STALE;
   }
 }

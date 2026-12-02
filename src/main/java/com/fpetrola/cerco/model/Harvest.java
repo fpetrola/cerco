@@ -13,4 +13,9 @@ public interface Harvest {
 
   /** The sizes the rule measured, every one of them: none for a rule that only finds. */
   List<Measure> measures();
+
+  /** What the run leaves to be done once it is judged: nothing, but for a rule that keeps something beside it. */
+  default Aftermath aftermath() {
+    return Aftermath.NONE;
+  }
 }

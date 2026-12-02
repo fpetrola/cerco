@@ -21,7 +21,11 @@ import java.util.stream.Collectors;
  * findings is not mistaken for the project's; the baseline is kept whole but for files gone from the disk; and an
  * exemption that covers nothing may cover what the run did not read.
  */
-public record PartialScope(String label, List<SourceFile> files, List<SourceFile> tests) implements Scope {
+public final class PartialScope extends Scope {
+
+  public PartialScope(String label, List<SourceFile> files, List<SourceFile> tests) {
+    super(label, files, tests);
+  }
 
   /** A part with no tests to hear. */
   public PartialScope(String label, List<SourceFile> files) {
@@ -29,49 +33,49 @@ public record PartialScope(String label, List<SourceFile> files, List<SourceFile
   }
 
   @Override
-  public List<Rule> rulesOf(RuleCatalog rules) {
+  List<Rule> rulesOf(RuleCatalog rules) {
     return rules.perFile();
   }
 
   @Override
-  public List<Rule> adopted(List<Rule> active, List<Rule> arrived, List<String> notes) {
-    notes.add("rules without a baseline yet, skipped until a full run (mvn cerco:audit) freezes them: "
+  List<Rule> adopted(List<Rule> active, List<Rule> arrived, RunLog log) {
+    log.note("rules without a baseline yet, skipped until a full run (mvn cerco:audit) freezes them: "
         + arrived.stream().map(Rule::id).collect(Collectors.joining(", ")));
     return active.stream().filter(rule -> !arrived.contains(rule)).toList();
   }
 
   @Override
-  public Retention retention(BiPredicate<String, String> released, Path root) {
+  Retention retention(BiPredicate<String, String> released, Path root) {
     return new PartialRetention(names(), root);
   }
 
   @Override
-  public void recalled(Pass pass, Recall recall, List<String> notes) {
-    pass.remember(recall).ifPresent(notes::add);
+  void recalled(Pass pass, Recall recall, RunLog log) {
+    pass.remember(recall).ifPresent(log::note);
   }
 
   @Override
-  public void learnt(Pass pass, Recall recall) {
+  void learnt(Pass pass, Recall recall) {
     // what a part shows of the project is not the project
   }
 
   @Override
-  public List<Solved> fixedInCode(Witness witness, List<Solved> solved, Digests digests) {
-    return witness.fixedInPart(solved, digests);
+  List<Solved> fixedInCode(Witness witness, List<Solved> solved, DigestSheet sheet) {
+    return witness.fixedInPart(solved, sheet);
   }
 
   @Override
-  public void witness(Witness witness, Digests digests) {
-    witness.recordSome(digests);
+  void witness(Witness witness, DigestSheet sheet) {
+    witness.recordSome(sheet);
   }
 
   @Override
-  public void propose(Proposal proposal, List<Finding> unsigned) {
+  void propose(Proposal proposal, List<Finding> unsigned) {
     // the proposal is rewritten only from the whole project
   }
 
   @Override
-  public Unused unused() {
+  Unused unused() {
     return Unused.UNSEEN;
   }
 }

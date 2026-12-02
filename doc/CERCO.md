@@ -140,7 +140,7 @@ responde el alcance (reglas, adopción, `Retention`, recuerdo, testigo, propuest
 ### 3.5 Adopción de reglas nuevas
 
 Una regla que llega a un proyecto ya congelado (no figura en `frozen`) se congela sola en la siguiente corrida
-**completa**, con una nota en el reporte, y se agrega a `frozen` conservando la fecha (`Engine.adopt`,
+**completa**, con una nota en el reporte, y se agrega a `frozen` conservando la fecha (el paso `Adoption` del motor,
 `BaselineStore.extendFrozen`). Las parciales la saltan con nota, para no tomar un módulo por el proyecto. Así se
 agregan reglas a un proyecto en marcha sin ponerlo en rojo de golpe: 0.2.0 adoptó nueve reglas en zx-lift
 (15.848 hallazgos) en un `audit` de 34 s.
@@ -260,7 +260,7 @@ una autopsia por regla (no por hallazgo) y `same-as:`. La configuración `autops
 ### 3.11 Testigo: aflojar una regla no es arreglar el código
 
 Desde que el agente vigilado escribe el código de cerco (§3.10), podría aflojar una regla en vez de arreglar su
-código. `engine/Witness` guarda, junto a la baseline:
+código. `engine/Witness` guarda, junto a la baseline, en su `baseline/DigestBook`:
 
 - `digests`: `digest<TAB>archivo` del código de cada archivo leído (SHA-256 del árbol impreso por JavaParser, sin
   comentarios ni formato; del texto si no parsea). Lo calcula `Parser`, en paralelo, y viaja en `ParsedFile`;
@@ -271,7 +271,8 @@ Lo que sale de la baseline (`Solved`) pasa por `Witness.fixedInWhole` (o `fixedI
 tiene el mismo digest que la última vez, o una de regla de proyecto sin que ningún archivo haya cambiado desde la
 última completa (las reglas de proyecto dependen de otros archivos, por eso no alcanza el del suyo), se anota en
 `loosened` y no pide autopsia. Son problemas de rojo humano (§3.8), junto con una regla de `frozen` que el cerco no
-conoce y unos defaults con otro digest. `approve` los muestra y, con el `yes`, `Witness.accept` los acepta: saca las
+conoce y unos defaults con otro digest (cada mensaje lo da quien lo sabe: `Witness`, `DigestBook`,
+`LooseningRecord`). `approve` los muestra y, con el `yes`, `Witness.accept` los acepta: saca las
 reglas idas de `frozen` con sus baselines, registra los defaults y vacía `loosened`.
 
 Límite: el digest es del código, no del comportamiento; un cambio trivial del archivo (renombrar una variable) junto
@@ -364,8 +365,8 @@ de "arreglar" todo.
 | `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Ledger`, `LedgerShelf`, `Bookkeeping` (`Counted`, `Ceilinged`, `SignedOnly`), `Narrowing`, `Retention` (interfaz; `FullRetention`/`PartialRetention` en `baseline`), `Settled`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Frozen` (las claves que la baseline congeló de una regla, sin leer su archivo), `Digest` (SHA-256) |
 | `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`ImportTable` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
 | `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Spot` (línea y miembro de un nodo, como lo nombran las claves), `Call`, `Method`, `FieldRef`, `DeclaredType`, `Overload`, `Accessor` (las variantes con nombre de setter y getter): el vocabulario AST de las reglas, `Place`, `PackageGraph`, las 23 reglas, `RuleCard` (lo que una regla dice de sí misma), `CardedRule`, `RuleCatalog`, `CandidateCatalog` |
-| `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope` (`FullScope`, `PartialScope`), `Signing` (excepciones y firma: lo que lee una corrida como `Signed` y lo que escribe `approve`), `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine`, `Workspace` (la raíz de composición: arma una vez, desde un `Layout`, la baseline, el catálogo, la firma, las autopsias, el testigo, el sello y el `Engine`, que recibe sus colaboradores en vez de construirlos; los mojos le piden lo que necesitan) |
-| `baseline` | `BaselineStore` (el `LedgerShelf`), `CountedLedger`, `CeilingLedger`, `SignatureLedger`, `FullRetention`, `PartialRetention`, `Multiset`; por dentro, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
+| `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope` (`FullScope`, `PartialScope`), `Signing` (excepciones y firma: lo que lee una corrida como `Signed` y lo que escribe `approve`), `Signed`, `Witness` (lo arreglado frente a lo aflojado, §3.11; `LooseningRecord`, `DigestSheet`), `RunLog`, los pasos de la corrida (`Reading`, `Adoption`, `Ledgering`, `ExemptionStep`, `AutopsyDebt`, `SurfaceProposalStep`, `Witnessing`), `Outcome`, `Engine`, `Workspace` (la raíz de composición: arma una vez, desde un `Layout`, la baseline, el catálogo, la firma, las autopsias, el testigo, el sello y los pasos del `Engine`, que los recibe en vez de construirlos; los mojos le piden lo que necesitan) |
+| `baseline` | `BaselineStore` (el `LedgerShelf`), `DigestBook` (digests de código y de cerco, §3.11), `CountedLedger`, `CeilingLedger`, `SignatureLedger`, `FullRetention`, `PartialRetention`, `Multiset`; por dentro, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
 | `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Unused` (qué es una excepción que no cubrió nada), `Applied`, `Loaded`, `Approval` |
 | `report` | `ConsoleReport` (lo que lee el agente), `JsonReport` (`target/cerco/<label>.json`), `ExplainText` (lo que imprime `cerco:explain`) |
 | `hooks` | `HookMain` y sus `HookGoal`, `HookInput`/`ToolUse`, `Guard`, `Decision`, `ShellCommand`/`ShellLexer`/`SimpleCommand`/`Writer`, `MavenRun`, `MavenOutput` |
@@ -377,18 +378,26 @@ Dependencias de runtime: JavaParser, Jackson, SnakeYAML. Maven es `provided`; `g
 
 ### 5.2 Una corrida (`Engine.run`)
 
-1. Elige las reglas: todas si el alcance es completo, sólo las `perFile` si no.
-2. Si hay baseline, `adopt`: reglas sin congelar se adoptan (completo) o se saltan con nota (parcial).
-3. `Feed` parsea y entrega cada archivo a cada `Inspection` (`Pass`); al final cada regla entrega su `Harvest`.
-   Ninguna regla escribe: `SealedSurface` sólo le cuenta a `SealUpkeep` lo que ofreció cada módulo en una corrida que
-   vio todo, y el motor, terminados los ledgers, la cumple (adopta el sello que no había, achica lo que ya no se ofrece).
-4. Carga excepciones y firma (`Signed`): problemas de YAML, firma ausente o vieja, configuración sin firmar.
-5. Por regla, su `Ledger`: la `Retention` del alcance decide qué entradas de la baseline siguen (fuera de alcance, o en alcance y
+`Engine.run` es una lista de pasos con nombre, que `Workspace` arma una vez y le entrega; lo que cada paso tiene para
+decir además de hallazgos (notas y problemas) va a un `RunLog` de la corrida, en el orden en que se dice.
+
+1. `Reading`: elige las reglas (todas si el alcance es completo, sólo las `perFile` si no) y, si hay baseline,
+   `Adoption`: reglas sin congelar se adoptan (completo) o se saltan con nota (parcial).
+2. `Feed` parsea y entrega cada archivo a cada `Inspection` (`Pass`); al final cada regla entrega su `Harvest`.
+   Ninguna regla escribe: el `Harvest` de `SealedSurface` en una corrida que vio todo trae, como `Aftermath`, el
+   mantenimiento del sello (`SealUpkeep`) con lo que ofreció cada módulo, y el `Pass`, terminados los ledgers, lo
+   cumple (adopta el sello que no había, achica lo que ya no se ofrece).
+3. `ExemptionStep`: carga excepciones y firma (`Signed`): problemas de YAML, firma ausente o vieja, configuración sin
+   firmar.
+4. `Ledgering`, por regla, su `Ledger`: la `Retention` del alcance decide qué entradas de la baseline siguen (fuera de alcance, o en alcance y
    no liberadas), cuáles son de archivos desaparecidos (sólo en completo); `CountedLedger`/`CeilingLedger` cruzan
    con los hallazgos y reescriben su archivo si cambió; `SignatureLedger` deja los hallazgos esperando firma.
+5. `Witnessing` separa lo arreglado en el código de lo aflojado (§3.11) y `AutopsyDebt` pide autopsias por lo
+   arreglado.
 6. Si la firma es válida, `Exempting` aplica las excepciones a lo nuevo y las juzga (vencida; vacía según el
    `Unused` del alcance: `STALE` en completo, `UNSEEN` en parcial).
-7. `Outcome`: nuevos, exceptuados, resueltos, congelados, notas, problemas, milisegundos. Verde = sin nuevos y sin
+   `SurfaceProposalStep` asienta la propuesta de superficie y decide si sus hallazgos esperan firma.
+7. `Witnessing` guarda los digests leídos y dice lo que sólo una persona resuelve. `Outcome`: nuevos, exceptuados, resueltos, congelados, notas, problemas, milisegundos. Verde = sin nuevos y sin
    problemas.
 
 `freeze` es lo mismo sin reconciliar: todo lo encontrado pasa a la baseline. Lo dispara `check`/`audit` si no hay

@@ -1,32 +1,36 @@
 package com.fpetrola.cerco.engine;
 
+import com.fpetrola.cerco.model.Aftermath;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Harvest;
 import com.fpetrola.cerco.model.Ledger;
+import com.fpetrola.cerco.model.LedgerShelf;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Retention;
-import com.fpetrola.cerco.model.Settled;
 import com.fpetrola.cerco.project.Project;
 import com.fpetrola.cerco.project.Recall;
 import com.fpetrola.cerco.rules.Inspection;
 import com.fpetrola.cerco.rules.Rule;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
  * One pass over the project: a run of every rule, each fed the same file in turn right after the project learnt it,
- * and the digest of each file's code.
+ * the digest of each file's code, and how many files were judged.
  */
 final class Pass {
+  private final List<Rule> rules;
   private final Map<String, Inspection> byRule = new LinkedHashMap<>();
-  private final Digests digests = new Digests();
+  private final DigestSheet digests = new DigestSheet();
   private final Project project = new Project();
+  private int parsed;
 
   Pass(List<Rule> rules) {
+    this.rules = List.copyOf(rules);
     rules.forEach(rule -> byRule.put(rule.id(), rule.inspection(project)));
   }
 
@@ -34,6 +38,12 @@ final class Pass {
     project.learn(file);
     byRule.values().forEach(inspection -> inspection.visit(file));
     digests.keep(file);
+    parsed++;
+  }
+
+  /** How many files the rules judged: every one visited, none generated nor heard. */
+  int parsed() {
+    return parsed;
   }
 
   /** A file a tool wrote: no rule judges it, and the digests say it is generated. */
@@ -62,13 +72,29 @@ final class Pass {
     return recall.remind(project);
   }
 
-  Digests digests() {
+  DigestSheet digests() {
     return digests;
   }
 
-  /** The rule's harvest reconciled by its ledger with what was frozen. */
-  Settled settle(Rule rule, Ledger ledger, Retention retention, BiConsumer<String, List<String>> solved) {
-    return ledger.reconcile(harvest(rule), retention, solved);
+  /**
+   * Every rule's harvest reconciled by its ledger in the shelf with what was frozen, in the order of the rules; then
+   * what the harvests left to be done once the run is judged is done.
+   */
+  Tally settled(LedgerShelf shelf, Retention retention) {
+    Tally tally = new Tally();
+    List<Aftermath> left = new ArrayList<>();
+    for (Rule rule : rules) {
+      Harvest harvest = harvest(rule);
+      left.add(harvest.aftermath());
+      tally.add(rule.ledgerIn(shelf).reconcile(harvest, retention, tally::solve));
+    }
+    left.forEach(Aftermath::follow);
+    return tally;
+  }
+
+  /** Every rule's harvest frozen by its ledger in the shelf; answers how many entries they froze. */
+  int frozen(LedgerShelf shelf) {
+    return rules.stream().mapToInt(rule -> freeze(rule, rule.ledgerIn(shelf))).sum();
   }
 
   /** The rule's harvest frozen by its ledger; answers how many entries it froze. */
@@ -82,8 +108,8 @@ final class Pass {
   }
 
   /**
-   * What the rule's run produced, after every file went through. It is made once: a rule may tell something when it
-   * makes it (the sealed surface tells its upkeep what a whole run offered), and a second making would tell it twice.
+   * What the rule's run produced, after every file went through. It is made once: freezing, settling and telling a
+   * rule read the same harvest, and what it left to be done is done once.
    */
   private Harvest harvest(Rule rule) {
     Harvest harvest = byRule.get(rule.id()).harvest();

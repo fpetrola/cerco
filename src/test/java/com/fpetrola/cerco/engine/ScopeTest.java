@@ -11,7 +11,6 @@ import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCatalog;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -41,12 +40,12 @@ class ScopeTest {
   void aWholeRunAdoptsTheRulesThatArrivedAndAPartSkipsThem() {
     List<Rule> active = rules.perFile();
     List<Rule> arrived = active.subList(0, 1);
-    List<String> wholeNotes = new ArrayList<>();
-    assertEquals(active, whole.adopted(active, arrived, wholeNotes));
-    assertTrue(wholeNotes.get(0).contains("is new to this project"), wholeNotes.toString());
-    List<String> partNotes = new ArrayList<>();
-    assertEquals(active.subList(1, active.size()), part.adopted(active, arrived, partNotes));
-    assertTrue(partNotes.get(0).contains("skipped until a full run"), partNotes.toString());
+    RunLog wholeLog = new RunLog();
+    assertEquals(active, whole.adopted(active, arrived, wholeLog));
+    assertTrue(wholeLog.notes().get(0).contains("is new to this project"), wholeLog.notes().toString());
+    RunLog partLog = new RunLog();
+    assertEquals(active.subList(1, active.size()), part.adopted(active, arrived, partLog));
+    assertTrue(partLog.notes().get(0).contains("skipped until a full run"), partLog.notes().toString());
   }
 
   @Test

@@ -3,6 +3,7 @@ package com.fpetrola.cerco.engine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fpetrola.cerco.baseline.BaselineStore;
+import com.fpetrola.cerco.baseline.FullRetention;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.FoundHarvest;
 import com.fpetrola.cerco.model.Harvest;
@@ -18,7 +19,9 @@ import com.fpetrola.cerco.rules.RuleCatalog;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** One pass of every rule over the project: each rule runs once, and answers with its harvest at the end. */
 class PassTest {
@@ -55,10 +58,50 @@ class PassTest {
     assertEquals(1, counting.made);
   }
 
+  /** What a harvest leaves to be done is done once, after every rule is settled; only judged files are counted. */
+  @Test
+  void settlingFollowsWhatTheHarvestsLeftOnceAfterEveryRule(@TempDir Path dir) {
+    List<String> followed = new ArrayList<>();
+    Pass pass = new Pass(List.of(new Leaving("first", followed), new Leaving("second", followed)));
+    pass.visit(parse("src/main/java/p/A.java", "class A {}"));
+    pass.visit(parse("src/main/java/p/B.java", "class B {}"));
+    pass.generated(parse("src/main/java/p/G.java", "class G {}"));
+    pass.hear(parse("src/test/java/p/ATest.java", "class ATest {}"));
+    BaselineStore store = new BaselineStore(dir);
+    pass.settled(store, new FullRetention(Set.of(), (rule, file) -> false));
+    assertEquals(List.of("first", "second"), followed);
+    pass.tell(new Leaving("first", followed), finding -> { });
+    assertEquals(List.of("first", "second"), followed);
+    assertEquals(2, pass.parsed());
+  }
+
   private List<Finding> told(Pass pass, Rule rule) {
     List<Finding> told = new ArrayList<>();
     pass.tell(rule, told::add);
     return told;
+  }
+
+  /** A rule whose harvest leaves its id to be told once the run is judged. */
+  private record Leaving(String id, List<String> followed) implements Rule {
+
+    @Override
+    public RuleCard card() {
+      return new RuleCard(id, "", "", "");
+    }
+
+    @Override
+    public Inspection inspection(Project project) {
+      return new Inspection() {
+        @Override
+        public void visit(ParsedFile file) {
+        }
+
+        @Override
+        public Harvest harvest() {
+          return new FoundHarvest(List.of(), () -> followed.add(id));
+        }
+      };
+    }
   }
 
   /** A rule that counts how many times its harvest is made. */

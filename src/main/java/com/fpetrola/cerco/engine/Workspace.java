@@ -17,7 +17,7 @@ import java.util.Map;
  * Everything cerco works with over one root, built once from where its files are, the project's settings, its
  * version and a clock: the baseline, the catalogue of rules (told what the baseline froze and what the seal holds),
  * the exemptions and their signature, the autopsies, the witness, the seal and its proposal, and the engine, which is
- * handed its collaborators instead of making them. A goal asks this for the one it needs.
+ * handed its steps made of these instead of making them. A goal asks this for the one it needs.
  */
 public final class Workspace {
   private final BaselineStore store;
@@ -32,15 +32,16 @@ public final class Workspace {
   public Workspace(Layout layout, Settings settings, String projectVersion, Clock clock) {
     this.store = new BaselineStore(layout.baseline());
     this.seal = new Seal(layout.seal());
-    SealUpkeep upkeep = new SealUpkeep(seal);
-    this.rules = new RuleCatalog(settings, store, seal, upkeep);
+    this.rules = new RuleCatalog(settings, store, seal, new SealUpkeep(seal));
     this.signing = new Signing(new ExemptionsFile(layout.exemptions(), rules.ids(), settings.maxExemptions()),
         layout.approved(), settings);
     this.autopsies = new AutopsyDesk(layout, rules.ids(), store);
     this.witness = new Witness(store, rules);
     this.proposal = new Proposal(layout, seal);
-    this.engine = new Engine(settings, rules, store, signing, autopsies, witness, new Recall(layout.recall()),
-        proposal, upkeep, layout.root(), projectVersion, clock);
+    this.engine = new Engine(new Reading(rules, new Adoption(store), new Recall(layout.recall())),
+        new Ledgering(rules, store, witness, layout.root(), clock), new ExemptionStep(signing, projectVersion, clock),
+        new AutopsyDebt(settings, rules, store, autopsies, clock), new SurfaceProposalStep(proposal),
+        new Witnessing(witness, store));
   }
 
   /** The gate over this root. */

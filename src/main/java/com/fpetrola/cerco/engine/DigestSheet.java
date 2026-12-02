@@ -5,8 +5,11 @@ import com.fpetrola.cerco.model.ParsedFile;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** The digest of the code of each file a run read, by the file's name. */
-final class Digests {
+/**
+ * The digest of the code of each file a run read, by the file's name: what the run puts beside those the
+ * {@link com.fpetrola.cerco.baseline.DigestBook} kept, to tell a changed file from one that reads the same.
+ */
+final class DigestSheet {
   private final Map<String, String> byFile = new TreeMap<>();
 
   private static final String GENERATED = "generated:";

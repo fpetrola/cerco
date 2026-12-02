@@ -2,6 +2,76 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F9 — `Engine` como pasos y `Witness` partido
+
+**Olor quitado**: cuatro juntos. (1) Un *collecting parameter* sin tipo: dos `List<String>` (`notes`, `problems`)
+creados en `Engine.run` y pasados de mano en mano a `adopt`, `fed`, `owed`, `proposed`, a tres métodos de `Scope` y
+a `Signed.problemsSoFar()` (que devolvía una `ArrayList` "para que la corrida siga agregando"); el orden de inserción
+era el orden del reporte y nadie lo nombraba. (2) Una clase de ~9 responsabilidades con un constructor de 12
+parámetros. (3) Acoplamiento temporal en `SealUpkeep`: la cosecha le contaba lo ofrecido y el motor tenía que
+acordarse de llamar `keep()` después de los ledgers; el estado vivía en un objeto compartido entre corridas.
+(4) Booleanos de relleno: `fixed(solved, digests, read(DIGESTS), false, false)`.
+
+```java
+// Engine.run, antes: el colector viajando, y la cosecha escribiendo después por una llamada que había que recordar
+List<String> notes = new ArrayList<>();
+if (store.exists()) { active = adopt(active, scope, notes); }
+int parsed = fed(scope, pass, notes);
+...
+upkeep.keep();
+List<String> problems = signed.problemsSoFar();
+List<Owed> owed = owed(scope.fixedInCode(witness, solved, pass.digests()), signed, problems);
+// Witness.fixedInPart, antes
+return fixed(solved, digests, read(DIGESTS), false, false);
+```
+
+Ahora `Engine.run` (19 líneas) es una lista de pasos que `Workspace` arma y le entrega (constructor de 6 pasos):
+`Reading` (reglas del alcance + `Adoption` + `Feed`/`Recall`), `ExemptionStep` (firma y `Context`), `Ledgering`
+(conciliar y congelar), `Witnessing` (arreglado frente a aflojado; al final digests y problemas, o la nota de "sin
+baseline"), `AutopsyDebt`, `SurfaceProposalStep`. Notas y problemas van a un `RunLog` (`note`, `noteEach`,
+`problem`, `problemEach`), que conserva el orden. La cosecha de `SealedSurface` trae su `model.Aftermath`
+(`FoundHarvest(findings, aftermath)`; `SealUpkeep.after(offered)`), y `Pass.settled` lo cumple una vez, después de
+todos los ledgers, dentro del mismo método: `SealUpkeep` no guarda estado. `Witness` se parte en
+`baseline.DigestBook` (`digests` + `self`: archivos, proyecto, defaults; sus nombres son los de `BaselineStore.RECORDS`),
+`LooseningRecord` (lo aflojado y su mensaje) y `Hindsight` (`projectSame`/`filesLeft`, con `NOTHING` para una corrida
+parcial); `Digests` pasa a `DigestSheet` y `PLURAL_FROZEN` desaparece. `Scope` es una clase abstracta sellada: hacia
+afuera sólo `label`/`files`/`tests`/`names`; lo que pide el motor (que recibe `Pass`, `Witness`, `RunLog`) es
+package-private.
+
+**Por qué cerco no lo vio**:
+- `file-length` mide tamaño, no cohesión: `Engine` tenía 170 líneas tras F8 (331 al empezar el refactor), bajo el
+  techo de 400. `Cohesion` existe sólo como lectura de `file-length`.
+- No hay regla de *collecting parameter*: un `List<String>` recibido como parámetro y llenado con `add`/`addAll` en
+  métodos distintos no tiene nombre en el catálogo. `flag-argument` no mira literales booleanos en la **llamada**
+  (`fixed(..., false, false)`), sólo métodos no privados que ramifican en su propio parámetro; `fixed` era privado.
+- No hay regla de parámetros largos (12 en un constructor package-private).
+- El acoplamiento temporal (`offered(...)` y luego `keep()`) es invisible por sintaxis: dos métodos públicos
+  correctos por separado, con un buffer en un campo que sobrevive a la llamada.
+- Efecto colateral en la métrica: declarar `RunLog.notes()` hizo que `walked-from-outside` empezara a contar los
+  paseos de `Outcome.notes()` (5 miembros, preexistentes): la regla sólo mira métodos "del proyecto" por nombre, y un
+  accesor de record no lo era hasta que otro tipo declaró uno igual.
+
+**Reglas candidatas**:
+- `untyped-collector`: un parámetro `List<String>`/`Collection<String>` (o `StringBuilder`) que el método llena con
+  `add`/`addAll`/`append`, en 3+ métodos de la misma clase que lo reciben y lo pasan. Umbral: 3 métodos.
+  Medición: en `eb5152d`, `notes` en `adopt`, `fed`, `proposed` + `Scope.adopted`/`recalled`, `problems` en
+  `owed`, `proposed` (7). Falso positivo: *builders* de texto en renderizadores (`ConsoleReport`), donde la lista es
+  la salida; se excluiría si el método devuelve `void` y es el único que crea la lista.
+- `literal-flags-at-call`: una llamada con 2+ literales `true`/`false` como argumentos. Umbral: 2 en la misma
+  llamada. Falso positivo: constructores de `record` de configuración (`new Settings(..., true, ..., true, ...)`),
+  que se excluirían por ser constructores de records.
+- `long-parameter-list`: 8+ parámetros en un método o constructor, también privados. Falso positivo: records de
+  valor (`Settings`, `Outcome` con 11 componentes), que se excluirían o tendrían otro umbral.
+- `buffered-between-calls`: un campo colección que un método público llena y otro público vacía (`clear()`), en una
+  clase sin otro estado mutable. Falso positivo: colas y caches legítimas; exigir que el que vacía también lo
+  recorra (`forEach` + `clear`).
+- `low-cohesion` (la de la planificación): grupos disjuntos de campos/métodos (usar `Cohesion`) en una clase de 150+
+  líneas, aunque no pase el techo. `Engine` en F8: 12 campos; `freeze` sólo usaba 5.
+
+**Medición rápida** (en `eb5152d`): `Engine` 170 líneas, constructor de 12 parámetros, 2 `List<String>` pasados a 7
+firmas; 1 buffer entre llamadas (`SealUpkeep.told`); 1 llamada `false, false`; `PLURAL_FROZEN` = {`Digests`}.
+Después: 57 líneas, 6 pasos, 0 / 0 / 0, `PLURAL_FROZEN` eliminado.
+
 ## F8 — `Workspace`: raíz de composición y fin del service locator
 
 **Olor quitado**: tres juntos. (1) `Engine` construía sus colaboradores a partir de una ruta y los prestaba con

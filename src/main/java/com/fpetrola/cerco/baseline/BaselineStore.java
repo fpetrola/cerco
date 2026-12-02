@@ -31,7 +31,7 @@ public final class BaselineStore implements LedgerShelf, Frozen {
    * What cerco records of its own runs (the digest of each file, of the project and of itself): a git conflict in them
    * has nothing for a person to decide, and is resolved to the committed side.
    */
-  private static final java.util.Set<String> RECORDS = java.util.Set.of("digests", "self");
+  private static final java.util.Set<String> RECORDS = java.util.Set.of(DigestBook.DIGESTS, DigestBook.SELF);
   private final Path dir;
 
   public BaselineStore(Path dir) {
