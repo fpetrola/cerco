@@ -5,9 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fpetrola.cerco.baseline.BaselineStore;
-import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.surface.Reach;
+import com.fpetrola.cerco.surface.Seal;
+import com.fpetrola.cerco.surface.SealUpkeep;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -22,9 +23,10 @@ class RuleCatalogTest {
   void aFreezeRunsEveryRuleButTheOnesWhoseWayOutIsASignature(@TempDir Path root) {
     Settings sealed = new Settings(400, 40, Settings.DEFAULTS.utilitySuffixes(), Settings.DEFAULTS.factoryPrefixes(),
         List.of(), 10, false, List.of(), true, List.of(), Optional.of(Reach.PROMISES.word()));
-    RuleCatalog project = new RuleCatalog(sealed, new Layout(root));
-    assertTrue(project.ids().contains(SealedSurface.ID));
     BaselineStore store = new BaselineStore(root.resolve("baseline"));
+    Seal seal = new Seal(root.resolve("surface"));
+    RuleCatalog project = new RuleCatalog(sealed, store, seal, new SealUpkeep(seal));
+    assertTrue(project.ids().contains(SealedSurface.ID));
     assertFalse(project.baselined(store).stream().map(Rule::id).toList().contains(SealedSurface.ID));
     assertEquals(project.all().size() - 1, project.baselined(store).size());
   }

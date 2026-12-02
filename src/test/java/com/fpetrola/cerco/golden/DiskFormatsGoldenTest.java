@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.golden;
 
+import com.fpetrola.cerco.engine.Workspace;
 import com.fpetrola.cerco.autopsy.AutopsyDesk;
 import com.fpetrola.cerco.autopsy.Owed;
 import com.fpetrola.cerco.autopsy.Solved;
@@ -90,7 +91,8 @@ class DiskFormatsGoldenTest {
   void theWitnessRecordsDigestsItselfAndWhatWasLoosened(@TempDir Path root) throws IOException {
     Path a = write(root, "A.java", SWITCHY);
     Path b = write(root, "B.java", CLEAN);
-    Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
+    Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
+    Engine engine = workspace.engine();
     StringBuilder out = new StringBuilder();
     engine.freeze(whole(root));
     out.append("--- frozen\n").append(new TreeText(root).text());
@@ -100,7 +102,7 @@ class DiskFormatsGoldenTest {
     Files.writeString(a, SWITCHY.replace("class A", "@javax.annotation.processing.Generated(\"tool\") class A"));
     engine.run(whole(root));
     out.append("--- a frozen file marked generated\n").append(new TreeText(root).text());
-    engine.witness().accept();
+    workspace.witness().accept();
     out.append("--- a person accepted it\n").append(new TreeText(root).text());
     new Golden().assertMatches("formats/witness.txt", out.toString());
   }
@@ -168,7 +170,7 @@ class DiskFormatsGoldenTest {
   @Test
   void theAutopsyOwedItsLedgerAndItsForm(@TempDir Path root) throws IOException {
     write(root, "A.java", CLEAN.replace("class B", "class A"));
-    AutopsyDesk autopsies = new Engine(Settings.DEFAULTS, root, "1.0", clock).autopsies();
+    AutopsyDesk autopsies = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock).autopsies();
     StringBuilder out = new StringBuilder();
     autopsies.owe(List.of(new Solved("no-switch", List.of("src/main/java/p/A.java|p.A.f(int)|switch(x)")),
         new Solved("no-cast", List.of()), new Solved("file-length", List.of("src/main/java/p/A.java"))), DAY);
@@ -196,7 +198,7 @@ class DiskFormatsGoldenTest {
         Map.entry("sealed", onlyOne))) {
       out.append(one.getKey()).append("\n  isDefault: ").append(one.getValue().isDefault())
           .append("\n  fingerprint: ").append(one.getValue().fingerprint())
-          .append("\n  configDigest: ").append(new Engine(one.getValue(), root, "1.0", clock).configDigest())
+          .append("\n  configDigest: ").append(new Workspace(new Layout(root), one.getValue(), "1.0", clock).signing().configDigest())
           .append('\n');
     }
     new Golden().assertMatches("formats/fingerprint.txt", out.toString());

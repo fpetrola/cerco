@@ -1,7 +1,5 @@
 package com.fpetrola.cerco.maven;
 
-import com.fpetrola.cerco.engine.Engine;
-import com.fpetrola.cerco.engine.Scope;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Mojo;
 
@@ -11,9 +9,8 @@ public final class AuditMojo extends AbstractCercoMojo {
 
   @Override
   protected void run() throws MojoFailureException {
-    Engine engine = engine();
-    failIfBaselineDeleted(engine);
-    freezeIfAbsent(engine);
-    report(engine, engine.run(reactor()));
+    failIfBaselineDeleted();
+    freezeIfAbsent();
+    report(workspace().engine().run(reactor()));
   }
 }

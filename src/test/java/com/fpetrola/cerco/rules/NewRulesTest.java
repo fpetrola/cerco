@@ -386,7 +386,7 @@ class NewRulesTest {
         "# cerco baseline v1 plural-name: count, key\n1\tsrc/main/java/p/A.java|RadioButtons\n");
     String code = "package p; interface RadioButtons { void next(); } interface Windows { void next(); }";
     assertEquals(List.of(), details(new PluralName(), code));
-    List<String> found = details(new PluralName(java.util.Optional.of(baseline)), code);
+    List<String> found = details(new PluralName(new com.fpetrola.cerco.baseline.BaselineStore(baseline)), code);
     assertEquals(1, found.size(), found.toString());
     assertTrue(found.get(0).startsWith("RadioButtons is named in plural and was frozen so"), found.toString());
     assertTrue(new RuleCatalog(com.fpetrola.cerco.model.Settings.DEFAULTS).known().contains("frozen-name-kept"));

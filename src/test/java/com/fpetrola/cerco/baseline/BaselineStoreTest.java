@@ -34,6 +34,15 @@ class BaselineStoreTest {
   }
 
   @Test
+  void aRuleAsksTheKeysItFrozeWithoutReadingTheFile(@TempDir Path dir) throws java.io.IOException {
+    BaselineStore store = new BaselineStore(dir);
+    assertEquals(java.util.Set.of(), store.keysOf("plural-name"));
+    Files.writeString(dir.resolve("plural-name.txt"),
+        "# cerco baseline v1 plural-name: count, key\n2\tsrc/main/java/p/A.java|RadioButtons\n1\tb|Keys\n");
+    assertEquals(java.util.Set.of("src/main/java/p/A.java|RadioButtons", "b|Keys"), store.keysOf("plural-name"));
+  }
+
+  @Test
   void aFileWithConflictMarkersIsNamed(@TempDir Path dir) throws java.io.IOException {
     BaselineStore store = new BaselineStore(dir);
     Files.writeString(dir.resolve("frozen"), "<<<<<<< Updated upstream\na\n=======\nc\n>>>>>>> Stashed changes\n");

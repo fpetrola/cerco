@@ -1,6 +1,6 @@
 package com.fpetrola.cerco.maven;
 
-import com.fpetrola.cerco.engine.Engine;
+import com.fpetrola.cerco.engine.Workspace;
 import com.fpetrola.cerco.report.ExplainText;
 import org.apache.maven.plugins.annotations.Mojo;
 
@@ -10,7 +10,7 @@ public final class ExplainMojo extends AbstractCercoMojo {
 
   @Override
   protected void run() {
-    Engine engine = engine();
-    System.out.print(new ExplainText().render(engine.rules(), engine.store()));
+    Workspace workspace = workspace();
+    System.out.print(new ExplainText().render(workspace.rules(), workspace.store()));
   }
 }

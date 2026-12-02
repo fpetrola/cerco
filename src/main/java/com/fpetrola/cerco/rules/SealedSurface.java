@@ -6,12 +6,12 @@ import com.fpetrola.cerco.model.FoundHarvest;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.SignedOnly;
 import com.fpetrola.cerco.project.Project;
-import com.fpetrola.cerco.surface.Adoption;
 import com.fpetrola.cerco.surface.Member;
 import com.fpetrola.cerco.surface.ModulePath;
 import com.fpetrola.cerco.surface.Offered;
 import com.fpetrola.cerco.surface.Reach;
 import com.fpetrola.cerco.surface.Seal;
+import com.fpetrola.cerco.surface.SealUpkeep;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,18 +19,22 @@ import java.util.Map;
 
 /**
  * Every member a module offers that its seal lacks: the design grew without a person's signature. A run that fed
- * every file of the project, and only such a run, also seals a project that never was, and drops from the seal what the code no longer offers.
+ * every file of the project, and only such a run, also tells the seal's upkeep what each module offers, so that the
+ * engine, once the run is judged, seals a project that never was and drops from the seal what the code no longer
+ * offers. The rule itself only reads the seal.
  * Its findings are never frozen nor exempted: the way out is to take the member back or to have it signed.
  */
 public final class SealedSurface extends CardedRule {
   /** Its id: only its findings are surface a person can sign into the seal. */
   public static final String ID = "sealed-surface";
   private final Seal seal;
+  private final SealUpkeep upkeep;
   private final Reach reach;
 
-  public SealedSurface(Seal seal, Reach reach) {
+  public SealedSurface(Seal seal, SealUpkeep upkeep, Reach reach) {
     super(said(reach));
     this.seal = seal;
+    this.upkeep = upkeep;
     this.reach = reach;
   }
 
@@ -59,25 +63,17 @@ public final class SealedSurface extends CardedRule {
   }
 
   /**
-   * What each module offers that the seal lacks; a run that saw every file first seals what was never sealed and
-   * drops from the seal what is offered no more.
+   * What each module offers that the seal lacks; a run that saw every file also tells the upkeep what was offered.
+   * Sealing what was never sealed and dropping what is offered no more change none of these findings: before a
+   * project is sealed nothing is unsigned, and what is dropped is not offered.
    */
   private List<Finding> unsigned(Map<ModulePath, List<Member>> offered, Project project) {
     if (project.sawEveryFile()) {
-      seal.adoption().ifPresent(adoption -> adopt(adoption, offered));
-      offered.forEach(seal::shrink);
+      upkeep.offered(offered);
     }
     List<Finding> found = new ArrayList<>();
     offered.forEach((module, members) -> seal.unsigned(module, members).forEach(member -> found.add(
         member.finding(id(), member.signature() + " is not in the sealed surface of " + module.shown()))));
     return found;
-  }
-
-  /** Seals every module as it stands; a project with nothing to offer is sealed empty, as the project. */
-  private void adopt(Adoption adoption, Map<ModulePath, List<Member>> offered) {
-    if (offered.isEmpty()) {
-      adoption.adopt(ModulePath.ROOT, List.of());
-    }
-    offered.forEach(adoption::adopt);
   }
 }

@@ -1,5 +1,7 @@
 package com.fpetrola.cerco.golden;
 
+import com.fpetrola.cerco.engine.Workspace;
+import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.FullScope;
 import com.fpetrola.cerco.engine.PartialScope;
@@ -38,9 +40,14 @@ final class ScratchProject {
     return root.resolve(name);
   }
 
+  /** The workspace of a project at that version. */
+  Workspace workspace(String version) {
+    return new Workspace(new Layout(root), Settings.DEFAULTS, version, clock);
+  }
+
   /** The engine of a project at that version. */
   Engine engine(String version) {
-    return new Engine(Settings.DEFAULTS, root, version, clock);
+    return workspace(version).engine();
   }
 
   /** The whole project, its sources under src/main/java. */

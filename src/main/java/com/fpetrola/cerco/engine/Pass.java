@@ -82,8 +82,8 @@ final class Pass {
   }
 
   /**
-   * What the rule's run produced, after every file went through. It is made once: a rule may write when it makes it
-   * (the sealed surface adopts what was never sealed), and a second making would see what the first wrote.
+   * What the rule's run produced, after every file went through. It is made once: a rule may tell something when it
+   * makes it (the sealed surface tells its upkeep what a whole run offered), and a second making would tell it twice.
    */
   private Harvest harvest(Rule rule) {
     Harvest harvest = byRule.get(rule.id()).harvest();

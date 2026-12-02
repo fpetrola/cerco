@@ -1,5 +1,7 @@
 package com.fpetrola.cerco.autopsy;
 
+import com.fpetrola.cerco.engine.Workspace;
+import com.fpetrola.cerco.model.Layout;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,7 +40,8 @@ class AutopsiesTest {
   private Engine fixedOnce(Path root, Settings settings) throws IOException {
     write(root, "src/main/java/p/A.java", SWITCHY);
     write(root, "src/main/java/p/B.java", OTHER);
-    Engine engine = new Engine(settings, root, "1.0", clock);
+    Workspace workspace = new Workspace(new Layout(root), settings, "1.0", clock);
+    Engine engine = workspace.engine();
     engine.freeze(scope(root));
     write(root, "src/main/java/p/A.java", CLEAN);
     return engine;
@@ -198,10 +201,11 @@ class AutopsiesTest {
 
     Settings declining = new Settings(400, 40, Settings.DEFAULTS.utilitySuffixes(), Settings.DEFAULTS.factoryPrefixes(),
         Settings.DEFAULTS.generatedGlobs(), 10, false, List.of(), true, List.of("kind-without-type"), java.util.Optional.empty());
-    Engine declined = new Engine(declining, root, "1.0", clock);
+    Workspace declinedWorkspace = new Workspace(new Layout(root), declining, "1.0", clock);
+    Engine declined = declinedWorkspace.engine();
     assertEquals(1, declined.run(scope(root)).owed().size(), "a decline nobody signed declines nothing");
-    Approval.of(Optional.empty(), Optional.of(declined.configDigest()), "fernando", LocalDate.of(2026, 11, 10))
-        .write(declined.approvalFile());
+    Approval.of(Optional.empty(), Optional.of(declinedWorkspace.signing().configDigest()), "fernando", LocalDate.of(2026, 11, 10))
+        .write(declinedWorkspace.signing().approvalFile());
     assertTrue(declined.run(scope(root)).green());
   }
 
@@ -209,7 +213,8 @@ class AutopsiesTest {
   void aSecondFixOfTheSameRuleJoinsTheOpenAutopsy(@TempDir Path root) throws IOException {
     write(root, "src/main/java/p/A.java", SWITCHY);
     write(root, "src/main/java/p/B.java", SWITCHY.replace("class A", "class B"));
-    Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
+    Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
+    Engine engine = workspace.engine();
     engine.freeze(scope(root));
     write(root, "src/main/java/p/A.java", CLEAN);
     engine.run(scope(root));
@@ -244,7 +249,8 @@ class AutopsiesTest {
     assertTrue(waiting.problems().get(0).contains(PENDING), waiting.problems().toString());
     assertFalse(Files.exists(root.resolve(".cerco/autopsies/" + FORM_ID + ".md")));
 
-    engine.autopsies().accept(engine.autopsies().settle().awaiting());
+    AutopsyDesk desk = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock).autopsies();
+    desk.accept(desk.settle().awaiting());
     assertTrue(Files.exists(root.resolve(".cerco/autopsies/" + FORM_ID + ".md")));
     assertTrue(engine.run(scope(root)).green());
   }
@@ -253,7 +259,7 @@ class AutopsiesTest {
   void whileANoneWaitsEveryOtherAutopsyProposesARule(@TempDir Path root) throws IOException {
     write(root, "src/main/java/p/A.java", CLEAN);
     write(root, "src/main/java/p/B.java", OTHER);
-    AutopsyDesk autopsies = new Engine(Settings.DEFAULTS, root, "1.0", clock).autopsies();
+    AutopsyDesk autopsies = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock).autopsies();
     String key = "src/main/java/p/A.java|A.f|x";
     autopsies.owe(List.of(new Solved("no-switch", List.of(key)), new Solved("no-cast", List.of(key))),
         LocalDate.of(2026, 11, 10));

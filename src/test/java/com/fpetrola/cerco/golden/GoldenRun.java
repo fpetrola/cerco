@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.golden;
 
+import com.fpetrola.cerco.engine.Workspace;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.ParsedFile;
@@ -12,7 +13,9 @@ import com.fpetrola.cerco.rules.UnpromisedMember;
 import com.fpetrola.cerco.rules.WholeProjectTrial;
 import com.fpetrola.cerco.surface.Reach;
 import com.fpetrola.cerco.surface.Seal;
+import com.fpetrola.cerco.surface.SealUpkeep;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
@@ -33,18 +36,19 @@ final class GoldenRun {
 
   /**
    * Every rule the goldens pin, in the order of the report: the active catalogue, the candidates, and the sealed
-   * surface against this seal (SealedSurface first: it shrinks the seal UnpromisedMember then reads).
+   * surface against this seal (SealedSurface first, as the catalogue has it). Nothing keeps the seal here: a rule
+   * only tells its upkeep what was offered, and no finding of either depends on that keeping.
    */
   List<Rule> rules(Path seal) {
     Seal sealed = new Seal(seal);
     return Stream.of(new RuleCatalog(settings).all(), new CandidateCatalog().all(),
-        List.<Rule>of(new SealedSurface(sealed, reach), new UnpromisedMember(sealed, reach)))
+        List.<Rule>of(new SealedSurface(sealed, new SealUpkeep(sealed), reach), new UnpromisedMember(sealed, reach)))
         .flatMap(List::stream).toList();
   }
 
   /** The active rules of a project whose layout is at this root, its sealed surface included when it seals one. */
   List<Rule> active(Path root) {
-    return new RuleCatalog(settings, new Layout(root)).all();
+    return new Workspace(new Layout(root), settings, "1.0", Clock.systemUTC()).rules().all();
   }
 
   List<Finding> findings(Rule rule, CorpusUnit unit) {

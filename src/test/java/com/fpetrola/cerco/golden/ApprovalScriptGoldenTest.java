@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.golden;
 
+import com.fpetrola.cerco.engine.Workspace;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.FullScope;
 import com.fpetrola.cerco.engine.Outcome;
@@ -93,8 +94,9 @@ class ApprovalScriptGoldenTest {
   // ---- ApproveMojo.run, step by step; keep it in the order and with the formats of the mojo ----
 
   private void approve(Terminal console) throws Refused {
-    Engine engine = new Engine(sealing, root, "1.0", clock);
-    Loaded loaded = engine.exemptionsFile().load();
+    Workspace workspace = new Workspace(new Layout(root), sealing, "1.0", clock);
+    Engine engine = workspace.engine();
+    Loaded loaded = workspace.signing().load();
     if (!loaded.problems().isEmpty()) {
       throw new Refused("cerco: the exemptions cannot be approved as they are:\n  - "
           + String.join("\n  - ", loaded.problems()));
@@ -105,26 +107,26 @@ class ApprovalScriptGoldenTest {
       console.printf("  (no exemptions)%n");
     }
     console.printf("  configuration: %s%n", sealing.isDefault() ? "defaults" : sealing.fingerprint());
-    engine.witness().problems().forEach(problem -> console.printf("  and accept: %s%n", problem));
-    List<String> awaiting = engine.autopsies().settle().awaiting();
+    workspace.witness().problems().forEach(problem -> console.printf("  and accept: %s%n", problem));
+    List<String> awaiting = workspace.autopsies().settle().awaiting();
     awaiting.forEach(id -> console.printf("  and file, as no rule could catch it: .cerco/autopsies/pending/%s.md%n", id));
     Seal seal = new Seal(new Layout(root).seal());
     List<Finding> unsigned = surfaceToSign(engine, console, seal);
     String answer = Optional.ofNullable(console.readLine("Type 'yes' to approve: ")).orElse("");
     if (!answer.strip().equalsIgnoreCase("yes")) {
-      throw new Refused("cerco: not approved, nothing was written to " + engine.approvalFile()
+      throw new Refused("cerco: not approved, nothing was written to " + workspace.signing().approvalFile()
           + " (the answer has to be exactly 'yes')");
     }
     LocalDate today = LocalDate.now(clock);
-    Approval.of(loaded.digest(), Optional.of(engine.configDigest()).filter(digest -> !sealing.isDefault()),
+    Approval.of(loaded.digest(), Optional.of(workspace.signing().configDigest()).filter(digest -> !sealing.isDefault()),
         APPROVER, today)
-        .write(engine.approvalFile());
-    engine.witness().accept();
-    engine.autopsies().accept(awaiting);
+        .write(workspace.signing().approvalFile());
+    workspace.witness().accept();
+    workspace.autopsies().accept(awaiting);
     if (!unsigned.isEmpty()) {
       new Proposal(new Layout(root), seal).sign(unsigned, APPROVER, today);
     }
-    console.printf("cerco: approved and recorded in %s; commit it%n", engine.approvalFile());
+    console.printf("cerco: approved and recorded in %s; commit it%n", workspace.signing().approvalFile());
   }
 
   private List<Finding> surfaceToSign(Engine engine, Terminal console, Seal seal) throws Refused {
@@ -166,11 +168,11 @@ class ApprovalScriptGoldenTest {
     Path c = write("src/main/java/p/C.java", CAST);
     write("src/main/java/p/Shown.java", SHOWN);
     write("src/main/java/p/B.java", "package p;\nclass B {\n  int g(int y) {\n    return y;\n  }\n}\n");
-    new Engine(sealing, root, "1.0", clock).freeze(reactor());
-    new Engine(sealing, root, "1.0", clock).run(reactor());
+    new Workspace(new Layout(root), sealing, "1.0", clock).engine().freeze(reactor());
+    new Workspace(new Layout(root), sealing, "1.0", clock).engine().run(reactor());
 
     Files.writeString(c, CAST.replace("Object f(Object o)", "String f(String o)").replace("(String) o", "o"));
-    new Engine(sealing, root, "1.0", clock).run(reactor());
+    new Workspace(new Layout(root), sealing, "1.0", clock).engine().run(reactor());
     Path form = root.resolve(".cerco/autopsies/pending/2026-11-13-no-cast.md");
     Files.writeString(form, filled(Files.readString(form)));
 
@@ -187,7 +189,7 @@ class ApprovalScriptGoldenTest {
         """);
 
     write("src/main/java/p/Shown.java", SHOWN.replace("text);", "text);\n  void hide();"));
-    new Engine(sealing, root, "1.0", clock).run(reactor());
+    new Workspace(new Layout(root), sealing, "1.0", clock).engine().run(reactor());
     write("src/test/java/p/ShownContract.java", "package p;\nabstract class ShownContract {\n  void hidden(Shown shown) "
         + "{\n    shown.hide();\n  }\n}\n");
     Path proposal = root.resolve(".cerco/surface/pending/proposal.md");
@@ -213,9 +215,10 @@ class ApprovalScriptGoldenTest {
   }
 
   private String after() {
-    Engine engine = new Engine(sealing, root, "1.0", clock);
+    Workspace workspace = new Workspace(new Layout(root), sealing, "1.0", clock);
+    Engine engine = workspace.engine();
     Outcome next = engine.run(reactor());
-    return "--- the next run\n" + new ConsoleReport(engine.rules(), engine.autopsies().modelsByRule()).render(next)
+    return "--- the next run\n" + new ConsoleReport(workspace.rules(), workspace.autopsies().modelsByRule()).render(next)
         .replaceAll(", \\d+ ms\\)", ", <millis> ms)") + "--- tree\n" + new TreeText(root).text();
   }
 

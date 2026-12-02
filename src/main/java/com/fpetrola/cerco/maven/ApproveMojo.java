@@ -1,14 +1,12 @@
 package com.fpetrola.cerco.maven;
 
-import com.fpetrola.cerco.engine.Engine;
-import com.fpetrola.cerco.exemptions.Approval;
+import com.fpetrola.cerco.engine.Signing;
+import com.fpetrola.cerco.engine.Workspace;
 import com.fpetrola.cerco.exemptions.Loaded;
 import com.fpetrola.cerco.form.MarkdownForm;
 import com.fpetrola.cerco.io.Attempt;
 import com.fpetrola.cerco.io.Terminal;
 import com.fpetrola.cerco.model.Finding;
-import com.fpetrola.cerco.surface.Proposal;
-import com.fpetrola.cerco.surface.Seal;
 import java.io.Console;
 import java.nio.file.Files;
 import java.time.LocalDate;
@@ -33,8 +31,9 @@ public final class ApproveMojo extends AbstractCercoMojo {
           + "not the place: fix the findings, and if an exemption is really warranted, ask a human to run "
           + "`mvn cerco:approve` themselves.");
     }
-    Engine engine = engine();
-    Loaded loaded = engine.exemptionsFile().load();
+    Workspace workspace = workspace();
+    Signing signing = workspace.signing();
+    Loaded loaded = signing.load();
     if (!loaded.problems().isEmpty()) {
       throw new MojoFailureException("cerco: the exemptions cannot be approved as they are:\n  - "
           + String.join("\n  - ", loaded.problems()));
@@ -46,39 +45,36 @@ public final class ApproveMojo extends AbstractCercoMojo {
       console.printf("  (no exemptions)%n");
     }
     console.printf("  configuration: %s%n", settings().isDefault() ? "defaults" : settings().fingerprint());
-    engine.witness().problems().forEach(problem -> console.printf("  and accept: %s%n", problem));
-    List<String> awaiting = engine.autopsies().settle().awaiting();
+    workspace.witness().problems().forEach(problem -> console.printf("  and accept: %s%n", problem));
+    List<String> awaiting = workspace.autopsies().settle().awaiting();
     awaiting.forEach(id -> console.printf("  and file, as no rule could catch it: .cerco/autopsies/pending/%s.md%n", id));
-    Seal seal = new Seal(layout().seal());
-    List<Finding> unsigned = surfaceToSign(engine, console, seal);
+    List<Finding> unsigned = surfaceToSign(workspace, console);
     String answer = Optional.ofNullable(console.readLine("Type 'yes' to approve: ")).orElse("");
     if (!answer.strip().equalsIgnoreCase("yes")) {
-      throw new MojoFailureException("cerco: not approved, nothing was written to " + engine.approvalFile()
+      throw new MojoFailureException("cerco: not approved, nothing was written to " + signing.approvalFile()
           + " (the answer has to be exactly 'yes')");
     }
-    Approval.of(loaded.digest(), Optional.of(engine.configDigest()).filter(digest -> !settings().isDefault()),
-        approver(), LocalDate.now())
-        .write(engine.approvalFile());
-    engine.witness().accept();
-    engine.autopsies().accept(awaiting);
+    signing.approve(loaded, approver(), LocalDate.now());
+    workspace.witness().accept();
+    workspace.autopsies().accept(awaiting);
     if (!unsigned.isEmpty()) {
-      new Proposal(layout(), seal).sign(unsigned, approver(), LocalDate.now());
+      workspace.proposal().sign(unsigned, approver(), LocalDate.now());
     }
-    console.printf("cerco: approved and recorded in %s; commit it%n", engine.approvalFile());
+    console.printf("cerco: approved and recorded in %s; commit it%n", signing.approvalFile());
   }
 
   /** The surface a complete proposal asks for, shown with the proposal and with what left the seal since. */
-  private List<Finding> surfaceToSign(Engine engine, Console console, Seal seal) throws MojoFailureException {
-    List<Finding> unsigned = engine.run(reactor()).awaitingSignature();
+  private List<Finding> surfaceToSign(Workspace workspace, Console console) throws MojoFailureException {
+    List<Finding> unsigned = workspace.engine().run(reactor()).awaitingSignature();
     if (!unsigned.isEmpty()) {
       console.printf("  and grow the sealed surface, as .cerco/surface/pending/proposal.md asks:%n%s%n",
           MarkdownForm.parse(proposalText()).withoutGuidance());
     }
     if (unsigned.isEmpty() && Files.isRegularFile(layout().proposal())) {
       console.printf("  but not .cerco/surface/pending/proposal.md, which is not complete; the seal stays as it is:%n");
-      new Proposal(layout(), seal).missing().forEach(item -> console.printf("    - %s%n", item));
+      workspace.proposal().missing().forEach(item -> console.printf("    - %s%n", item));
     }
-    seal.dropped().forEach(gone -> console.printf("  noting what left the seal since the last signature: %s%n", gone));
+    workspace.seal().dropped().forEach(gone -> console.printf("  noting what left the seal since the last signature: %s%n", gone));
     return unsigned;
   }
 

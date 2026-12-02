@@ -62,10 +62,87 @@ class SealedSurfaceTest {
 
   private Engine adopted(Path root) throws IOException {
     write(root, "src/main/java/p/Shown.java", SHOWN);
-    Engine engine = new Engine(sealing, root, "1.0", clock);
+    Workspace workspace = new Workspace(new Layout(root), sealing, "1.0", clock);
+    Engine engine = workspace.engine();
     engine.freeze(whole(root));
     assertEquals(List.of(), unsigned(engine.run(whole(root))));
     return engine;
+  }
+
+  /** Every file under .cerco, and what the seal's files say, as the runs left them. */
+  private String written(Path root) throws IOException {
+    StringBuilder out = new StringBuilder();
+    try (java.util.stream.Stream<Path> files = Files.walk(root.resolve(".cerco"))) {
+      for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+        String name = root.relativize(file).toString();
+        out.append(name).append('\n');
+        if (name.startsWith(".cerco/sealed/surface")) {
+          out.append(Files.readString(file)).append("--\n");
+        }
+      }
+    }
+    return out.toString();
+  }
+
+  /**
+   * What the runs of a sealed project leave on disk, in order: a freeze writes no seal, the first whole run adopts
+   * one per module, a run over an edit touches none, and a whole run drops what is offered no more and notes it.
+   */
+  @Test
+  void theRunsOfASealedProjectWriteTheSameFilesTheyAlwaysDid(@TempDir Path root) throws IOException {
+    String baseline = """
+        .cerco/sealed/baseline/digests
+        .cerco/sealed/baseline/frozen
+        .cerco/sealed/baseline/self
+        """;
+    String other = """
+        .cerco/sealed/surface/m2.yaml
+        # What a person signed of this module's surface; cerco:approve grows it.
+        module: "m2"
+        types:
+          "q.Other":
+            kind: interface
+            members:
+              - "go(): void"
+        --
+        """;
+    String adopted = baseline + """
+        .cerco/sealed/surface/_root.yaml
+        # What a person signed of this module's surface; cerco:approve grows it.
+        module: "the project"
+        types:
+          "p.Shown":
+            kind: interface
+            members:
+              - "show(String): void"
+        --
+        """ + other;
+    write(root, "src/main/java/p/Shown.java", SHOWN);
+    write(root, "m2/src/main/java/q/Other.java", "package q; public interface Other { void go(); }");
+    Workspace workspace = new Workspace(new Layout(root), sealing, "1.0", clock);
+    Engine engine = workspace.engine();
+    engine.freeze(whole(root));
+    assertEquals(baseline, written(root));
+    engine.run(whole(root));
+    assertEquals(adopted, written(root));
+    Path shown = write(root, "src/main/java/p/Shown.java", SHOWN.replace("show(", "display("));
+    engine.run(only(root, shown));
+    assertEquals(adopted, written(root));
+    engine.run(whole(root));
+    assertEquals(baseline + """
+        .cerco/sealed/surface/_root.yaml
+        # What a person signed of this module's surface; cerco:approve grows it.
+        module: "the project"
+        types:
+          "p.Shown":
+            kind: interface
+        --
+        .cerco/sealed/surface/dropped.txt
+        : p.Shown#show(String): void
+        --
+        """ + other + """
+        .cerco/surface/pending/proposal.md
+        """, written(root));
   }
 
   @Test
@@ -103,9 +180,10 @@ class SealedSurfaceTest {
     write(root, "src/main/java/p/Shown.java", SHOWN);
     write(root, "src/main/java/p/Box.java", "package p; public class Box implements Shown { public Box() { }"
         + " @Override public void show(String text) { } }");
-    Engine engine = new Engine(new Settings(400, 40, Settings.DEFAULTS.utilitySuffixes(),
+    Workspace workspace = new Workspace(new Layout(root), new Settings(400, 40, Settings.DEFAULTS.utilitySuffixes(),
         Settings.DEFAULTS.factoryPrefixes(), Settings.DEFAULTS.generatedGlobs(), 10, false, List.of(), true, List.of(),
-        Optional.of("interfaces")), root, "1.0", clock);
+        Optional.of("interfaces")), "1.0", clock);
+    Engine engine = workspace.engine();
     engine.freeze(whole(root));
     engine.run(whole(root));
     assertEquals(List.of(), engine.run(whole(root)).fresh());
@@ -152,7 +230,8 @@ class SealedSurfaceTest {
   @Test
   void withoutTheSettingThereIsNoSeal(@TempDir Path root) throws IOException {
     write(root, "src/main/java/p/Shown.java", SHOWN);
-    Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
+    Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
+    Engine engine = workspace.engine();
     engine.freeze(whole(root));
     engine.run(whole(root));
     assertFalse(Files.exists(root.resolve(".cerco/sealed/surface")));
@@ -232,7 +311,8 @@ class SealedSurfaceTest {
   @Test
   void aFirstDesignHasNothingSealedToConsider(@TempDir Path root) throws IOException {
     write(root, ".cerco/sealed/surface/_root.txt", "");
-    Engine engine = new Engine(sealing, root, "1.0", clock);
+    Workspace workspace = new Workspace(new Layout(root), sealing, "1.0", clock);
+    Engine engine = workspace.engine();
     write(root, "m2/src/main/java/q/Other.java", "package q; public interface Other { void go(); }");
     engine.freeze(whole(root));
     engine.run(whole(root));
@@ -252,7 +332,8 @@ class SealedSurfaceTest {
 
   @Test
   void aProjectWithoutCodeIsSealedEmptySoItsFirstDesignIsProposed(@TempDir Path root) throws IOException {
-    Engine engine = new Engine(sealing, root, "1.0", clock);
+    Workspace workspace = new Workspace(new Layout(root), sealing, "1.0", clock);
+    Engine engine = workspace.engine();
     engine.freeze(whole(root));
     engine.run(whole(root));
     assertEquals(List.of(), seal(root, "_root"));

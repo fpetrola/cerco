@@ -2,6 +2,91 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F8 — `Workspace`: raíz de composición y fin del service locator
+
+**Olor quitado**: tres juntos. (1) `Engine` construía sus colaboradores a partir de una ruta y los prestaba con
+getters a los mojos, que llegaban por ahí a lo que de verdad querían; (2) una consulta con efectos en disco:
+`SealedSurface.findings()` adoptaba y achicaba el sello al hacer su cosecha; (3) una regla que leía y parseaba el
+formato del baseline, y un catálogo que armaba `Layout` y `Seal` por su cuenta.
+
+```java
+// maven, antes: el motor como localizador de servicios
+new ConsoleReport(engine.rules(), engine.autopsies().modelsByRule()).render(outcome);
+Approval.of(..., Optional.of(engine.configDigest())...).write(engine.approvalFile());
+// SealedSurface.unsigned, antes: armar el hallazgo escribía en .cerco/sealed/surface
+if (project.sawEveryFile()) { seal.adoption().ifPresent(adoption -> adopt(adoption, offered)); offered.forEach(seal::shrink); }
+// PluralName.frozenKeys, antes: la regla sabía dónde y cómo guarda el baseline
+frozen.filter(Files::isRegularFile).map(file -> new TextFile(file, ...).text().lines().filter(l -> l.contains("\t"))...
+```
+
+Ahora `engine.Workspace(Layout, Settings, versión, Clock)` arma una vez `BaselineStore`, `Seal` + `SealUpkeep`,
+`RuleCatalog` (recibe `Frozen`, `Seal` y `SealUpkeep`; ya no ve `Layout` ni `Path`), `Signing` (excepciones + firma:
+`load`, `approve`, `configDigest`, `signed()` para el motor), `AutopsyDesk`, `Witness`, `Proposal` y el `Engine`, cuyo
+constructor es package-private y recibe todo hecho. `Engine` pierde `store()`, `rules()`, `exemptionsFile()`,
+`approvalFile()`, `autopsies()`, `witness()` y `configDigest()`. Los mojos piden a `AbstractCercoMojo.workspace()`
+(uno por ejecución, perezoso como `layout()`). `PluralName` recibe un `model.Frozen` (`keysOf(rule)`), que implementa
+`BaselineStore` con su propio lector. `SealedSurface` sólo lee el sello y le cuenta a `SealUpkeep.offered(...)` lo que
+ofreció una corrida que vio todo; el motor llama `upkeep.keep()` después de los ledgers y antes de la propuesta.
+Cero `Files.` en `rules/`; `new Layout(` sólo en `AbstractCercoMojo` y `HookMain`.
+
+**Por qué cerco no lo vio**:
+- `reached-through` mira `a.b.m()` sobre **campos**; `engine.autopsies().modelsByRule()` es la misma cadena por
+  getters y pasa. `handed-out-whole` sólo mira colecciones: entregar el colaborador entero (`BaselineStore`) no cuenta.
+- No hay regla de efectos en consultas: `unsigned(...)` devuelve una lista y, de paso, `Adoption.adopt`/`Seal.shrink`
+  escriben. El efecto estaba dos llamadas más abajo, en otro paquete.
+- No hay regla de capas: `rules` importaba `io.TextFile` y `java.nio.file` (vía nombres calificados
+  `java.util.Optional<java.nio.file.Path>`, `java.nio.file.Files::isRegularFile`, que ni siquiera aparecen en los
+  imports: una regla de imports prohibidos tiene que mirar también nombres calificados en el cuerpo).
+
+**Reglas candidatas**:
+- Ampliar `reached-through` a cadenas de getters sobre tipos del proyecto: `a.b().c()` donde `b()` es un getter
+  sin argumentos que devuelve un tipo del proyecto y `c` no es de `Object`. Umbral: el mismo `b()` usado así desde 2+
+  clases. Medición: `engine.store()`/`rules()`/`autopsies()`/`witness()` desde 6 clases de `maven` (y 9 tests).
+  Falso positivo: builders/fluidos (`x.toBuilder().y()`) y valores (`finding.key().text()`): exigir que el tipo
+  intermedio tenga estado mutable o acceso a disco, o excluir records.
+- `query-with-effects`: un método que devuelve algo y, en su cuerpo o en un método privado que llama, invoca
+  `Files.write*`/`delete*`/`createDirectories` o un método del proyecto cuyo nombre empieza con `write`/`adopt`/
+  `shrink`/`grow`/`keep`. Umbral: 1 dentro de un `Harvest`/`findings`/getter. Falso positivo: caches perezosos y
+  `BaselineStore.read`, que resuelve conflictos de git al leer (documentado; se excluiría con una anotación o por
+  nombre de paquete de infraestructura).
+- `forbidden-import` configurable: pares paquete → prefijo prohibido (`rules` ↛ `java.nio.file`, `rules` ↛ `io`,
+  `rules` ↛ `baseline`), mirando imports **y** nombres calificados. Falso positivo: tipos de valor como `Path` en
+  firmas de modelo; se resuelve con la lista por paquete.
+
+**Medición rápida** (en `2ad92e8`): 7 getters de colaboradores en `Engine`, 16 usos desde `maven`; 1 regla con
+efectos en disco (2 escrituras: adopción y achique); 1 regla leyendo el baseline; `new Layout(` en 3 clases de
+`main` (`Engine`, mojo base, `HookMain`) y `RuleCatalog` recibiendo un `Layout`. Después: 0 / 0 / 0; `Layout` sólo en los dos
+puntos de entrada.
+
+**Desvíos y notas**:
+- Los mojos no reciben por constructor (Maven los instancia): piden al `Workspace`, que es el que tiene accesores
+  (`engine`, `rules`, `store`, `signing`, `autopsies`, `witness`, `seal`, `proposal`) y operaciones (`frozen()`,
+  `modelsByRule()`). Es el localizador movido a la raíz de composición, donde corresponde; `Engine` ya no presta nada.
+- `Engine` tiene un constructor de 12 parámetros (package-private, sólo lo llama `Workspace`). F9 lo parte en pasos y
+  cada paso se lleva los suyos.
+- La escritura del sello no pasó a un paso con nombre (F9 `SurfaceProposalStep`) sino a `SealUpkeep.keep()` llamado
+  por el motor. `SealUpkeep` guarda lo contado hasta que se cumple (estado mutable entre la cosecha y el fin de los
+  ledgers). Lo que habilita mover la escritura sin cambiar hallazgos: antes de sellar, `Seal.unsigned` no devuelve
+  nada, y después de adoptar todo lo ofrecido está firmado; achicar sólo quita lo que **no** se ofrece. Fijado con
+  `SealedSurfaceTest.theRunsOfASealedProjectWriteTheSameFilesTheyAlwaysDid` (verde contra el código viejo).
+- En los goldens y en `Survey`, `SealedSurface` ya no escribe el sello copiado (nadie llama `keep()`): los goldens
+  quedaron byte a byte iguales, que es la prueba de que ningún hallazgo dependía de esa escritura.
+- `BaselineStore.keysOf` lee con el lector del store (`eachRow`): un `plural-name.txt` con marcas de conflicto de
+  git ahora falla al leerlo desde la regla (antes la regla lo toleraba; el ledger de la misma corrida fallaba igual).
+- `Signing.approve` reemplaza el `Approval.of(...).write(...)` de `ApproveMojo` con las mismas llamadas; el resto
+  de `ApproveMojo` sólo cambió de cableado (F12 lo rehace).
+- No se tocó el centinela `""` de `Survey`/`Surveyed`/`Location` (queda para F9) ni se movieron los métodos de
+  `Scope` a una interfaz package-private.
+- No se hizo la prueba de campo en zx-lift/cerco-demo-2: la hace el usuario.
+- `Digests` sigue en `PLURAL_FROZEN` (la nota de F14 lo dejaba para F8/F9): no cayó en el alcance; queda para F9.
+- Tests: +8 (`WorkspaceTest` 3, `SealUpkeepTest` 3, `BaselineStoreTest.aRuleAsksTheKeysItFrozeWithoutReadingTheFile`,
+  `SealedSurfaceTest.theRunsOfASealedProjectWriteTheSameFilesTheyAlwaysDid`); surefire 359 en verde. Goldens sin
+  cambios; `SelfCheckTest` verde; `PLURAL_FROZEN` igual.
+- Métrica estricta: 1.357 en `84ca8dc` → 1.378 (+21): `unpromised-member` 1.266 → 1.285 (los accesores públicos de
+  `Workspace`, `Signing`, `SealUpkeep` y sus tests, que ninguna interfaz promete), `method-length` 50 → 52 (el
+  constructor de 12 parámetros de `Engine` y el test de efectos de `SealedSurfaceTest`). Sube por la raíz de
+  composición; F9 debería devolverlo al partir `Engine`.
+
 ## F14 — Vocabulario AST de las reglas
 
 **Olor quitado**: las reglas hablaban de nodos de JavaParser y de regex sueltas. Los helpers eran clases sin estado

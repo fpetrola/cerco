@@ -1,7 +1,7 @@
 package com.fpetrola.cerco.rules;
 
-import com.fpetrola.cerco.io.TextFile;
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Frozen;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
@@ -22,17 +22,17 @@ import java.util.regex.Pattern;
  * hand them out, take a position (an int), or be an enum, whose every value is one thing.
  */
 public final class PluralName extends FoundInPlaceRule {
-  private final java.util.Optional<java.nio.file.Path> frozen;
+  private final Frozen frozen;
 
-  /** The rule with what the baseline in this directory (.cerco/baseline) froze of it, if a project has one. */
-  public PluralName(java.util.Optional<java.nio.file.Path> baseline) {
+  /** The rule with what the project's baseline froze of it. */
+  public PluralName(Frozen frozen) {
     super(CARD);
-    this.frozen = baseline.map(directory -> directory.resolve("plural-name.txt"));
+    this.frozen = frozen;
   }
 
   /** The rule with nothing frozen: what a survey or a test measures. */
   public PluralName() {
-    this(java.util.Optional.empty());
+    this(Frozen.NOTHING);
   }
 
   private static final Pattern LAST_WORD = Pattern.compile("[A-Z][a-z0-9]*$");
@@ -69,7 +69,7 @@ public final class PluralName extends FoundInPlaceRule {
       String name = type.getNameAsString();
       if (plural(name)) {
         List<String> signals = signals(type);
-        if (signals.isEmpty() && frozenKeys().contains(Key.of(file.name(), name).text())) {
+        if (signals.isEmpty() && frozen.keysOf(id()).contains(Key.of(file.name(), name).text())) {
           signals.add("was frozen so: it left no baseline while the name stays");
         }
         if (!signals.isEmpty()) {
@@ -81,13 +81,6 @@ public final class PluralName extends FoundInPlaceRule {
       }
     }
     return found;
-  }
-
-  /** The keys of this rule the baseline froze: lines `count<TAB>key`. */
-  private Set<String> frozenKeys() {
-    return frozen.filter(java.nio.file.Files::isRegularFile).map(file -> new TextFile(file, file.toString()).text()
-        .lines().filter(line -> line.contains("\t")).map(line -> line.substring(line.indexOf('\t') + 1))
-        .collect(java.util.stream.Collectors.toSet())).orElse(Set.of());
   }
 
   /** Whether the last word of the name is in plural. */

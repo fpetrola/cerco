@@ -2,6 +2,7 @@ package com.fpetrola.cerco.baseline;
 
 import com.fpetrola.cerco.io.Attempt;
 import com.fpetrola.cerco.io.TextFile;
+import com.fpetrola.cerco.model.Frozen;
 import com.fpetrola.cerco.model.Ledger;
 import com.fpetrola.cerco.model.LedgerShelf;
 import com.fpetrola.cerco.model.Narrowing;
@@ -25,7 +26,7 @@ import java.util.stream.Stream;
  * to be read in a diff: a number, a tab, the key. The store only ever loses entries. It keeps a ledger of each kind,
  * and each ledger owns its rule's file.
  */
-public final class BaselineStore implements LedgerShelf {
+public final class BaselineStore implements LedgerShelf, Frozen {
   /**
    * What cerco records of its own runs (the digest of each file, of the project and of itself): a git conflict in them
    * has nothing for a person to decide, and is resolved to the committed side.
@@ -107,6 +108,12 @@ public final class BaselineStore implements LedgerShelf {
   @Override
   public Ledger signed() {
     return new SignatureLedger();
+  }
+
+  /** The keys of a rule counted by key, as its file holds them: what a rule may ask of what it froze. */
+  @Override
+  public Set<String> keysOf(String rule) {
+    return Set.copyOf(counted(rule, Narrowing.NEVER).frozen().keys());
   }
 
   /**

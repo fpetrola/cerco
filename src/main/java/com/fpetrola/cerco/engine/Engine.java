@@ -6,10 +6,7 @@ import com.fpetrola.cerco.autopsy.Solved;
 import com.fpetrola.cerco.baseline.BaselineStore;
 import com.fpetrola.cerco.exemptions.Applied;
 import com.fpetrola.cerco.exemptions.Context;
-import com.fpetrola.cerco.exemptions.ExemptionsFile;
-import com.fpetrola.cerco.model.Digest;
 import com.fpetrola.cerco.model.Finding;
-import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Retention;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
@@ -17,7 +14,7 @@ import com.fpetrola.cerco.project.Recall;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCatalog;
 import com.fpetrola.cerco.surface.Proposal;
-import com.fpetrola.cerco.surface.Seal;
+import com.fpetrola.cerco.surface.SealUpkeep;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -33,53 +30,33 @@ public final class Engine {
   private final Settings settings;
   private final RuleCatalog rules;
   private final BaselineStore store;
-  private final ExemptionsFile exemptionsFile;
-  private final Path approvalFile;
-  private final String projectVersion;
-  private final Clock clock;
+  private final Signing signing;
   private final AutopsyDesk autopsies;
+  private final Witness witness;
   private final Recall recall;
   private final Proposal proposal;
-  private final Feed feed = new Feed(new Parser(), new Generated());
+  private final SealUpkeep upkeep;
   private final Path root;
+  private final String projectVersion;
+  private final Clock clock;
+  private final Feed feed = new Feed(new Parser(), new Generated());
 
-  public Engine(Settings settings, Path root, String projectVersion, Clock clock) {
+  /** Made by the {@link Workspace} of a root, which builds every collaborator once and hands them here. */
+  Engine(Settings settings, RuleCatalog rules, BaselineStore store, Signing signing, AutopsyDesk autopsies,
+      Witness witness, Recall recall, Proposal proposal, SealUpkeep upkeep, Path root, String projectVersion,
+      Clock clock) {
     this.settings = settings;
+    this.rules = rules;
+    this.store = store;
+    this.signing = signing;
+    this.autopsies = autopsies;
+    this.witness = witness;
+    this.recall = recall;
+    this.proposal = proposal;
+    this.upkeep = upkeep;
     this.root = root;
-    Layout layout = new Layout(root);
-    this.rules = new RuleCatalog(settings, layout);
-    this.store = new BaselineStore(layout.baseline());
-    this.exemptionsFile = new ExemptionsFile(layout.exemptions(), rules.ids(), settings.maxExemptions());
-    this.approvalFile = layout.approved();
     this.projectVersion = projectVersion;
     this.clock = clock;
-    this.autopsies = new AutopsyDesk(layout, rules.ids(), store);
-    this.proposal = new Proposal(layout, new Seal(layout.seal()));
-    this.recall = new Recall(layout.recall());
-  }
-
-  public BaselineStore store() {
-    return store;
-  }
-
-  public RuleCatalog rules() {
-    return rules;
-  }
-
-  public ExemptionsFile exemptionsFile() {
-    return exemptionsFile;
-  }
-
-  public Path approvalFile() {
-    return approvalFile;
-  }
-
-  public AutopsyDesk autopsies() {
-    return autopsies;
-  }
-
-  public Witness witness() {
-    return new Witness(store, rules);
   }
 
   public Outcome run(Scope scope) {
@@ -91,7 +68,7 @@ public final class Engine {
     }
     Pass pass = new Pass(active);
     int parsed = fed(scope, pass, notes);
-    Signed signed = new Signed(exemptionsFile, approvalFile, configDigest(), settings.isDefault());
+    Signed signed = signing.signed();
     Tally tally = new Tally();
     List<Solved> solved = new ArrayList<>();
     Retention retention = scope.retention(signed::releases, root);
@@ -99,7 +76,7 @@ public final class Engine {
       tally.add(pass.settle(rule, rule.ledgerIn(store), retention,
           (ruleId, keys) -> solved.add(new Solved(ruleId, keys))));
     }
-    Witness witness = witness();
+    upkeep.keep();
     List<String> problems = signed.problemsSoFar();
     List<Owed> owed = owed(scope.fixedInCode(witness, solved, pass.digests()), signed, problems);
     Applied applied = signed.applied(tally.fresh(), new Context(LocalDate.now(clock), projectVersion, 0),
@@ -161,7 +138,7 @@ public final class Engine {
     feed.each(scope.tests(), pass::hear);
     int total = active.stream().mapToInt(rule -> pass.freeze(rule, rule.ledgerIn(store))).sum();
     store.markFrozen(LocalDate.now(clock), active.stream().map(Rule::id).toList());
-    witness().recordAll(pass.digests());
+    witness.recordAll(pass.digests());
     return total;
   }
 
@@ -189,9 +166,5 @@ public final class Engine {
     List<Owed> owed = new ArrayList<>(settled.owed());
     owed.addAll(autopsies.unbuilt(rules.known(), signed.valid() ? settings.declinedRules() : List.of()));
     return owed;
-  }
-
-  public String configDigest() {
-    return Digest.of(settings.fingerprint()).hex();
   }
 }

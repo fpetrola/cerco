@@ -1,6 +1,5 @@
 package com.fpetrola.cerco.maven;
 
-import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.PartialScope;
 import com.fpetrola.cerco.engine.Scope;
 import org.apache.maven.plugin.MojoFailureException;
@@ -16,15 +15,14 @@ public final class CheckMojo extends AbstractCercoMojo {
 
   @Override
   protected void run() throws MojoFailureException {
-    Engine engine = engine();
-    failIfBaselineDeleted(engine);
-    freezeIfAbsent(engine);
+    failIfBaselineDeleted();
+    freezeIfAbsent();
     if ("pom".equals(project.getPackaging())) {
       return;
     }
     boolean wholeProject = project.getBasedir().toPath().toAbsolutePath().equals(root())
         && session.getProjects().size() == 1;
     Scope scope = wholeProject ? reactor() : new PartialScope(project.getArtifactId(), sourcesOf(project));
-    report(engine, engine.run(scope));
+    report(workspace().engine().run(scope));
   }
 }

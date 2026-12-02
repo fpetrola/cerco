@@ -1,14 +1,13 @@
 package com.fpetrola.cerco.rules;
 
-import com.fpetrola.cerco.model.Layout;
+import com.fpetrola.cerco.model.Frozen;
 import com.fpetrola.cerco.model.LedgerShelf;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.surface.Reach;
 import com.fpetrola.cerco.surface.Seal;
-import java.nio.file.Path;
+import com.fpetrola.cerco.surface.SealUpkeep;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -18,30 +17,33 @@ public final class RuleCatalog {
   private final CandidateCatalog candidates = new CandidateCatalog();
   private final Settings settings;
   private final List<Rule> signedSurface;
-  private final Optional<Path> baseline;
+  private final Frozen frozen;
 
-  /** The catalogue with nothing sealed: what a survey or a test measures. */
+  /** The catalogue with nothing sealed and nothing frozen: what a survey or a test measures. */
   public RuleCatalog(Settings settings) {
-    this.settings = settings;
-    this.signedSurface = List.of();
-    this.baseline = Optional.empty();
+    this(settings, Frozen.NOTHING, List.of());
   }
 
-  /** The catalogue of a project at this root, its sealed surface included when its configuration seals one. */
-  public RuleCatalog(Settings settings, Layout layout) {
+  /**
+   * The catalogue of a project: what its baseline froze, and its sealed surface when its configuration seals one,
+   * read from that seal and kept by that upkeep.
+   */
+  public RuleCatalog(Settings settings, Frozen frozen, Seal seal, SealUpkeep upkeep) {
+    this(settings, frozen, settings.sealedSurface().flatMap(Reach::from).stream()
+        .flatMap(reach -> surface(seal, upkeep, reach).stream()).toList());
+  }
+
+  private RuleCatalog(Settings settings, Frozen frozen, List<Rule> signedSurface) {
     this.settings = settings;
-    this.signedSurface = settings.sealedSurface().flatMap(Reach::from).stream()
-        .flatMap(reach -> surface(layout, reach).stream()).toList();
-    this.baseline = Optional.of(layout.baseline());
+    this.frozen = frozen;
+    this.signedSurface = signedSurface;
   }
 
   /** With the surface sealed, what a module offers is signed, and what a class offers is promised by interfaces. */
-  private List<Rule> surface(Layout layout, Reach reach) {
-    Seal seal = new Seal(layout.seal());
-    // The order matters: SealedSurface adopts what was never sealed when its harvest is made (a run that read every
-    // file), and UnpromisedMember reads the seal; the engine asks for the harvests in this order, so the second sees
-    // what the first adopted. No other rule reads the seal, so their place before these two is free.
-    return List.of(new SealedSurface(seal, reach), new UnpromisedMember(seal, reach));
+  private static List<Rule> surface(Seal seal, SealUpkeep upkeep, Reach reach) {
+    // SealedSurface reports first: the engine keeps the seal (adopts what was never sealed, drops what is offered no
+    // more) after every rule is judged, and neither rule's findings depend on that keeping.
+    return List.of(new SealedSurface(seal, upkeep, reach), new UnpromisedMember(seal, reach));
   }
 
   public List<Rule> all() {
@@ -134,6 +136,6 @@ public final class RuleCatalog {
         new AbsenceAsState(), new ReachedThrough(), new WalkedFromOutside(), new EnumDecidedAcross(),
         new KeptTogether(), new DataWithoutBehaviour(), new StateAskedAcrossMethods(),
         new ConditionRepeated(), new VisitorHandedParts(), new AcceptedManyWays(),
-        new PluralName(baseline), new KeptByIndex());
+        new PluralName(frozen), new KeptByIndex());
   }
 }

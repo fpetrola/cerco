@@ -1,6 +1,5 @@
 package com.fpetrola.cerco.maven;
 
-import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.PartialScope;
 import com.fpetrola.cerco.hooks.HookInput;
 import com.fpetrola.cerco.io.StdinText;
@@ -22,14 +21,13 @@ public final class QuickMojo extends AbstractCercoMojo {
 
   @Override
   protected void run() throws MojoFailureException {
-    Engine engine = engine();
-    failIfBaselineDeleted(engine);
+    failIfBaselineDeleted();
     List<SourceFile> files = reactorSources().stream().filter(candidates()::contains).toList();
     if (files.isEmpty()) {
       getLog().info("cerco: nothing to check");
       return;
     }
-    report(engine, engine.run(new PartialScope("quick", files)));
+    report(workspace().engine().run(new PartialScope("quick", files)));
   }
 
   private Set<SourceFile> candidates() {

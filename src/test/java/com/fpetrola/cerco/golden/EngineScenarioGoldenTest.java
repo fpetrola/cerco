@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.golden;
 
-import com.fpetrola.cerco.engine.Engine;
+import com.fpetrola.cerco.engine.Workspace;
+import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.engine.FullScope;
 import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.engine.PartialScope;
@@ -26,7 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The engine over a small project of two modules, one step after another as a project lives them: frozen, green, a
+ * The workspace over a small project of two modules, one step after another as a project lives them: frozen, green, a
  * new finding, a fix that owes an autopsy, a run over one file, a file moved to another module with its ceiling, a
  * rule that arrives after the freeze, the autopsy filed, a signed exemption, a file deleted. After each step, the
  * whole .cerco tree and the console report: what every later phase of the refactor must leave as it is.
@@ -47,8 +48,8 @@ class EngineScenarioGoldenTest {
     return new ScratchProject(root).write(name, code);
   }
 
-  private Engine engine() {
-    return new Engine(Settings.DEFAULTS, root, "1.0", clock);
+  private Workspace workspace() {
+    return new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
   }
 
   private List<SourceFile> under(String... sourceRoots) {
@@ -73,8 +74,8 @@ class EngineScenarioGoldenTest {
         + "    return total;\n  }\n}\n";
   }
 
-  private void step(String name, Engine engine, Outcome outcome) {
-    String report = new ConsoleReport(engine.rules(), engine.autopsies().modelsByRule()).render(outcome)
+  private void step(String name, Workspace workspace, Outcome outcome) {
+    String report = new ConsoleReport(workspace.rules(), workspace.modelsByRule()).render(outcome)
         .replaceAll(", \\d+ ms\\)", ", <millis> ms)");
     out.append("################ ").append(name).append("\n--- report\n").append(report)
         .append("--- awaiting signature: ").append(outcome.awaitingSignature().size()).append('\n')
@@ -101,43 +102,43 @@ class EngineScenarioGoldenTest {
     Path big = write("src/main/java/p/Big.java", big());
     write("src/test/java/p/ATest.java", "package p;\nclass ATest {\n  void t() {\n    new A().f(1);\n  }\n}\n");
 
-    Engine engine = engine();
-    int frozen = engine.freeze(whole());
+    Workspace workspace = workspace();
+    int frozen = workspace.engine().freeze(whole());
     out.append("################ freeze\n--- frozen: ").append(frozen).append('\n').append("--- tree\n")
         .append(new TreeText(root).text());
 
-    engine = engine();
-    step("a full run, nothing changed", engine, engine.run(whole()));
+    workspace = workspace();
+    step("a full run, nothing changed", workspace, workspace.engine().run(whole()));
 
     write("src/main/java/p/B.java", SWITCHY.replace("class A", "class B"));
-    engine = engine();
-    step("a new finding", engine, engine.run(whole()));
+    workspace = workspace();
+    step("a new finding", workspace, workspace.engine().run(whole()));
 
     write("src/main/java/p/B.java", CLEAN.replace("class A", "class B"));
     write("src/main/java/p/A.java", CLEAN);
-    engine = engine();
-    step("a frozen finding fixed", engine, engine.run(whole()));
+    workspace = workspace();
+    step("a frozen finding fixed", workspace, workspace.engine().run(whole()));
 
-    engine = engine();
-    step("a run over the fixed file", engine, engine.run(only(a)));
+    workspace = workspace();
+    step("a run over the fixed file", workspace, workspace.engine().run(only(a)));
 
     Files.delete(big);
     write("m2/src/main/java/p/Big.java", big());
-    engine = engine();
-    step("a file moved to another module, its ceilings with it", engine, engine.run(whole()));
+    workspace = workspace();
+    step("a file moved to another module, its ceilings with it", workspace, workspace.engine().run(whole()));
 
     Path frozenFile = root.resolve(".cerco/sealed/baseline/frozen");
     Files.writeString(frozenFile, Files.readString(frozenFile).replace("no-cast\n", ""));
     Files.delete(root.resolve(".cerco/sealed/baseline/no-cast.txt"));
-    engine = engine();
-    step("a rule that arrived after the freeze, over one file", engine, engine.run(only(c)));
-    engine = engine();
-    step("a rule that arrived after the freeze, over the project", engine, engine.run(whole()));
+    workspace = workspace();
+    step("a rule that arrived after the freeze, over one file", workspace, workspace.engine().run(only(c)));
+    workspace = workspace();
+    step("a rule that arrived after the freeze, over the project", workspace, workspace.engine().run(whole()));
 
     Path form = root.resolve(".cerco/autopsies/pending/2026-11-09-no-switch.md");
     Files.writeString(form, filled(Files.readString(form)));
-    engine = engine();
-    step("the autopsy filled", engine, engine.run(whole()));
+    workspace = workspace();
+    step("the autopsy filled", workspace, workspace.engine().run(whole()));
 
     write("src/main/java/p/B.java", SWITCHY.replace("class A", "class B"));
     Path yaml = write(".cerco/sealed/exemptions.yaml", """
@@ -148,16 +149,16 @@ class EngineScenarioGoldenTest {
             category: decision
             until: 2027-01-01
         """);
-    engine = engine();
-    step("an exemption not signed", engine, engine.run(whole()));
+    workspace = workspace();
+    step("an exemption not signed", workspace, workspace.engine().run(whole()));
     Approval.of(Optional.of(new Digest(Files.readAllBytes(yaml)).hex()), Optional.empty(), "a person",
-        LocalDate.of(2026, 11, 9)).write(engine.approvalFile());
-    engine = engine();
-    step("the exemption signed", engine, engine.run(whole()));
+        LocalDate.of(2026, 11, 9)).write(workspace.signing().approvalFile());
+    workspace = workspace();
+    step("the exemption signed", workspace, workspace.engine().run(whole()));
 
     Files.delete(c);
-    engine = engine();
-    step("a file deleted", engine, engine.run(whole()));
+    workspace = workspace();
+    step("a file deleted", workspace, workspace.engine().run(whole()));
 
     new Golden().assertMatches("engine/scenario.txt", out.toString().replace(root.toString(), "<root>"));
   }
