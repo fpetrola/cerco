@@ -1,0 +1,1 @@
+package p; class Near { Object t(java.util.function.Supplier<?> s) { return (Timer) s.get(); } }

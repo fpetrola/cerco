@@ -1,0 +1,1 @@
+package p; class Desk { String name(Object o) { return (String) o; } Desk made(Class<?> k) throws Exception { return (Desk) k.getConstructor().newInstance(); } }

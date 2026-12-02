@@ -1,0 +1,1 @@
+package p; class A { Runnable r = (Runnable) () -> {}; Object c(Class<?> k, Object o) { return k.cast(o); } String none() { return (String) null; } boolean late(Exception e) { return e instanceof java.io.IOException; } }

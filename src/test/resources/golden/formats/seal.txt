@@ -1,0 +1,292 @@
+--- adopted
+=== .cerco/sealed/surface/_root.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shown":
+    kind: interface
+    members:
+      - "<T extends java.util.List<String>> held(java.util.function.Supplier<T>): T"
+      - "show(String): void"
+=== .cerco/sealed/surface/lib.core.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "lib/core"
+types:
+  "r.Core":
+    kind: class
+    members:
+      - "<init>(int)"
+      - "MAX: int"
+=== .cerco/sealed/surface/m2.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "m2"
+types: {}
+--- shrunk
+=== .cerco/sealed/surface/_root.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shown":
+    kind: interface
+    members:
+      - "<T extends java.util.List<String>> held(java.util.function.Supplier<T>): T"
+      - "show(String): void"
+=== .cerco/sealed/surface/dropped.txt
+lib/core: r.Core#MAX: int
+=== .cerco/sealed/surface/lib.core.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "lib/core"
+types:
+  "r.Core":
+    kind: class
+    members:
+      - "<init>(int)"
+=== .cerco/sealed/surface/m2.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "m2"
+types: {}
+--- proposed
+=== .cerco/sealed/surface/_root.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shown":
+    kind: interface
+    members:
+      - "<T extends java.util.List<String>> held(java.util.function.Supplier<T>): T"
+      - "show(String): void"
+=== .cerco/sealed/surface/dropped.txt
+lib/core: r.Core#MAX: int
+=== .cerco/sealed/surface/lib.core.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "lib/core"
+types:
+  "r.Core":
+    kind: class
+    members:
+      - "<init>(int)"
+=== .cerco/sealed/surface/m2.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "m2"
+types: {}
+=== .cerco/surface/pending/proposal.md
+# Surface proposal
+
+<!-- cerco rewrites Grows on every whole run. Fill the other sections; a person reads them and signs with mvn cerco:approve, or says no and the members are taken back. -->
+
+## Grows
+
+- the project
+  - `p.Shown#hide(): void`
+- m2
+  - `q.Other class`
+  - `q.Other#go(): void`
+
+## Need
+
+<!-- What the sealed surface cannot do that the task needs, in 150 characters or more. -->
+
+## Considered
+
+<!-- At least one sealed member, written Type#member, and why it falls short. When nothing is sealed yet in the modules that grow: `none:` and why. -->
+
+## Removes
+
+<!-- The sealed members this proposal takes away, or `none`. -->
+
+## Contract
+
+<!-- The path of an existing test under src/test that says what the new members promise. -->
+
+--- proposed again, keeping what the agent wrote
+=== .cerco/sealed/surface/_root.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shown":
+    kind: interface
+    members:
+      - "<T extends java.util.List<String>> held(java.util.function.Supplier<T>): T"
+      - "show(String): void"
+=== .cerco/sealed/surface/dropped.txt
+lib/core: r.Core#MAX: int
+=== .cerco/sealed/surface/lib.core.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "lib/core"
+types:
+  "r.Core":
+    kind: class
+    members:
+      - "<init>(int)"
+=== .cerco/sealed/surface/m2.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "m2"
+types: {}
+=== .cerco/surface/pending/proposal.md
+# Surface proposal
+
+<!-- cerco rewrites Grows on every whole run. Fill the other sections; a person reads them and signs with mvn cerco:approve, or says no and the members are taken back. -->
+
+## Grows
+
+- the project
+  - `p.Shown#hide(): void`
+- m2
+  - `q.Other class`
+  - `q.Other#go(): void`
+
+## Need
+
+A need, said in a few words.
+
+## Considered
+
+<!-- At least one sealed member, written Type#member, and why it falls short. When nothing is sealed yet in the modules that grow: `none:` and why. -->
+
+## Removes
+
+none
+
+## Contract
+
+<!-- The path of an existing test under src/test that says what the new members promise. -->
+
+--- signed
+=== .cerco/sealed/surface/_root.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shown":
+    kind: interface
+    members:
+      - "<T extends java.util.List<String>> held(java.util.function.Supplier<T>): T"
+      - "hide(): void"
+      - "show(String): void"
+=== .cerco/sealed/surface/lib.core.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "lib/core"
+types:
+  "r.Core":
+    kind: class
+    members:
+      - "<init>(int)"
+=== .cerco/sealed/surface/m2.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "m2"
+types:
+  "q.Other":
+    kind: class
+    members:
+      - "go(): void"
+=== .cerco/sealed/surface/signed/0001.md
+# Surface proposal, signed by a person on 2026-11-09
+
+<!-- cerco rewrites Grows on every whole run. Fill the other sections; a person reads them and signs with mvn cerco:approve, or says no and the members are taken back. -->
+
+## Grows
+
+- the project
+  - `p.Shown#hide(): void`
+- m2
+  - `q.Other class`
+  - `q.Other#go(): void`
+
+## Need
+
+A need, said in a few words.
+
+## Considered
+
+<!-- At least one sealed member, written Type#member, and why it falls short. When nothing is sealed yet in the modules that grow: `none:` and why. -->
+
+## Removes
+
+none
+
+## Contract
+
+<!-- The path of an existing test under src/test that says what the new members promise. -->
+
+--- signed again
+=== .cerco/sealed/surface/_root.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shown":
+    kind: interface
+    members:
+      - "<T extends java.util.List<String>> held(java.util.function.Supplier<T>): T"
+      - "hide(): void"
+      - "show(String): void"
+=== .cerco/sealed/surface/lib.core.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "lib/core"
+types:
+  "r.Core":
+    kind: class
+    members:
+      - "<init>(int)"
+      - "twice(): void"
+=== .cerco/sealed/surface/m2.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "m2"
+types:
+  "q.Other":
+    kind: class
+    members:
+      - "go(): void"
+=== .cerco/sealed/surface/signed/0001.md
+# Surface proposal, signed by a person on 2026-11-09
+
+<!-- cerco rewrites Grows on every whole run. Fill the other sections; a person reads them and signs with mvn cerco:approve, or says no and the members are taken back. -->
+
+## Grows
+
+- the project
+  - `p.Shown#hide(): void`
+- m2
+  - `q.Other class`
+  - `q.Other#go(): void`
+
+## Need
+
+A need, said in a few words.
+
+## Considered
+
+<!-- At least one sealed member, written Type#member, and why it falls short. When nothing is sealed yet in the modules that grow: `none:` and why. -->
+
+## Removes
+
+none
+
+## Contract
+
+<!-- The path of an existing test under src/test that says what the new members promise. -->
+
+=== .cerco/sealed/surface/signed/0002.md
+# Surface proposal, signed by another person on 2026-11-10
+
+<!-- cerco rewrites Grows on every whole run. Fill the other sections; a person reads them and signs with mvn cerco:approve, or says no and the members are taken back. -->
+
+## Grows
+
+- lib/core
+  - `r.Core#twice(): void`
+
+## Need
+
+<!-- What the sealed surface cannot do that the task needs, in 150 characters or more. -->
+
+## Considered
+
+<!-- At least one sealed member, written Type#member, and why it falls short. When nothing is sealed yet in the modules that grow: `none:` and why. -->
+
+## Removes
+
+<!-- The sealed members this proposal takes away, or `none`. -->
+
+## Contract
+
+<!-- The path of an existing test under src/test that says what the new members promise. -->
+

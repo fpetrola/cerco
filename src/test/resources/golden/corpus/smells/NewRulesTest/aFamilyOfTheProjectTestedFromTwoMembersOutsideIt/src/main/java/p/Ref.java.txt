@@ -1,0 +1,1 @@
+package p; interface Ref { void accept(RefVisitor v); } class Reg implements Ref {} class Mem implements Ref {} class Ind extends Mem {} class Own implements Ref { boolean same(Object o) { return o instanceof Reg; } public boolean equals(Object o) { return o instanceof Own; } }

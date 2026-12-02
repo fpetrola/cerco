@@ -1,0 +1,1 @@
+package p; class Frame {} class Desk { boolean ours(Object o, javax.swing.JComponent c) { return o instanceof Frame || c instanceof Frame; } }

@@ -1,0 +1,1 @@
+package p; class Pages { int page(int ramPage) { switch (ramPage) { case 3: ramPage = 5; break; case 4: ramPage = 2; break; default: ramPage = 0; } return ramPage; } }

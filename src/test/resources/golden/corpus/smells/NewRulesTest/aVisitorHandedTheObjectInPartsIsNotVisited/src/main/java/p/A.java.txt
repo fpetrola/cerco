@@ -1,0 +1,1 @@
+package p; class Line implements View { StringBuilder text; int width; public void accept(ViewVisitor visitor) { visitor.inputLine(this, text.toString(), width, text::append); } void walk(ViewVisitor visitor) { visitor.line(this); } void rows(RowVisitor<String> rows) { rows.item(text.toString()); } }

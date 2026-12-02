@@ -1,0 +1,1 @@
+package p; enum Phase { IDLE, RUNNING, DONE } class Job { Phase phase; void step() { switch (phase) { case IDLE: phase = Phase.RUNNING; break; case RUNNING: phase = Phase.DONE; break; default: } } }

@@ -1,0 +1,1 @@
+package p; import java.util.*; class Desk { List<W> windows() { return null; } Map<String, W> table() { return null; } int own() { int n = 0; for (W w : windows()) n++; return n; } }

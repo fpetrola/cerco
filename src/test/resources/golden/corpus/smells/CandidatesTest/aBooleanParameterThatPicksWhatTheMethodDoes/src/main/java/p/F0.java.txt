@@ -1,0 +1,1 @@
+package p; class Deck { boolean on; void play(boolean fast) { if (fast) { skip(); } else { roll(); } } int speed(boolean fast) { return fast ? 2 : 1; } void setOn(boolean on) { if (on) { roll(); } } private void quiet(boolean mute) { if (mute) { skip(); } } void skip() {} void roll() {} }

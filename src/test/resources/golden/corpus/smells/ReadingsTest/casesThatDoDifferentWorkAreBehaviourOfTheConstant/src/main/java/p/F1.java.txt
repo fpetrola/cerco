@@ -1,0 +1,1 @@
+package p; class Rows { void show(Kind kind) { switch (kind) { case CHOICE: open(); list(); break; case SWITCH: toggle(); break; default: slide(); } } void open() {} void list() {} void toggle() {} void slide() {} }

@@ -1,0 +1,1 @@
+package p; class Maker { int pages(Machine machine) { return switch (machine.code) { case K48 -> 1; case K128 -> 8; case PLUS3 -> 8; }; } int roms(Machine machine) { return switch (machine.model) { case K48 -> 1; case K128 -> 2; default -> 4; }; } }

@@ -1,0 +1,1 @@
+package p; public class Setup extends Stick { public int getDown() { return 0; } }

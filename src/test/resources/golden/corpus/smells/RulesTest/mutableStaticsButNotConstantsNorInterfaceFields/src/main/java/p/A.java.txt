@@ -1,0 +1,1 @@
+package p; class A { static int n; static final int K = 1; private static volatile String s; } interface I { int X = 1; } @interface Q { int V = 2; }

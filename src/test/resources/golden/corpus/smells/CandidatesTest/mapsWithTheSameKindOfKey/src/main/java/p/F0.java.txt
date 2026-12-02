@@ -1,0 +1,1 @@
+package p; import java.util.*; class Roms { Map<String, String> chosen = new HashMap<>(); HashMap<String, List<String>> sets; Map<Integer, String> byPage; List<String> names; }

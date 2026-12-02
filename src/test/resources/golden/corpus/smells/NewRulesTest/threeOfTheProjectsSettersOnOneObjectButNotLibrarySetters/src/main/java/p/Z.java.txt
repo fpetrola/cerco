@@ -1,0 +1,1 @@
+package p; class Z { void setA(int a) {} void setB(int b) {} void setC(int c) {} void setD(int d) {} }

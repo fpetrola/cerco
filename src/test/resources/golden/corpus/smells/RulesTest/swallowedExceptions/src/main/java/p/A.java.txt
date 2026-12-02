@@ -1,0 +1,1 @@
+package p; class A { void f() throws Exception { try { f(); } catch (Exception e) {} try { f(); } catch (Exception e) { throw new RuntimeException(e); } try { f(); } catch (Exception e) { System.out.println(e); } try { f(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } try { f(); } catch (Exception ignored) { return; } } }

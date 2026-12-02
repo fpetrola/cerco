@@ -1,0 +1,1 @@
+package p; import java.util.*; class Tools { static Tools theOne() { return new Tools(); } List<String> all() { return List.of(); } } class Scalers { List<String> all() { return List.of(); } } class Holder { Tools tools; }

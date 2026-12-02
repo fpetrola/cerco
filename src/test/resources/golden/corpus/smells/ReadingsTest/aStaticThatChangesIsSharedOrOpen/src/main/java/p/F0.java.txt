@@ -1,0 +1,1 @@
+package p; class Counter { private static int made; public static int limit; }

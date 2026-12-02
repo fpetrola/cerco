@@ -1,0 +1,1 @@
+package p; import java.util.*; class Bus { void plug(Device d) {} void plug(List<Device> all) {} void wire(Device... all) {} void wire(Device d) {} void lone(List<Device> all) {} }

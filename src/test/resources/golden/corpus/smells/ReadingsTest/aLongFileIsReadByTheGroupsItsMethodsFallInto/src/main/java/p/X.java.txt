@@ -1,0 +1,1 @@
+package p; class Deck { int tape; int head; int volume; int balance; void play() { tape++; wind(); } void wind() { head = tape; } void louder() { volume++; } void left() { balance = volume; } }

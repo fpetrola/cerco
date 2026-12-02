@@ -1,0 +1,1 @@
+package p; class Point { int x; public boolean equals(Object o) { return o instanceof Point p && p.x == x; } <T> boolean is(Object o) { return o instanceof T; } }

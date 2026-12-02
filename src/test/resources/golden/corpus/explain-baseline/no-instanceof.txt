@@ -1,0 +1,3 @@
+# cerco baseline v1 no-instanceof: count, key
+3	src/main/java/p/A.java|p.A.f(Object)|instanceof String
+1	src/main/java/p/B.java|p.B.g(Object)|getClass()==

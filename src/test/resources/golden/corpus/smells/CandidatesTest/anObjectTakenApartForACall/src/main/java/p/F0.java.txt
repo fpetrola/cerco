@@ -1,0 +1,1 @@
+package p; class State { int pc; int getA() { return 0; } int getB() { return 0; } } record Other(int x, int y, int z) {} class Loader { void load(State s, Other o, java.awt.Point p, Other maker) { set(s.getA(), s.getB(), s.pc, o.x()); set(s.getA(), o.x(), 3, 4); new Pair(o.x(), o.y(), o.z(), 1); set(p.getX(), p.getY(), p.x, 0); } void set(int a, int b, int c, int d) {} }

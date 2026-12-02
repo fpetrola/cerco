@@ -1,0 +1,1 @@
+package p; enum Model { K48, K128, PLUS3, PLUS2 } enum Code { K48, K128, PLUS3 } class Machine { Code code; Model model; }

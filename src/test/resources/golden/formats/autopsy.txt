@@ -1,0 +1,336 @@
+--- owed
+=== .cerco/autopsies/pending/2026-11-09-file-length.md
+# Autopsy 2026-11-09-file-length (file-length)
+
+<!-- Findings went away. That is the symptom gone, not the cause understood. Read the code around the fix
+and answer: what was missing from the model that let this shape appear, where else it shows, and what
+rule would stop it next time. cerco stays red until every section is filled; then it files this form in
+.cerco/autopsies/ by itself. Places are written path:line, relative to the project root, and must exist. -->
+
+## Symptom
+
+Findings of `file-length` that went away (written by cerco):
+
+- `src/main/java/p/A.java`
+
+## Cause
+
+<!-- Not what the rule says, but why the code was written that way: the concept, responsibility or
+abstraction that was missing or in the wrong place. In your own words, not copied from another autopsy.
+Then, on a line of its own, `model: <id>` with the one that fits best of:
+  behaviour-not-on-owner: the object holding the data lacks the behaviour
+  variation-as-data: a variant is encoded as a value that others decide on
+  dispatch-from-outside: the hierarchy exists but the operation lives outside it
+  structure-walked-from-outside: the structure does not know how to walk itself
+  concept-without-a-class: data that travels together has no type
+  value-without-a-type: a primitive or a string plays a role of the domain
+  state-without-an-object: a mode or a phase is kept in flags or in null
+  shape-repeated: the same shape is written again with one part varying
+  knowledge-without-one-owner: the same fact or decision lives in several places
+  procedure-instead-of-model: a procedure is narrated step by step
+  protocol-by-convention: a collaboration works only if callers do things in order
+  hierarchy-without-is-a: a type inherits what it does not do, or stands between others doing nothing
+-->
+
+## Context
+
+<!-- At least two places you read, path:line, one of them outside the fixed file(s): callers, the
+hierarchy, the data that flows in, the code that forced the shape. Say what each one showed. -->
+
+## Same cause elsewhere
+
+<!-- Other places (path:line) where the same missing model shows, even under a different rule or no rule
+at all; they are the next fixes. Or `none` and how you looked. -->
+
+## Principle
+
+<!-- The design principle at stake: tell don't ask, command-query separation, single owner of a concept,
+polymorphism over type tests, information hiding... -->
+
+## Candidate rule
+
+<!-- One of:
+rule: <new-rule-id>  then what it would detect, what it would tell the agent, and an example path:line
+none: why no deterministic check could catch this cause; a person files it with mvn cerco:approve, and
+      while one waits every other autopsy proposes a rule
+covered-by: <id of a rule this cerco has>  when that rule had marked this code and what it told already
+      led to the missing model: say why, in 150 characters or more. Not the way out when the rule
+      found the symptom and something else was the cause
+same-as: <id of a filed autopsy>  when one already proposed the rule; the sections above still describe
+this case -->
+=== .cerco/autopsies/pending/2026-11-09-no-switch.md
+# Autopsy 2026-11-09-no-switch (no-switch)
+
+<!-- Findings went away. That is the symptom gone, not the cause understood. Read the code around the fix
+and answer: what was missing from the model that let this shape appear, where else it shows, and what
+rule would stop it next time. cerco stays red until every section is filled; then it files this form in
+.cerco/autopsies/ by itself. Places are written path:line, relative to the project root, and must exist. -->
+
+## Symptom
+
+Findings of `no-switch` that went away (written by cerco):
+
+- `src/main/java/p/A.java|p.A.f(int)|switch(x)`
+
+## Cause
+
+<!-- Not what the rule says, but why the code was written that way: the concept, responsibility or
+abstraction that was missing or in the wrong place. In your own words, not copied from another autopsy.
+Then, on a line of its own, `model: <id>` with the one that fits best of:
+  behaviour-not-on-owner: the object holding the data lacks the behaviour
+  variation-as-data: a variant is encoded as a value that others decide on
+  dispatch-from-outside: the hierarchy exists but the operation lives outside it
+  structure-walked-from-outside: the structure does not know how to walk itself
+  concept-without-a-class: data that travels together has no type
+  value-without-a-type: a primitive or a string plays a role of the domain
+  state-without-an-object: a mode or a phase is kept in flags or in null
+  shape-repeated: the same shape is written again with one part varying
+  knowledge-without-one-owner: the same fact or decision lives in several places
+  procedure-instead-of-model: a procedure is narrated step by step
+  protocol-by-convention: a collaboration works only if callers do things in order
+  hierarchy-without-is-a: a type inherits what it does not do, or stands between others doing nothing
+-->
+
+## Context
+
+<!-- At least two places you read, path:line, one of them outside the fixed file(s): callers, the
+hierarchy, the data that flows in, the code that forced the shape. Say what each one showed. -->
+
+## Same cause elsewhere
+
+<!-- Other places (path:line) where the same missing model shows, even under a different rule or no rule
+at all; they are the next fixes. Or `none` and how you looked. -->
+
+## Principle
+
+<!-- The design principle at stake: tell don't ask, command-query separation, single owner of a concept,
+polymorphism over type tests, information hiding... -->
+
+## Candidate rule
+
+<!-- One of:
+rule: <new-rule-id>  then what it would detect, what it would tell the agent, and an example path:line
+none: why no deterministic check could catch this cause; a person files it with mvn cerco:approve, and
+      while one waits every other autopsy proposes a rule
+covered-by: <id of a rule this cerco has>  when that rule had marked this code and what it told already
+      led to the missing model: say why, in 150 characters or more. Not the way out when the rule
+      found the symptom and something else was the cause
+same-as: <id of a filed autopsy>  when one already proposed the rule; the sections above still describe
+this case -->
+=== .cerco/sealed/autopsies/2026-11-09-file-length.owed
+file-length
+src/main/java/p/A.java
+=== .cerco/sealed/autopsies/2026-11-09-no-switch.owed
+no-switch
+src/main/java/p/A.java|p.A.f(int)|switch(x)
+--- a second fix of the same rule joins it, a form deleted
+=== .cerco/autopsies/pending/2026-11-09-no-switch.md
+# Autopsy 2026-11-09-no-switch (no-switch)
+
+<!-- Findings went away. That is the symptom gone, not the cause understood. Read the code around the fix
+and answer: what was missing from the model that let this shape appear, where else it shows, and what
+rule would stop it next time. cerco stays red until every section is filled; then it files this form in
+.cerco/autopsies/ by itself. Places are written path:line, relative to the project root, and must exist. -->
+
+## Symptom
+
+Findings of `no-switch` that went away (written by cerco):
+
+- `src/main/java/p/A.java|p.A.f(int)|switch(x)`
+- `src/main/java/p/B.java|p.B.g()|switch(y)`
+
+## Cause
+
+<!-- Not what the rule says, but why the code was written that way: the concept, responsibility or
+abstraction that was missing or in the wrong place. In your own words, not copied from another autopsy.
+Then, on a line of its own, `model: <id>` with the one that fits best of:
+  behaviour-not-on-owner: the object holding the data lacks the behaviour
+  variation-as-data: a variant is encoded as a value that others decide on
+  dispatch-from-outside: the hierarchy exists but the operation lives outside it
+  structure-walked-from-outside: the structure does not know how to walk itself
+  concept-without-a-class: data that travels together has no type
+  value-without-a-type: a primitive or a string plays a role of the domain
+  state-without-an-object: a mode or a phase is kept in flags or in null
+  shape-repeated: the same shape is written again with one part varying
+  knowledge-without-one-owner: the same fact or decision lives in several places
+  procedure-instead-of-model: a procedure is narrated step by step
+  protocol-by-convention: a collaboration works only if callers do things in order
+  hierarchy-without-is-a: a type inherits what it does not do, or stands between others doing nothing
+-->
+
+## Context
+
+<!-- At least two places you read, path:line, one of them outside the fixed file(s): callers, the
+hierarchy, the data that flows in, the code that forced the shape. Say what each one showed. -->
+
+## Same cause elsewhere
+
+<!-- Other places (path:line) where the same missing model shows, even under a different rule or no rule
+at all; they are the next fixes. Or `none` and how you looked. -->
+
+## Principle
+
+<!-- The design principle at stake: tell don't ask, command-query separation, single owner of a concept,
+polymorphism over type tests, information hiding... -->
+
+## Candidate rule
+
+<!-- One of:
+rule: <new-rule-id>  then what it would detect, what it would tell the agent, and an example path:line
+none: why no deterministic check could catch this cause; a person files it with mvn cerco:approve, and
+      while one waits every other autopsy proposes a rule
+covered-by: <id of a rule this cerco has>  when that rule had marked this code and what it told already
+      led to the missing model: say why, in 150 characters or more. Not the way out when the rule
+      found the symptom and something else was the cause
+same-as: <id of a filed autopsy>  when one already proposed the rule; the sections above still describe
+this case -->
+=== .cerco/sealed/autopsies/2026-11-09-file-length.owed
+file-length
+src/main/java/p/A.java
+=== .cerco/sealed/autopsies/2026-11-09-no-switch.owed
+no-switch
+src/main/java/p/A.java|p.A.f(int)|switch(x)
+src/main/java/p/B.java|p.B.g()|switch(y)
+--- settled: the deleted form is back
+=== .cerco/autopsies/pending/2026-11-09-file-length.md
+# Autopsy 2026-11-09-file-length (file-length)
+
+<!-- Findings went away. That is the symptom gone, not the cause understood. Read the code around the fix
+and answer: what was missing from the model that let this shape appear, where else it shows, and what
+rule would stop it next time. cerco stays red until every section is filled; then it files this form in
+.cerco/autopsies/ by itself. Places are written path:line, relative to the project root, and must exist. -->
+
+## Symptom
+
+Findings of `file-length` that went away (written by cerco):
+
+- `src/main/java/p/A.java`
+
+## Cause
+
+<!-- Not what the rule says, but why the code was written that way: the concept, responsibility or
+abstraction that was missing or in the wrong place. In your own words, not copied from another autopsy.
+Then, on a line of its own, `model: <id>` with the one that fits best of:
+  behaviour-not-on-owner: the object holding the data lacks the behaviour
+  variation-as-data: a variant is encoded as a value that others decide on
+  dispatch-from-outside: the hierarchy exists but the operation lives outside it
+  structure-walked-from-outside: the structure does not know how to walk itself
+  concept-without-a-class: data that travels together has no type
+  value-without-a-type: a primitive or a string plays a role of the domain
+  state-without-an-object: a mode or a phase is kept in flags or in null
+  shape-repeated: the same shape is written again with one part varying
+  knowledge-without-one-owner: the same fact or decision lives in several places
+  procedure-instead-of-model: a procedure is narrated step by step
+  protocol-by-convention: a collaboration works only if callers do things in order
+  hierarchy-without-is-a: a type inherits what it does not do, or stands between others doing nothing
+-->
+
+## Context
+
+<!-- At least two places you read, path:line, one of them outside the fixed file(s): callers, the
+hierarchy, the data that flows in, the code that forced the shape. Say what each one showed. -->
+
+## Same cause elsewhere
+
+<!-- Other places (path:line) where the same missing model shows, even under a different rule or no rule
+at all; they are the next fixes. Or `none` and how you looked. -->
+
+## Principle
+
+<!-- The design principle at stake: tell don't ask, command-query separation, single owner of a concept,
+polymorphism over type tests, information hiding... -->
+
+## Candidate rule
+
+<!-- One of:
+rule: <new-rule-id>  then what it would detect, what it would tell the agent, and an example path:line
+none: why no deterministic check could catch this cause; a person files it with mvn cerco:approve, and
+      while one waits every other autopsy proposes a rule
+covered-by: <id of a rule this cerco has>  when that rule had marked this code and what it told already
+      led to the missing model: say why, in 150 characters or more. Not the way out when the rule
+      found the symptom and something else was the cause
+same-as: <id of a filed autopsy>  when one already proposed the rule; the sections above still describe
+this case -->
+=== .cerco/autopsies/pending/2026-11-09-no-switch.md
+# Autopsy 2026-11-09-no-switch (no-switch)
+
+<!-- Findings went away. That is the symptom gone, not the cause understood. Read the code around the fix
+and answer: what was missing from the model that let this shape appear, where else it shows, and what
+rule would stop it next time. cerco stays red until every section is filled; then it files this form in
+.cerco/autopsies/ by itself. Places are written path:line, relative to the project root, and must exist. -->
+
+## Symptom
+
+Findings of `no-switch` that went away (written by cerco):
+
+- `src/main/java/p/A.java|p.A.f(int)|switch(x)`
+- `src/main/java/p/B.java|p.B.g()|switch(y)`
+
+## Cause
+
+<!-- Not what the rule says, but why the code was written that way: the concept, responsibility or
+abstraction that was missing or in the wrong place. In your own words, not copied from another autopsy.
+Then, on a line of its own, `model: <id>` with the one that fits best of:
+  behaviour-not-on-owner: the object holding the data lacks the behaviour
+  variation-as-data: a variant is encoded as a value that others decide on
+  dispatch-from-outside: the hierarchy exists but the operation lives outside it
+  structure-walked-from-outside: the structure does not know how to walk itself
+  concept-without-a-class: data that travels together has no type
+  value-without-a-type: a primitive or a string plays a role of the domain
+  state-without-an-object: a mode or a phase is kept in flags or in null
+  shape-repeated: the same shape is written again with one part varying
+  knowledge-without-one-owner: the same fact or decision lives in several places
+  procedure-instead-of-model: a procedure is narrated step by step
+  protocol-by-convention: a collaboration works only if callers do things in order
+  hierarchy-without-is-a: a type inherits what it does not do, or stands between others doing nothing
+-->
+
+## Context
+
+<!-- At least two places you read, path:line, one of them outside the fixed file(s): callers, the
+hierarchy, the data that flows in, the code that forced the shape. Say what each one showed. -->
+
+## Same cause elsewhere
+
+<!-- Other places (path:line) where the same missing model shows, even under a different rule or no rule
+at all; they are the next fixes. Or `none` and how you looked. -->
+
+## Principle
+
+<!-- The design principle at stake: tell don't ask, command-query separation, single owner of a concept,
+polymorphism over type tests, information hiding... -->
+
+## Candidate rule
+
+<!-- One of:
+rule: <new-rule-id>  then what it would detect, what it would tell the agent, and an example path:line
+none: why no deterministic check could catch this cause; a person files it with mvn cerco:approve, and
+      while one waits every other autopsy proposes a rule
+covered-by: <id of a rule this cerco has>  when that rule had marked this code and what it told already
+      led to the missing model: say why, in 150 characters or more. Not the way out when the rule
+      found the symptom and something else was the cause
+same-as: <id of a filed autopsy>  when one already proposed the rule; the sections above still describe
+this case -->
+=== .cerco/sealed/autopsies/2026-11-09-file-length.owed
+file-length
+src/main/java/p/A.java
+=== .cerco/sealed/autopsies/2026-11-09-no-switch.owed
+no-switch
+src/main/java/p/A.java|p.A.f(int)|switch(x)
+src/main/java/p/B.java|p.B.g()|switch(y)
+--- what the report says of each
+  .cerco/autopsies/pending/2026-11-09-file-length.md  (file-length)
+    - Cause: what was missing from the model that let this shape appear (at least 150 characters)
+    - Cause: a line `model: <id>` naming which model was missing, one of behaviour-not-on-owner, variation-as-data, dispatch-from-outside, structure-walked-from-outside, concept-without-a-class, value-without-a-type, state-without-an-object, shape-repeated, knowledge-without-one-owner, procedure-instead-of-model, protocol-by-convention, hierarchy-without-is-a
+    - Context: at least two places (path:line, relative to the project root, that exist) you read to understand why the code had this shape, at least one of them outside the file(s) that were fixed
+    - Same cause elsewhere: other places (path:line) where the same missing model shows, or `none` with how you looked
+    - Principle: the design principle at stake (at least 40 characters)
+    - Candidate rule: start with `rule: <new-rule-id>` and describe what it would detect with an example (path:line), or `same-as: <autopsy id>` when an autopsy already filed proposed the rule, or `covered-by: <rule id>` when a rule this cerco has already led to the missing model, or `none:` and why no rule could catch this, which waits until a person accepts it
+  .cerco/autopsies/pending/2026-11-09-no-switch.md  (no-switch)
+    - Cause: what was missing from the model that let this shape appear (at least 150 characters)
+    - Cause: a line `model: <id>` naming which model was missing, one of behaviour-not-on-owner, variation-as-data, dispatch-from-outside, structure-walked-from-outside, concept-without-a-class, value-without-a-type, state-without-an-object, shape-repeated, knowledge-without-one-owner, procedure-instead-of-model, protocol-by-convention, hierarchy-without-is-a
+    - Context: at least two places (path:line, relative to the project root, that exist) you read to understand why the code had this shape, at least one of them outside the file(s) that were fixed
+    - Same cause elsewhere: other places (path:line) where the same missing model shows, or `none` with how you looked
+    - Principle: the design principle at stake (at least 40 characters)
+    - Candidate rule: start with `rule: <new-rule-id>` and describe what it would detect with an example (path:line), or `same-as: <autopsy id>` when an autopsy already filed proposed the rule, or `covered-by: <rule id>` when a rule this cerco has already led to the missing model, or `none:` and why no rule could catch this, which waits until a person accepts it
+awaiting: []

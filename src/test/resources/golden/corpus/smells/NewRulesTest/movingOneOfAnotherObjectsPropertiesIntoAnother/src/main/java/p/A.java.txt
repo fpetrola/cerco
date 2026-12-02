@@ -1,0 +1,1 @@
+package p; class A { State s; void f(Cpu c) { s.setIff1(s.isIff2()); s.setIff2(s.getIff2()); c.setA(s.getB()); setA(getB()); this.setA(this.getB()); s.setA(s.getB(1)); s.put(s.getB()); s.setA(s.getB(), 2); } }

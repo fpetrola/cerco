@@ -1,0 +1,1 @@
+package p; class A { public static void main(String[] a) {} static A of(int x) { return null; } public static A build() { return null; } private static int h() { return 1; } public static int count() { return 1; } static String parseName(String s) { return s; } static java.util.Optional<A> maybe() { return null; } }

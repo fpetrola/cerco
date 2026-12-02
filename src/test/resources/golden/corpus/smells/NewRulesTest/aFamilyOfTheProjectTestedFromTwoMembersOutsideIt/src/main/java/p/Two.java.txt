@@ -1,0 +1,1 @@
+package p; class Two { boolean pair(Ref r) { return r instanceof Ind; } boolean alone(Object o) { return o instanceof Solo; } } class Solo {}

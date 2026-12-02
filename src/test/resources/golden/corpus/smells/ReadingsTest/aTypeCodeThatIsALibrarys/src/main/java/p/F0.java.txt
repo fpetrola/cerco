@@ -1,0 +1,1 @@
+package p; class Walk { boolean element(org.w3c.dom.Node n) { return n.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE; } }

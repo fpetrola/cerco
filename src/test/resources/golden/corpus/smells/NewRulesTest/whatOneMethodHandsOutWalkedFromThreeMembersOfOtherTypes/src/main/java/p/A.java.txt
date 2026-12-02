@@ -1,0 +1,1 @@
+package p; class A { void a(Desk d) { for (W w : d.windows()) w.hide(); } long b(Desk d) { return d.windows().stream().count(); } void c(Desk d) { d.table().values().forEach(W::hide); } void e(Desk d) { d.table().forEach((k, v) -> v.hide()); } void f(javax.swing.JPanel p) { for (Object o : p.getComponents()) {} } }

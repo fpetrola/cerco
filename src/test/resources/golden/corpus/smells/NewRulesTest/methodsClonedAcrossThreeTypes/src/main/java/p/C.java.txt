@@ -1,0 +1,1 @@
+package p; class C { public java.util.List<String> parts() { return java.util.List.of(); } }

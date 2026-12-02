@@ -1,0 +1,9 @@
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shape":
+    kind: interface
+  "p.Shown":
+    kind: interface
+    members:
+      - "show(String): void"

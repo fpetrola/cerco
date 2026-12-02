@@ -1,0 +1,1 @@
+package p; class State { int a; int b; int c; int getA() { return a; } int getB() { return b; } int getC() { return c; } void setA(int a) { this.a = a; } } class Model { int a; int b; int c; int getA() { return a; } int getB() { return b; } int getC() { return c; } int sum() { return a + b + c; } }

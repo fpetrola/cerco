@@ -1,0 +1,1 @@
+package p; class A { int f(int x) { switch (x) { case 1: return 2; default: return 3; } } int g(int x) { return switch (x) { case 1 -> 2; default -> 3; }; } }

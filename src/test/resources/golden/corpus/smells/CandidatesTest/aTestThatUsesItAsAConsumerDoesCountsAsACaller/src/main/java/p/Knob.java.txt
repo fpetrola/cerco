@@ -1,0 +1,1 @@
+package p; public class Knob { public void number(String name, double step) { } public void gone() { } public void kept() { } void a() { number("x", 0.05); number("y", 0.05); } }

@@ -1,0 +1,284 @@
+{
+  "green" : {
+    "label" : "reactor",
+    "green" : true,
+    "parsed" : 12,
+    "frozen" : 3,
+    "solved" : 0,
+    "millis" : 0,
+    "fresh" : [ ],
+    "exempted" : [ ],
+    "owed" : [ ],
+    "notes" : [ ],
+    "problems" : [ ]
+  },
+  "green with notes and exempted" : {
+    "label" : "quick",
+    "green" : true,
+    "parsed" : 1,
+    "frozen" : 0,
+    "solved" : 2,
+    "millis" : 0,
+    "fresh" : [ ],
+    "exempted" : [ {
+      "file" : "src/main/java/p/C.java",
+      "line" : 4,
+      "detail" : "cast to String",
+      "rule" : "no-cast",
+      "key" : "src/main/java/p/C.java|p.C.f|(String) o"
+    } ],
+    "owed" : [ ],
+    "notes" : [ "an exemption expires in 3 days", "a second note" ],
+    "problems" : [ ]
+  },
+  "red, everything" : {
+    "label" : "reactor",
+    "green" : false,
+    "parsed" : 40,
+    "frozen" : 5,
+    "solved" : 1,
+    "millis" : 0,
+    "fresh" : [ {
+      "file" : "src/main/java/p/A.java",
+      "line" : 1,
+      "detail" : "switch on x in p.A.f1(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f1(int)|switch(x)",
+      "missing" : {
+        "do" : "give each value a type that does it",
+        "because" : "the value is compared against constants",
+        "model" : "variation-as-data"
+      }
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 2,
+      "detail" : "switch on x in p.A.f2(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f2(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 3,
+      "detail" : "switch on x in p.A.f3(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f3(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 4,
+      "detail" : "switch on x in p.A.f4(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f4(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 5,
+      "detail" : "switch on x in p.A.f5(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f5(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 6,
+      "detail" : "switch on x in p.A.f6(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f6(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 7,
+      "detail" : "switch on x in p.A.f7(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f7(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 8,
+      "detail" : "switch on x in p.A.f8(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f8(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 9,
+      "detail" : "switch on x in p.A.f9(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f9(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 10,
+      "detail" : "switch on x in p.A.f10(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f10(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 11,
+      "detail" : "switch on x in p.A.f11(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f11(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 12,
+      "detail" : "switch on x in p.A.f12(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f12(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 13,
+      "detail" : "switch on x in p.A.f13(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f13(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 14,
+      "detail" : "switch on x in p.A.f14(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f14(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 15,
+      "detail" : "switch on x in p.A.f15(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f15(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 16,
+      "detail" : "switch on x in p.A.f16(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f16(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 17,
+      "detail" : "switch on x in p.A.f17(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f17(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 18,
+      "detail" : "switch on x in p.A.f18(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f18(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 19,
+      "detail" : "switch on x in p.A.f19(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f19(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 20,
+      "detail" : "switch on x in p.A.f20(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f20(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 21,
+      "detail" : "switch on x in p.A.f21(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f21(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 22,
+      "detail" : "switch on x in p.A.f22(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f22(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 23,
+      "detail" : "switch on x in p.A.f23(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f23(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 24,
+      "detail" : "switch on x in p.A.f24(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f24(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 25,
+      "detail" : "switch on x in p.A.f25(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f25(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 26,
+      "detail" : "switch on x in p.A.f26(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f26(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/A.java",
+      "line" : 27,
+      "detail" : "switch on x in p.A.f27(int)",
+      "rule" : "no-switch",
+      "key" : "src/main/java/p/A.java|p.A.f27(int)|switch(x)"
+    }, {
+      "file" : "src/main/java/p/B.java",
+      "line" : 9,
+      "detail" : "a rule cerco does not know",
+      "rule" : "not-a-rule",
+      "key" : "src/main/java/p/B.java|x"
+    }, {
+      "file" : "src/main/java/p/Broken.java",
+      "line" : 1,
+      "detail" : "does not parse: ';' expected",
+      "rule" : "parseable",
+      "key" : "src/main/java/p/Broken.java"
+    }, {
+      "file" : "src/main/java/p/Things.java",
+      "line" : 3,
+      "detail" : "Things is named in plural",
+      "rule" : "plural-name",
+      "key" : "src/main/java/p/Things.java|p.Things",
+      "missing" : {
+        "do" : "give each value a type that does it",
+        "because" : "the value is compared against constants",
+        "model" : "concept-without-a-class"
+      }
+    } ],
+    "exempted" : [ {
+      "file" : "src/main/java/p/C.java",
+      "line" : 4,
+      "detail" : "cast to String",
+      "rule" : "no-cast",
+      "key" : "src/main/java/p/C.java|p.C.f|(String) o"
+    } ],
+    "owed" : [ {
+      "missing" : [ "Cause: what was missing", "Principle: the design principle at stake" ],
+      "form" : ".cerco/autopsies/pending/2026-11-09-no-switch.md",
+      "rule" : "no-switch",
+      "id" : "2026-11-09-no-switch"
+    }, {
+      "missing" : [ ],
+      "form" : ".cerco/autopsies/2026-11-09-x.md",
+      "rule" : "a-rule",
+      "id" : "2026-11-09-a-rule"
+    } ],
+    "notes" : [ "a note" ],
+    "problems" : [ "a problem", "another problem" ]
+  },
+  "only problems" : {
+    "label" : "module m2",
+    "green" : false,
+    "parsed" : 3,
+    "frozen" : 0,
+    "solved" : 0,
+    "millis" : 0,
+    "fresh" : [ ],
+    "exempted" : [ ],
+    "owed" : [ ],
+    "notes" : [ ],
+    "problems" : [ "exemptions.yaml is not approved" ]
+  },
+  "owed and problems" : {
+    "label" : "reactor",
+    "green" : false,
+    "parsed" : 3,
+    "frozen" : 0,
+    "solved" : 1,
+    "millis" : 0,
+    "fresh" : [ ],
+    "exempted" : [ ],
+    "owed" : [ {
+      "missing" : [ "Cause: what was missing", "Principle: the design principle at stake" ],
+      "form" : ".cerco/autopsies/pending/2026-11-09-no-switch.md",
+      "rule" : "no-switch",
+      "id" : "2026-11-09-no-switch"
+    } ],
+    "notes" : [ ],
+    "problems" : [ "a problem" ]
+  }
+}

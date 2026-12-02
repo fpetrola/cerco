@@ -1,0 +1,1 @@
+package p; class Loop { void stop() {} void clear() {} void go() {} }

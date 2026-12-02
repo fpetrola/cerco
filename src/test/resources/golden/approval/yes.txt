@@ -1,0 +1,332 @@
+--- before
+=== .cerco/autopsies/pending/2026-11-13-no-cast.md
+# Autopsy 2026-11-13-no-cast (no-cast)
+
+<!-- Findings went away. That is the symptom gone, not the cause understood. Read the code around the fix
+and answer: what was missing from the model that let this shape appear, where else it shows, and what
+rule would stop it next time. cerco stays red until every section is filled; then it files this form in
+.cerco/autopsies/ by itself. Places are written path:line, relative to the project root, and must exist. -->
+
+## Symptom
+
+Findings of `no-cast` that went away (written by cerco):
+
+- `src/main/java/p/C.java|p.C.f(Object)|(String) o`
+
+## Cause
+
+The object came in as Object because the caller had no type to say what it really carried, so the method had to cast it back to the text it always was, and every caller paid for it.
+
+model: value-without-a-type
+
+## Context
+
+- src/main/java/p/C.java:3 the method that cast
+- src/main/java/p/A.java:3 where the value comes from
+
+## Same cause elsewhere
+
+none, looked at every caller of C.f and at the other methods of the package
+
+## Principle
+
+A value travels with its type: nobody has to ask again what it is.
+
+## Candidate rule
+
+none: the shape is a choice of the hardware being emulated, read off a manual page, and nothing in the code tells it from a choice of the programmer.
+=== .cerco/sealed/autopsies/2026-11-13-no-cast.owed
+no-cast
+src/main/java/p/C.java|p.C.f(Object)|(String) o
+=== .cerco/sealed/baseline/digests
+generated:42225bcc349f6f696c763571d1cba5c7042d35af0de841ef421ee53659c9a1da	src/main/java/p/A.java
+e4b74207bf6785bc52f3dfd089ecc06b4bfeebd639c6b0ecd1fa897db4a0a3c6	src/main/java/p/B.java
+e86414faf1d766ba1c42cd13f5700ec7c5333a7d67d04660c02a6bca4704d589	src/main/java/p/C.java
+24afde8993fcf8f1499999161c1df10ac9a9d476941a23883e961d1ae5bc2dd9	src/main/java/p/Shown.java
+=== .cerco/sealed/baseline/frozen
+2026-11-13
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+unpromised-member
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/loosened
+no-switch	src/main/java/p/A.java|p.A.f(int)|switch(x)
+unpromised-member	src/main/java/p/A.java|A.f/1
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+fb8f493ab08849dbae39fcefec8d858a90a9fef4b6091f203955d40ce9e29296	project
+=== .cerco/sealed/baseline/unpromised-member.txt
+# cerco baseline v1 unpromised-member: count, key
+1	src/main/java/p/B.java|B.g/1
+1	src/main/java/p/C.java|C.f/1
+=== .cerco/sealed/exemptions.yaml
+exemptions:
+  - rule: no-switch
+    target: src/main/java/p/B.java
+    reason: a human decided the switch stays here, and said so
+    category: decision
+    until: 2027-01-01
+=== .cerco/sealed/surface/_root.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shown":
+    kind: interface
+    members:
+      - "show(String): void"
+=== .cerco/surface/pending/proposal.md
+# Surface proposal
+
+<!-- cerco rewrites Grows on every whole run. Fill the other sections; a person reads them and signs with mvn cerco:approve, or says no and the members are taken back. -->
+
+## Grows
+
+- the project
+  - `p.Shown#hide(): void`
+
+## Need
+
+A view has to take its text away again when the data it shows is gone, and nothing sealed can do that: show only puts text in, so the empty view would keep the last value it was given.
+
+## Considered
+
+p.Shown#show with an empty text: it reads as data.
+
+## Removes
+
+none
+
+## Contract
+
+src/test/java/p/ShownContract.java
+
+--- console
+
+cerco: you are about to sign
+  #1 no-switch on src/main/java/p/B.java, until 2027-01-01 (decision: a human decided the switch stays here, and said so)
+  configuration: fileCeiling=400;methodCeiling=40;utilitySuffixes=[Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc, Tools];factoryPrefixes=[of, from, parse, create, valueOf, copyOf];generatedGlobs=[**/target/**, **/generated-sources/**, **/generated/**];maxExemptions=10;includeTests=false;disabledRules=[];sealedSurface=public
+  and accept: 2 frozen finding(s) left the baseline while their code stayed the same, or because their file is now generated, so a rule or a marking changed, not the code (.cerco/sealed/baseline/loosened, the first: no-switch	src/main/java/p/A.java|p.A.f(int)|switch(x)). A person reviews that change of cerco and accepts it with `mvn cerco:approve`
+  and file, as no rule could catch it: .cerco/autopsies/pending/2026-11-13-no-cast.md
+  and grow the sealed surface, as .cerco/surface/pending/proposal.md asks:
+# Surface proposal
+
+
+
+## Grows
+
+- the project
+  - `p.Shown#hide(): void`
+
+## Need
+
+A view has to take its text away again when the data it shows is gone, and nothing sealed can do that: show only puts text in, so the empty view would keep the last value it was given.
+
+## Considered
+
+p.Shown#show with an empty text: it reads as data.
+
+## Removes
+
+none
+
+## Contract
+
+src/test/java/p/ShownContract.java
+
+
+Type 'yes' to approve: yes
+cerco: approved and recorded in <root>/.cerco/sealed/approved; commit it
+--- approved
+--- the next run
+cerco GREEN: 0 new finding(s) in reactor (3 files, 2 frozen, 0 solved, 1 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
+notes:
+  - #1 no-switch on src/main/java/p/B.java, until 2027-01-01 (decision: a human decided the switch stays here, and said so): covers 1, expires in 49 days (2027-01-01)
+--- tree
+=== .cerco/autopsies/2026-11-13-no-cast.md
+# Autopsy 2026-11-13-no-cast (no-cast)
+
+<!-- Findings went away. That is the symptom gone, not the cause understood. Read the code around the fix
+and answer: what was missing from the model that let this shape appear, where else it shows, and what
+rule would stop it next time. cerco stays red until every section is filled; then it files this form in
+.cerco/autopsies/ by itself. Places are written path:line, relative to the project root, and must exist. -->
+
+## Symptom
+
+Findings of `no-cast` that went away (written by cerco):
+
+- `src/main/java/p/C.java|p.C.f(Object)|(String) o`
+
+## Cause
+
+The object came in as Object because the caller had no type to say what it really carried, so the method had to cast it back to the text it always was, and every caller paid for it.
+
+model: value-without-a-type
+
+## Context
+
+- src/main/java/p/C.java:3 the method that cast
+- src/main/java/p/A.java:3 where the value comes from
+
+## Same cause elsewhere
+
+none, looked at every caller of C.f and at the other methods of the package
+
+## Principle
+
+A value travels with its type: nobody has to ask again what it is.
+
+## Candidate rule
+
+none: the shape is a choice of the hardware being emulated, read off a manual page, and nothing in the code tells it from a choice of the programmer.
+=== .cerco/sealed/approved
+#cerco approval: a human signed the exemptions and the configuration as they stand
+#<stored at>
+by=a person
+config=9b395ceef6f08c4b12f4090d1fc2902c225ed5c1a011ef53eb7281aa633bb9f9
+exemptions=45337dc1cc1e84e79091a1f4a5b3121f17d578dd3270800939d5e6d243288074
+on=2026-11-13
+=== .cerco/sealed/baseline/digests
+generated:42225bcc349f6f696c763571d1cba5c7042d35af0de841ef421ee53659c9a1da	src/main/java/p/A.java
+e4b74207bf6785bc52f3dfd089ecc06b4bfeebd639c6b0ecd1fa897db4a0a3c6	src/main/java/p/B.java
+e86414faf1d766ba1c42cd13f5700ec7c5333a7d67d04660c02a6bca4704d589	src/main/java/p/C.java
+24afde8993fcf8f1499999161c1df10ac9a9d476941a23883e961d1ae5bc2dd9	src/main/java/p/Shown.java
+a949c4d97d74e762c3b4a29b80f13aac40d04f45f943d9649581f67779d7e56b	src/test/java/p/ShownContract.java
+=== .cerco/sealed/baseline/frozen
+2026-11-13
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+unpromised-member
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+32430c8a524a74eac0998cf36d8b653bb0aef8d6089551ada965e0b84c3f64ee	project
+=== .cerco/sealed/baseline/unpromised-member.txt
+# cerco baseline v1 unpromised-member: count, key
+1	src/main/java/p/B.java|B.g/1
+1	src/main/java/p/C.java|C.f/1
+=== .cerco/sealed/exemptions.yaml
+exemptions:
+  - rule: no-switch
+    target: src/main/java/p/B.java
+    reason: a human decided the switch stays here, and said so
+    category: decision
+    until: 2027-01-01
+=== .cerco/sealed/surface/_root.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shown":
+    kind: interface
+    members:
+      - "hide(): void"
+      - "show(String): void"
+=== .cerco/sealed/surface/signed/0001.md
+# Surface proposal, signed by a person on 2026-11-13
+
+<!-- cerco rewrites Grows on every whole run. Fill the other sections; a person reads them and signs with mvn cerco:approve, or says no and the members are taken back. -->
+
+## Grows
+
+- the project
+  - `p.Shown#hide(): void`
+
+## Need
+
+A view has to take its text away again when the data it shows is gone, and nothing sealed can do that: show only puts text in, so the empty view would keep the last value it was given.
+
+## Considered
+
+p.Shown#show with an empty text: it reads as data.
+
+## Removes
+
+none
+
+## Contract
+
+src/test/java/p/ShownContract.java
+

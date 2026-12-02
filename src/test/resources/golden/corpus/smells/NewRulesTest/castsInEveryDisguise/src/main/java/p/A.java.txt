@@ -1,0 +1,1 @@
+package p; import java.util.stream.Stream; class A { Object o; A() { String s = (String) o; int i = (int) 3L; Object e = Element.class.cast(o); Stream.of(o).map(Element.class::cast).count(); Class<A> c = A.class; c.cast(o); } }

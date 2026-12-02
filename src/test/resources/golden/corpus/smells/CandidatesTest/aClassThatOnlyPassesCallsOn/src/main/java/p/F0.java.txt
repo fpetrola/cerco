@@ -1,0 +1,1 @@
+package p; class Front { private final Back back = new Back(); void a() { back.a(); } int b() { return back.b(); } void c(int n) { this.back.c(n); } } class Works { Back back; void a() { back.a(); } int b() { return 1; } void c() { back.c(1); } }

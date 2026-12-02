@@ -1,0 +1,1 @@
+package p; class Shape { boolean round() { return this instanceof Circle; } } class Circle extends Shape {} class Square extends Shape { boolean like(Shape other) { return other instanceof Circle; } }

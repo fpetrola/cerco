@@ -1,0 +1,21 @@
+--- exemptions only
+=== .cerco/sealed/approved
+#cerco approval: a human signed the exemptions and the configuration as they stand
+#<stored at>
+by=a person
+exemptions=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+on=2026-11-09
+--- exemptions and configuration
+=== .cerco/sealed/approved
+#cerco approval: a human signed the exemptions and the configuration as they stand
+#<stored at>
+by=a person
+config=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+exemptions=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+on=2026-11-09
+--- neither
+=== .cerco/sealed/approved
+#cerco approval: a human signed the exemptions and the configuration as they stand
+#<stored at>
+by=someone
+on=2026-11-09

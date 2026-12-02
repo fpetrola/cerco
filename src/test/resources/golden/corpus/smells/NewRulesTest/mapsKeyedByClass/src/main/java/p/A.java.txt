@@ -1,0 +1,1 @@
+package p; import java.util.*; class A { Map<Class<?>, Runnable> byType = new HashMap<>(); Map<String, Runnable> byName; void f(Map<Class<? extends A>, A> m) {} }

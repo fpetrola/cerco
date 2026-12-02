@@ -1,0 +1,1 @@
+package p; class F { public String toString() { return ""; } }

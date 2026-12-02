@@ -1,0 +1,1 @@
+package p; interface Shape {} class Circle implements Shape { void draw() { a(); b(); c(); d(); e(); f(); } void fill() { a(); b(); c(); d(); e(); f(); } } class Square implements Shape { void draw() { a(); b(); c(); d(); e(); f(); } } class Clock { void tick() { a(); b(); c(); d(); e(); f(); } }

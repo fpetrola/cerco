@@ -1,0 +1,1 @@
+package p; class Other { void run(java.util.List<Integer> l, Buffer b) { l.forEach(this::wind); wind(1); wind(1); } void wind(int by) { } }

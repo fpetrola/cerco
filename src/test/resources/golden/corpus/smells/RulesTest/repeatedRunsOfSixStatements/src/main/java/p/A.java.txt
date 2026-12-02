@@ -1,0 +1,1 @@
+package p; class A { void one() { a(); b(); c(); d(); e(); f(); } void a() {} }

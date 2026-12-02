@@ -1,0 +1,1 @@
+package p; class Core { void set(String option) { if (option.equals("turbo")) { } } boolean fast(String option) { return "turbo".equals(option) || option.equals("once"); } int f(String o) { switch (o) { case "turbo": return 1; default: return 0; } } String label() { return "turbo"; } }

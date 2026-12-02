@@ -1,0 +1,1 @@
+package p; class Synth { Buffer b; int read(int[] out, int count, boolean stereo) { return b.read(out, count, stereo); } }

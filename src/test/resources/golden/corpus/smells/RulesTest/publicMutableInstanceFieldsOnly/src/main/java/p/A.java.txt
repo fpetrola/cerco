@@ -1,0 +1,1 @@
+package p; class A { public int a; public final int b = 1; public static int c; private int d; }

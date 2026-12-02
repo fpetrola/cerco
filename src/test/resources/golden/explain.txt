@@ -1,0 +1,360 @@
+cerco rules (baseline frozen on 2026-11-20):
+
+parseable  (frozen: 0)
+  principle: the gate sees every file
+  what: a source file the parser rejects cannot be checked, so it fails until it parses
+  do: fix the syntax, or if the file uses a newer Java than the parser knows, report it as a gate limitation
+
+no-package-cycles  (frozen: 0)
+  principle: low coupling: dependencies point one way
+  what: two or more packages that import each other cannot be built, tested or understood separately; the cycle is one tangled module with several names
+  do: find the dependency that points upward, and move the thing it needs down into the lower package, or invert it behind an interface the lower package declares
+  may hide knowledge-without-one-owner: when both packages need one concept -> move it to one of them, or to a third package both depend on
+
+no-mutable-static  (frozen: 0)
+  principle: encapsulation: state belongs to an object, not to the program
+  what: a static field that is not final is global mutable state: every class can change it and none owns it
+  do: make it an instance field of the object that owns that state and pass the object to whoever needs it; a true constant becomes static final
+  may hide knowledge-without-one-owner: when it is state the whole program shares -> an object that owns it, handed to whoever needs it
+  may hide behaviour-not-on-owner: when callers change it to get something done -> a method of its owner
+
+no-public-mutable-field  (frozen: 0)
+  principle: encapsulation: an object changes its own state
+  what: a public field that is not final lets any class rewrite the object's state behind its back
+  do: make the field private and give the object a method that does the thing callers were doing with the field; if the object is only data, make it a record
+  may hide behaviour-not-on-owner: when callers change the field to get something done -> a method that does that thing
+
+no-instanceof  (frozen: 4)
+  principle: polymorphism: the object decides, the caller does not inspect it
+  what: instanceof, and comparing getClass() results, dispatch on the type from outside the type; every new subtype then has to be remembered at every such place
+  do: declare the behaviour as a method of the common type and implement it in each subtype, or dispatch with a visitor the subtypes accept; a sealed hierarchy makes the set of cases explicit
+  may hide dispatch-from-outside: when the tested type is a kind of a family of the project, asked in one place -> a method on the common type, implemented by each subtype
+  may hide dispatch-from-outside: when the family is asked in several places, already accepts a visitor, or cannot depend on the module that asks -> a visitor the family accepts: each place that asks becomes one visitor
+  may hide structure-walked-from-outside: when the value is the project's but arrives as less than it is: picked out of a mixed collection, or declared wider -> whoever holds it keeps it typed, or hands out the typed view
+  may hide variation-as-data: when the test stands for a capability rather than a kind -> a method every element answers, with the empty answer in the common type
+  may hide concept-without-a-class: when the tested type is a library's, so no method can be added to it -> a type of the project for what arrives, given where it comes in, once; the rest asks that type
+  may hide value-without-a-type: when the value travels as Object and is cast back where it is used -> the type it has, declared all the way: a parameter per type, a typed setting, a generic holder
+
+no-type-code  (frozen: 0)
+  principle: polymorphism: the object decides, the caller does not inspect it
+  what: getClass() used for anything but a name in a message, or a type code (getNodeType(), getKind(), getTagName(), a class name) compared with == or equals, is instanceof spelled differently: the caller still enumerates the kinds of thing it may receive
+  do: give the common type a method that each kind answers in its own way, or wrap the foreign objects (DOM nodes, Swing components) in your own types at the boundary, once, and dispatch on those
+  may hide variation-as-data: when every case only answers a value, or the place asks whether the value is one of some -> a field or a method on the enum or type, answered by each case
+  may hide variation-as-data: when the cases do different work, and the value is fixed for the object's life -> subtypes, or a body per constant: each case becomes the one that does its work
+  may hide state-without-an-object: when the branches reassign the value they test -> a state object per value, each knowing what comes next
+  may hide state-without-an-object: when the arms test whether something is there -> a null object, or a mandatory collaborator
+  may hide value-without-a-type: when the cases are strings, numbers or loose constants -> a type or an enum for the value, owning what the cases decide
+  may hide variation-as-data: when a request named by a text is dispatched to the action that serves it -> a command per request, registered under its name and looked up once
+  may hide dispatch-from-outside: when the cases are types -> a method on the common type, or a visitor the family accepts
+  may hide concept-without-a-class: when the kinds or the constants are a library's, so no behaviour can be added to them -> a type of the project at the boundary, made once from the library's, and the decision on that
+
+no-cast  (frozen: 0)
+  principle: polymorphism: a value is used through the type it was declared as
+  what: a cast to a reference type, `Type.class.cast(x)` or `Type.class::cast` says the caller knows better than the type system which subtype it holds; it is instanceof with the check left out
+  do: declare the variable, field or parameter with the type you need, let the producer return that type, or move the behaviour into the type so nobody has to narrow it; a cast of a primitive is not a dispatch
+  may hide dispatch-from-outside: when the tested type is a kind of a family of the project, asked in one place -> a method on the common type, implemented by each subtype
+  may hide dispatch-from-outside: when the family is asked in several places, already accepts a visitor, or cannot depend on the module that asks -> a visitor the family accepts: each place that asks becomes one visitor
+  may hide structure-walked-from-outside: when the value is the project's but arrives as less than it is: picked out of a mixed collection, or declared wider -> whoever holds it keeps it typed, or hands out the typed view
+  may hide variation-as-data: when the test stands for a capability rather than a kind -> a method every element answers, with the empty answer in the common type
+  may hide concept-without-a-class: when the tested type is a library's, so no method can be added to it -> a type of the project for what arrives, given where it comes in, once; the rest asks that type
+  may hide value-without-a-type: when the value travels as Object and is cast back where it is used -> the type it has, declared all the way: a parameter per type, a typed setting, a generic holder
+
+no-type-keyed-map  (frozen: 0)
+  principle: polymorphism: behaviour lives in the type, not in a table that looks the type up
+  what: a Map whose key is a Class (a registry of handlers by type, a service locator by interface) is a switch on the type with the cases moved into a data structure; the lookup still needs a cast to use what it finds
+  do: put the behaviour on the type itself, or on an adapter you construct at the boundary where the object enters; if the set of types is open, a visitor the types accept keeps the dispatch inside them
+  may hide dispatch-from-outside: when the tested types are the project's and share a supertype -> a method on the common type; a visitor when two or more operations test the same family, or when the hierarchy cannot see the caller's module
+  may hide structure-walked-from-outside: when you are picking elements out of a collection another object owns -> its owner keeps or hands out the typed view
+  may hide variation-as-data: when the test stands for a capability rather than a kind -> a method every element answers, or a role the owner knows its members by
+
+no-switch  (frozen: 2)
+  principle: polymorphism: each case is a type that knows its own behaviour
+  what: a switch over an enum, a type or a code enumerates the cases where it is used; the same enumeration tends to reappear at every use and each new case has to find them all
+  do: give the enum or the hierarchy a method and let each case implement it, or map each case to the object that handles it; a decoder at the edge of the system that must be a table is a human's exemption
+  may hide variation-as-data: when every case only answers a value, or the place asks whether the value is one of some -> a field or a method on the enum or type, answered by each case
+  may hide variation-as-data: when the cases do different work, and the value is fixed for the object's life -> subtypes, or a body per constant: each case becomes the one that does its work
+  may hide state-without-an-object: when the branches reassign the value they test -> a state object per value, each knowing what comes next
+  may hide state-without-an-object: when the arms test whether something is there -> a null object, or a mandatory collaborator
+  may hide value-without-a-type: when the cases are strings, numbers or loose constants -> a type or an enum for the value, owning what the cases decide
+  may hide variation-as-data: when a request named by a text is dispatched to the action that serves it -> a command per request, registered under its name and looked up once
+  may hide dispatch-from-outside: when the cases are types -> a method on the common type, or a visitor the family accepts
+  may hide concept-without-a-class: when the kinds or the constants are a library's, so no behaviour can be added to them -> a type of the project at the boundary, made once from the library's, and the decision on that
+
+no-conditional-chain  (frozen: 0)
+  principle: polymorphism: a set of cases is a set of types, not a ladder of conditions
+  what: an if / else if chain of 3 or more branches is a switch without the keyword; every new case has to be remembered here, and the chain grows at every such place
+  do: give each case an object that knows its own answer and let the caller ask one of them, or keep two branches at most: a guard clause and the one thing the method does
+  may hide variation-as-data: when every case only answers a value, or the place asks whether the value is one of some -> a field or a method on the enum or type, answered by each case
+  may hide variation-as-data: when the cases do different work, and the value is fixed for the object's life -> subtypes, or a body per constant: each case becomes the one that does its work
+  may hide state-without-an-object: when the branches reassign the value they test -> a state object per value, each knowing what comes next
+  may hide state-without-an-object: when the arms test whether something is there -> a null object, or a mandatory collaborator
+  may hide value-without-a-type: when the cases are strings, numbers or loose constants -> a type or an enum for the value, owning what the cases decide
+  may hide variation-as-data: when a request named by a text is dispatched to the action that serves it -> a command per request, registered under its name and looked up once
+  may hide dispatch-from-outside: when the cases are types -> a method on the common type, or a visitor the family accepts
+  may hide concept-without-a-class: when the kinds or the constants are a library's, so no behaviour can be added to them -> a type of the project at the boundary, made once from the library's, and the decision on that
+
+no-static-method  (frozen: 0)
+  principle: objects over procedures: behaviour lives with the state it works on
+  what: a non-private static method is a procedure: it has no object, so its inputs travel as parameters and its callers cannot substitute it; factories of the enclosing type and main are the exceptions
+  do: make it an instance method of the type whose data it uses, or turn the parameters it keeps receiving into an object with this as its method; a factory keeps a factory name (of, from, parse, create, valueOf, copyOf) or returns its own type
+  may hide behaviour-not-on-owner: when a parameter is an object of the project -> an instance method of that object
+  may hide value-without-a-type: when it computes on primitives or strings that mean something -> a value object that owns the computation
+
+no-utility-class  (frozen: 0)
+  principle: cohesion: a class is a concept with one responsibility, and its name says which
+  what: a name ending in Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc, Tools names a place to put functions, not a thing the program is about; such classes attract whatever has no home and never cohere
+  do: find the concept the functions act on and move them onto it, or name the object by what it is (a Parser, a Ledger, a Route) and give it the state those functions kept passing around
+  may hide behaviour-not-on-owner: when a parameter is an object of the project -> an instance method of that object
+  may hide value-without-a-type: when it computes on primitives or strings that mean something -> a value object that owns the computation
+
+no-constant-holder  (frozen: 0)
+  principle: cohesion: a type is behaviour around state, not a namespace for values
+  what: a class or interface with fields and no methods, every field static final, is a utility class by another name: the behaviour that gives those constants meaning lives somewhere else and reads them from outside
+  do: move each constant next to the behaviour that uses it, or make the constants objects (an enum, a value type) that carry that behaviour; a marker string belongs to the class that reads and writes the mark
+  may hide knowledge-without-one-owner: when each constant belongs to a concept of its own -> move it to its owner, or make the set an enum
+  may hide value-without-a-type: when the constants are values of one kind -> an enum or a value type
+
+no-swallowed-exception  (frozen: 0)
+  principle: honesty: a failure is answered or passed on, never hidden
+  what: a catch block that does not rethrow and never uses the exception turns a failure into silence; the program goes on in a state nobody chose
+  do: rethrow it wrapped in the exception your layer speaks, or handle it for real using what it says; if the failure truly does not matter, say so in a return value the caller can see
+
+no-ignored-result  (frozen: 0)
+  principle: honesty: a method that reports failure is heard
+  what: a statement that calls one of this project's methods returning boolean or Optional and drops the result turns a reported failure into silence; the bug shows up later, somewhere else, with no message
+  do: act on the answer (branch, throw, log at least), or change the method: one that cannot fail returns void, one that must fail throws
+
+no-null-return  (frozen: 0)
+  principle: honesty: a method's type tells the whole truth about what it returns
+  what: `return null` hides an absence inside a type that claims presence; every caller then needs a check the compiler cannot demand, and the one that forgets fails far from here
+  do: return an Optional, an empty collection or a null object that behaves as nothing; a visitor with nothing to return is a visitor over Void and should not exist, give it a result type
+  may hide variation-as-data: when absence is a case of the domain (nothing found, nothing plugged) -> a null object or a special case that does the empty thing
+  may hide state-without-an-object: when what is returned is null until something arrives -> make it mandatory, or split the object into its two phases
+
+no-suppressed-warning  (frozen: 0)
+  principle: honesty: the compiler's warnings are findings too
+  what: @SuppressWarnings silences unchecked casts, raw types and the rest at the one place that could fix them; the problem stays and stops being visible
+  do: fix what the compiler warned about: type the collection, drop the raw type, remove the unused member; where a library forces a raw type, wrap it once in a typed class of your own at the boundary
+
+no-repeated-statements  (frozen: 0)
+  principle: abstraction: a thing done twice has a name
+  what: a run of 6 consecutive statements that also appears elsewhere is a method nobody extracted; the two copies will drift apart
+  do: extract the run into one method and call it from both places; if the copies differ in a detail, that detail is the parameter
+  may hide shape-repeated: when both copies sit in one member -> a method of that type the member calls twice, or a loop over what differs
+  may hide shape-repeated: when both copies sit in members of one type -> one method of that type both members call
+  may hide shape-repeated: when they sit in types of one hierarchy -> pull it up into the common type, as a template method when a step varies
+  may hide concept-without-a-class: when they sit in unrelated types -> an object both are built from, which does this once
+
+no-cloned-methods  (frozen: 0)
+  principle: abstraction: a thing done twice has a name, even when it is one line long
+  what: a method with the same name and the same body in 3 or more types is the same decision taken separately each time; when it changes, some copies will be forgotten
+  do: make it a default method of the interface they share, or pull the common part into a type they are built from; if the copies are truly independent decisions, their bodies should say so by differing
+  may hide shape-repeated: when the copies differ only in literals or names -> one method, the difference a parameter
+  may hide shape-repeated: when they differ in a call -> a strategy, a lambda, or a template method in a common supertype
+  may hide shape-repeated: when they sit in sibling types -> pull it up into the supertype, or a default method
+  may hide concept-without-a-class: when they sit in unrelated types -> an object both are built from
+
+flag-driven-from-outside  (frozen: 0)
+  principle: single owner of a concept: a state and its transitions belong to the object that holds the state
+  what: another class calls a bare setter of a boolean field with true or false: the flag is a protocol driven from outside, its transitions are scattered over the callers and nothing guarantees they all happen
+  do: give the owner a method named after the transition (enableInterrupt(), instructionRan(), close()) that changes the flag and whatever goes with it, and a query for what the flag decides; drop the setter
+  may hide behaviour-not-on-owner: when what is asked and what is decided belong to the same object -> give the owner the operation and call it
+  may hide state-without-an-object: when a flag or a mode of the owner is being driven -> the owner changes its own mode, or the mode becomes an object
+
+ask-then-tell  (frozen: 0)
+  principle: tell, don't ask: an object that holds a state owns its transitions
+  what: an if asks another object for a property and then sets that property on it: the transition is decided by the caller, and each caller keeps its own copy of it
+  do: give the owner a method named for what happens (wake(), takeNmi(), open()) that checks and changes its own state, and call that instead of asking and setting
+  may hide behaviour-not-on-owner: when what is asked and what is decided belong to the same object -> give the owner the operation and call it
+  may hide state-without-an-object: when a flag or a mode of the owner is being driven -> the owner changes its own mode, or the mode becomes an object
+
+property-shuffle  (frozen: 0)
+  principle: tell, don't ask: a transition between two parts of an object's state belongs to that object
+  what: a property of another object is set to a different property of that same object: the caller moves state inside an object it does not own
+  do: give the object a method named for the transition (enterNmi(), leaveNmi(), restore()) and call it
+  may hide behaviour-not-on-owner: when what is asked and what is decided belong to the same object -> give the owner the operation and call it
+  may hide state-without-an-object: when a flag or a mode of the owner is being driven -> the owner changes its own mode, or the mode becomes an object
+  may hide knowledge-without-one-owner: when the two properties hold the same fact -> one property, the other derived
+
+notified-by-caller  (frozen: 0)
+  principle: a change of state and its announcement are one operation of the object that owns the state
+  what: a setter on another object followed by the caller's own notify/fire/publish: the caller announces a change that is not its own, and every other caller making it stays silent
+  do: let the object whose state changes announce it (listeners on that object, or the setter firing), and subscribe the one that used to announce
+  may hide protocol-by-convention: when the change and the notice must always go together -> the owner announces its own changes
+
+borrowed-mode  (frozen: 0)
+  principle: tell, don't ask: what a caller does with another object's mode switched for a moment is an operation of that object
+  what: another object's mode is saved in a local, changed, and set back from the local: the caller borrows it around a call the object should offer itself
+  do: give the object the operation the borrow surrounds (writeUnheard(v), measureCompact()) and call it
+  may hide protocol-by-convention: when the mode is set, used and restored around some work -> one operation of the owner that takes the work and restores itself (execute-around)
+  may hide state-without-an-object: when the borrowed mode is a phase the object goes through -> the phase as an object of its own
+
+refiltered-by-type  (frozen: 0)
+  principle: a container that needs its parts by kind keeps them by kind
+  what: several loops over the same collection test each element for the same type: which elements are of that kind is a fact the class re-derives every time instead of keeping
+  do: keep the elements of that kind where they are added and removed (a typed list or map) and ask it
+  may hide structure-walked-from-outside: when the collection is another object's -> its owner keeps the typed subset, or offers the walk
+  may hide dispatch-from-outside: when each loop then does something different per type -> a visitor the elements accept
+
+key-holds-value  (frozen: 0)
+  principle: one owner per fact: an object built from another answers for that link itself
+  what: a key built from a value is stored with that value in a map or registry: the map copies a link the key already holds
+  do: let the key answer the value it was built from (core.machine()), and drop the map and its upkeep
+  may hide knowledge-without-one-owner: when the key already holds the value it is stored with -> ask the key, drop the map
+
+enum-decided-outside  (frozen: 0)
+  principle: polymorphism over type tests: what is decided per constant is the constant's behaviour
+  what: the same constants of an enum are decided over in several places of one file: each place keeps its own copy of what every constant means
+  do: give the enum the behaviour (a method, or a field per constant) and call it where the switches were
+  may hide variation-as-data: when every case only answers a value, or the place asks whether the value is one of some -> a field or a method on the enum or type, answered by each case
+  may hide variation-as-data: when the cases do different work, and the value is fixed for the object's life -> subtypes, or a body per constant: each case becomes the one that does its work
+  may hide state-without-an-object: when the branches reassign the value they test -> a state object per value, each knowing what comes next
+  may hide state-without-an-object: when the arms test whether something is there -> a null object, or a mandatory collaborator
+  may hide value-without-a-type: when the cases are strings, numbers or loose constants -> a type or an enum for the value, owning what the cases decide
+  may hide variation-as-data: when a request named by a text is dispatched to the action that serves it -> a command per request, registered under its name and looked up once
+  may hide dispatch-from-outside: when the cases are types -> a method on the common type, or a visitor the family accepts
+  may hide concept-without-a-class: when the kinds or the constants are a library's, so no behaviour can be added to them -> a type of the project at the boundary, made once from the library's, and the decision on that
+
+file-length  (frozen: 2)
+  principle: cohesion: one file, one concept
+  what: a file over 400 lines holds more than one responsibility; files the baseline froze longer may only shrink
+  do: split it along the responsibilities it already has: the groups of methods that share fields are the classes waiting to be named
+  may hide concept-without-a-class: when some fields and the methods using them go together -> extract the class each group forms
+  may hide behaviour-not-on-owner: when many methods work on another object's data -> move them to the object they are handed
+
+method-length  (frozen: 1)
+  principle: cohesion: a method does one thing, and says which in its name
+  what: a method over 40 lines is several steps that each deserve a name; methods the baseline froze longer may only shrink
+  do: extract each step into a method named for what it does; if the steps share many locals, they are an object
+  may hide procedure-instead-of-model: when the method narrates steps (comments, paragraphs, many locals) -> a method per step named by what it does; an object named by the concept when the steps share three or more locals
+  may hide behaviour-not-on-owner: when it asks one other object many things -> move that part to the object it asks
+  may hide concept-without-a-class: when it fills an object through setters, or unpacks one into many arguments -> a constructor or a method of that object
+
+flag-argument  (frozen: 0)
+  principle: a method does one thing: which one the caller wants is said by the method it calls
+  what: a method that is not private branches on its own boolean parameter: it is two methods behind one name, and every caller has to know what true means
+  do: two methods, each named for what it does; when the flag is the state of something, the object that has that state decides and the parameter goes away
+  may hide variation-as-data: when the caller picks one of two behaviours with true or false -> two methods, each named for what it does; or the object whose state the flag is decides
+
+maps-keyed-alike  (frozen: 0)
+  principle: what is known about one thing is kept in one place, by an object of its own
+  what: a type holds 2 or more maps with the same kind of key: what belongs to one key is spread over them, and every change has to keep them in step
+  do: a class for what the maps hold about one key, kept in a single map; or, when the key is a type of the project, fields of the key itself
+  may hide concept-without-a-class: when the maps hold, each, one aspect of the same thing -> a class for that thing, in one map; or fields of the key when the key is the project's
+
+named-by-text  (frozen: 0)
+  principle: a case of the domain has a type: its name is written once, where it is declared
+  what: the same text is compared (equals, a case) in 2 or more members: it names a case of the domain that has no type, and a misspelling in one place is a case nobody handles
+  do: an enum or a type for what the text names, which owns what the comparisons decide; the text is read into it once, at the edge
+  may hide value-without-a-type: when a text names a case of the domain in several places -> an enum or a type for it, owning what the comparisons decide
+
+handed-out-whole  (frozen: 0)
+  principle: an object answers questions about what it holds; it does not hand its insides over
+  what: a method that is not private returns a collection the object keeps in a field, itself and not a view: every client can walk it and change it behind the owner's back
+  do: give the owner the operations its clients perform on the collection (a query with a name, an action for each element, adding and removing); what is still handed out is a view nobody can change
+  may hide structure-walked-from-outside: when the object keeps a collection and its clients work on it directly -> the operations the clients need, on the owner
+
+absence-as-state  (frozen: 0)
+  principle: an object is whole: a collaborator it may lack is a state it is in, and a state is an object
+  what: a field compared with null in 2 or more methods of its class: the object lives two lives, with and without it, and each method asks which one it is in
+  do: decide what the absence is: a collaborator present once the object is built goes in the constructor; an optional one becomes a null object doing the empty thing; a phase of the object becomes its own object
+  may hide state-without-an-object: when the field is always set once the object is in use -> make it a constructor argument, or build the object only when it can have it
+  may hide state-without-an-object: when the collaborator is truly optional -> a null object that does the empty thing, so no method asks
+  may hide state-without-an-object: when the object goes through phases (before and after something arrives) -> an object per phase, or two classes, the second built from the first
+
+reached-through  (frozen: 0)
+  principle: information hiding: talk to an object, not to its parts
+  what: calls made through a field of another object (`a.b.m()`) from 2 or more members: `a` exposes `b`, and every caller depends on how `a` is made
+  do: if the callers only want `b`, give them `b` instead of `a`; if they want something done, `a` offers the operation and delegates to its part
+  may hide behaviour-not-on-owner: when the callers want something done that `a` could do -> a method of `a` that delegates to `b`
+  may hide knowledge-without-one-owner: when the callers only ever use `b`, never `a` itself -> hand them `b`: their collaborator is the part, not the whole
+  may hide concept-without-a-class: when `a` is a bag of parts with no behaviour of its own -> decide what `a` is for; its parts go to whoever owns them
+
+walked-from-outside  (frozen: 0)
+  principle: a structure knows how to walk itself; its clients say what to do, not how to get there
+  what: what one method of the project hands out is walked (for-each, stream, forEach) in 3 or more members of other types: each one writes the same walk over the same insides
+  do: give the owner the operation the walks perform (a query with a name, an internal iterator, a method that takes what to do), or a visitor when the walks do different things to different elements
+  may hide structure-walked-from-outside: when the walks look for, count or filter the same things -> a named query on the owner
+  may hide structure-walked-from-outside: when the walks do something to every element -> an internal iterator on the owner (each(action)), or a composite that does it itself
+  may hide dispatch-from-outside: when the walks treat each kind of element differently -> a visitor the elements accept, walked by the owner
+
+enum-decided-across  (frozen: 0)
+  principle: polymorphism over type tests: what is decided per constant is the constant's behaviour
+  what: the constants of one enum of the project are decided over (switch, ==) in 2 or more members anywhere: each keeps its own copy of what every constant means
+  do: give the enum the behaviour (a method, a field per constant, or a body per constant) and call it where the decisions were
+  may hide variation-as-data: when every place asks what a constant means (a value, a label, a capability) -> a field or a method on the enum, answered by each constant
+  may hide variation-as-data: when the places do different things per constant -> a body per constant, or a strategy each constant holds
+  may hide state-without-an-object: when the enum is a mode some object switches between -> a state object per constant
+
+kept-together  (frozen: 0)
+  principle: things that travel together are one thing, with a type and a name
+  what: 3 or more types of different families each keep the same 3 or more fields: a group that travels together without a type, handed to every holder piece by piece
+  do: a type for the group, named for what it is, that the holders keep whole and ask; what they did with the pieces becomes its behaviour
+  may hide concept-without-a-class: when several types keep the same group of fields -> a type for the group, kept whole by each holder
+
+data-without-behaviour  (frozen: 0)
+  principle: data and what is done with it live together: an object is asked to do, not asked what it has
+  what: a member asks 3 or more things of an object of the project that has only fields and accessors: the work on that data is written outside the class that holds it
+  do: move what the member does with those values into the class that holds them, as a method named for it
+  may hide behaviour-not-on-owner: when one class holds the data and another does the work on it -> the work becomes a method of the class that holds the data
+
+state-asked-across-methods  (frozen: 0)
+  principle: an object that behaves in several ways is several objects: none of them asks which one it is
+  what: a field is tested, as a flag or against named constants, in 3 or more methods of its own class: the class is several behaviours in one, and each method asks which is on
+  do: when the field changes, a state object per value the methods delegate to; when it is fixed at construction, a subclass or a strategy per value
+  may hide state-without-an-object: when the field changes while the object lives, and methods behave by it -> a state object per value, which the methods delegate to and which knows what comes next
+  may hide variation-as-data: when the field is fixed when the object is built, and methods behave by it -> a subclass or a strategy per value, chosen once where the object is made
+
+condition-repeated  (frozen: 0)
+  principle: a question asked of an object has a name, and the object answers it
+  what: the same condition, composed of two or more things other objects answer, is written in 2 or more members: a question with no name, composed again by everyone who asks it
+  do: a method named for the question on the object that holds the answers; the members ask that
+  may hide behaviour-not-on-owner: when several places compose the same question from one object's answers -> a query on that object, named for what is asked
+
+visitor-handed-parts  (frozen: 0)
+  principle: a visitor resolves the type and receives only the instance; the state is asked of the object
+  what: a call to a visitor that passes `this` together with other arguments: the visited object is taken apart for the visitor instead of being visited
+  do: pass only `this` (visitX(X)) and let the visitor ask the object through its interface; walk what is inside with nested visits (part.accept(partVisitor)) that hand a value, never the object and its parts
+  may hide behaviour-not-on-owner: when the visited type's interface declares nothing and its parts travel as arguments -> the visited interface says what can be asked of it, and the visitor receives only the instance
+
+one-accept  (frozen: 0)
+  principle: only the element knows its structure: it has one accept, visits itself and has the visitor accepted by its parts
+  what: a type with several accept methods taking visitors: each extra one opens a part of its structure to whoever wants to walk it
+  do: keep one accept(visitor) that visits the element and then has its parts accept the visitor; a visitor that does not care for a part does nothing when it visits it
+  may hide structure-walked-from-outside: when callers pick which accept to call, so they know how the element is built -> a single accept that walks the whole element, and visitors that ignore what they do not need
+
+plural-name  (frozen: 0)
+  principle: each thing of the domain is an object: a name in plural says the one it is made of is missing
+  what: a class, interface, enum or record named in plural that keeps many, hands them out, takes a position, or is an enum: the element in singular has no type, so the collection is run by index from outside it
+  do: find the concept in singular (a title on the bar, a window, a key) and make it an object with its own behaviour; the collection walks its elements (a visitor) instead of answering by index; name the whole by its role (bar, stack, group, style) or, for an enum, in singular: each value is one. Renaming without that redesign is not a fix
+  may hide concept-without-a-class: when methods take or answer a position, and parallel lists keep the parts of each element -> one object per element, which knows what the index used to look up
+
+kept-by-index  (frozen: 0)
+  principle: tell, don't ask: an element with behaviour of its own is an object the collection hands out or walks, never a position others keep and pass back
+  what: a non-private method that takes an int and indexes with it a collection the type keeps, or that answers a position (OptionalInt, an indexOf) for the caller to hand back
+  do: callers keep a position and hand it back: the element at that position is missing as an object; give it the behaviour and hand it out (or walk the elements with a visitor)
+  may hide concept-without-a-class: when callers keep ints and pass them back to the type that gave them -> an object per element, with what the index used to look up
+
+Exemptions: .cerco/sealed/exemptions.yaml, each with a rule, a target glob, a reason, a category (false-positive, migration, decision) and one limit (until, untilVersion or budget), signed by a human with `mvn cerco:approve` at a terminal. The file looks like this:
+
+exemptions:
+  - rule: no-cast
+    target: vista-swing/src/main/java/com/fpetrola/vista/swing/ComponentKind.java
+    reason: the decoder between Swing's hierarchy, which is not ours, and our capabilities; the one cast
+    category: decision
+    until: 2027-06-30
+  - rule: no-type-keyed-map
+    target: vista-swing/**
+    reason: the registry of kinds by Swing class keeps template discovery automatic, a deliberate choice
+    category: decision
+    untilVersion: 2.0.0
+  - rule: no-instanceof
+    target: oop/zx-transform/**
+    reason: JavaParser nodes are dispatched by type until the visitors land, task T-77
+    category: migration
+    budget: 12
+
+# rule: a rule id from `explain`. target: a glob over paths relative to the root (** spans directories).
+# reason: at least 20 characters. category: false-positive | migration | decision.
+# Exactly one limit: until (a date, YYYY-MM-DD), untilVersion (the project version that ends it) or
+# budget (how many findings it may cover at most). At most 10 exemptions. Then: mvn cerco:approve

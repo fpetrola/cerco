@@ -1,0 +1,1 @@
+package p; class A { boolean f(Node n, Object o, Element e) { boolean a = n.getNodeType() == Node.ELEMENT_NODE; boolean b = "a".equals(e.getTagName()); boolean c = e.getKind().equals(KIND); Class<?> t = o.getClass(); String name = o.getClass().getSimpleName(); return a || b || c; } }

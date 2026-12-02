@@ -1,0 +1,1 @@
+package p; class Core { Speccy speccy; void pause() { speccy.loop.setPaused(true); } void resume() { speccy.loop.setPaused(false); } void reset() { speccy.machine.reset(); } void out() { System.out.println(); } }

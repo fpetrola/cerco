@@ -1,0 +1,1 @@
+package p; class State { private boolean pending; private boolean busy; void setPending(boolean pending) { this.pending = pending; } void setBusy(boolean b) { busy = b; if (b) { pending = false; } } void reset() { this.setPending(false); setPending(true); } }

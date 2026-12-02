@@ -1,0 +1,1 @@
+package p; class L { void load(Z z, State s) { z.setA(s.getA()); z.setB(s.getB()); z.setC(s.getC()); z.setD(1); } void two(Z z) { z.setA(1); z.setB(2); } void swing(javax.swing.JButton b) { b.setText("x"); b.setEnabled(true); b.setVisible(true); } void self() { setA(1); setB(2); setC(3); } void setA(int a) {} void setB(int b) {} void setC(int c) {} }

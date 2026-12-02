@@ -1,0 +1,1 @@
+package p; import java.util.*; class Table { boolean follow(String s) { return true; } Optional<String> find(String s) { return Optional.empty(); } void run() {} boolean add(String s) { return true; } }

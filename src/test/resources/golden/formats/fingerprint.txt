@@ -1,0 +1,12 @@
+defaults
+  isDefault: true
+  fingerprint: fileCeiling=400;methodCeiling=40;utilitySuffixes=[Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc, Tools];factoryPrefixes=[of, from, parse, create, valueOf, copyOf];generatedGlobs=[**/target/**, **/generated-sources/**, **/generated/**];maxExemptions=10;includeTests=false;disabledRules=[]
+  configDigest: 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f
+tuned
+  isDefault: false
+  fingerprint: fileCeiling=200;methodCeiling=20;utilitySuffixes=[Util];factoryPrefixes=[of, make];generatedGlobs=[**/gen/**];maxExemptions=3;includeTests=true;disabledRules=[no-switch, no-cast];autopsies=false;declinedRules=[a-declined-rule];sealedSurface=promises
+  configDigest: c5933036b3e8a78a49f6754fbd5444974b0cfb80c650dcac3ea91878491c9f00
+sealed
+  isDefault: false
+  fingerprint: fileCeiling=400;methodCeiling=40;utilitySuffixes=[Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc, Tools];factoryPrefixes=[of, from, parse, create, valueOf, copyOf];generatedGlobs=[**/target/**, **/generated-sources/**, **/generated/**];maxExemptions=10;includeTests=false;disabledRules=[];sealedSurface=public
+  configDigest: 9b395ceef6f08c4b12f4090d1fc2902c225ed5c1a011ef53eb7281aa633bb9f9

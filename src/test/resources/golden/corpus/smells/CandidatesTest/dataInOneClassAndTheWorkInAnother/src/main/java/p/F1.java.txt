@@ -1,0 +1,1 @@
+package p; class Saver { int save(State s, Model m) { return s.getA() + s.getB() + s.getC() + m.getA() + m.getB() + m.getC(); } }

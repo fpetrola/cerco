@@ -1,0 +1,1 @@
+package p; class Painter { int sides(Shape s) { return s instanceof Square ? 4 : 0; } boolean round(Shape s) { return s instanceof Circle; } }

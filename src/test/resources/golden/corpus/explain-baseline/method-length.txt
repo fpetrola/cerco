@@ -1,0 +1,2 @@
+# cerco baseline v1 method-length: count, key
+9	src/main/java/p/Z.java|p.Z.ignored()

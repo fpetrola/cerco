@@ -1,0 +1,105 @@
+##### green
+cerco GREEN: 0 new finding(s) in reactor (12 files, 3 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), 42 ms)
+##### green with notes and exempted
+cerco GREEN: 0 new finding(s) in quick (1 files, 0 frozen, 2 solved, 1 exempted, 0 autopsy(ies) owed, 0 problem(s), 7 ms)
+notes:
+  - an exemption expires in 3 days
+  - a second note
+##### red, everything
+cerco RED: 30 new finding(s) in reactor (40 files, 5 frozen, 1 solved, 1 exempted, 2 autopsy(ies) owed, 2 problem(s), 1234 ms)
+
+[no-switch] 27 new
+  principle: polymorphism: each case is a type that knows its own behaviour
+  do: give the enum or the hierarchy a method and let each case implement it, or map each case to the object that handles it; a decoder at the edge of the system that must be a table is a human's exemption
+  probably missing (find which in the code; the autopsy names it as `model: <id>`):
+    variation-as-data: when every case only answers a value, or the place asks whether the value is one of some -> a field or a method on the enum or type, answered by each case
+    variation-as-data: when the cases do different work, and the value is fixed for the object's life -> subtypes, or a body per constant: each case becomes the one that does its work
+    state-without-an-object: when the branches reassign the value they test -> a state object per value, each knowing what comes next
+    state-without-an-object: when the arms test whether something is there -> a null object, or a mandatory collaborator
+    value-without-a-type: when the cases are strings, numbers or loose constants -> a type or an enum for the value, owning what the cases decide
+    variation-as-data: when a request named by a text is dispatched to the action that serves it -> a command per request, registered under its name and looked up once
+    dispatch-from-outside: when the cases are types -> a method on the common type, or a visitor the family accepts
+    concept-without-a-class: when the kinds or the constants are a library's, so no behaviour can be added to them -> a type of the project at the boundary, made once from the library's, and the decision on that
+  not a fix: a map of lambdas keyed by the same constants, a chain of Optional.or, or the switch split in two: the same decision in another place
+  in this project so far: variation-as-data 3
+  src/main/java/p/A.java:1  switch on x in p.A.f1(int)
+      missing: variation-as-data, because the value is compared against constants
+      do: give each value a type that does it
+  src/main/java/p/A.java:2  switch on x in p.A.f2(int)
+  src/main/java/p/A.java:3  switch on x in p.A.f3(int)
+  src/main/java/p/A.java:4  switch on x in p.A.f4(int)
+  src/main/java/p/A.java:5  switch on x in p.A.f5(int)
+  src/main/java/p/A.java:6  switch on x in p.A.f6(int)
+  src/main/java/p/A.java:7  switch on x in p.A.f7(int)
+  src/main/java/p/A.java:8  switch on x in p.A.f8(int)
+  src/main/java/p/A.java:9  switch on x in p.A.f9(int)
+  src/main/java/p/A.java:10  switch on x in p.A.f10(int)
+  src/main/java/p/A.java:11  switch on x in p.A.f11(int)
+  src/main/java/p/A.java:12  switch on x in p.A.f12(int)
+  src/main/java/p/A.java:13  switch on x in p.A.f13(int)
+  src/main/java/p/A.java:14  switch on x in p.A.f14(int)
+  src/main/java/p/A.java:15  switch on x in p.A.f15(int)
+  src/main/java/p/A.java:16  switch on x in p.A.f16(int)
+  src/main/java/p/A.java:17  switch on x in p.A.f17(int)
+  src/main/java/p/A.java:18  switch on x in p.A.f18(int)
+  src/main/java/p/A.java:19  switch on x in p.A.f19(int)
+  src/main/java/p/A.java:20  switch on x in p.A.f20(int)
+  src/main/java/p/A.java:21  switch on x in p.A.f21(int)
+  src/main/java/p/A.java:22  switch on x in p.A.f22(int)
+  src/main/java/p/A.java:23  switch on x in p.A.f23(int)
+  src/main/java/p/A.java:24  switch on x in p.A.f24(int)
+  src/main/java/p/A.java:25  switch on x in p.A.f25(int)
+  ... and 2 more
+
+[not-a-rule] 1 new
+  src/main/java/p/B.java:9  a rule cerco does not know
+
+[parseable] 1 new
+  principle: the gate sees every file
+  do: fix the syntax, or if the file uses a newer Java than the parser knows, report it as a gate limitation
+  src/main/java/p/Broken.java:1  does not parse: ';' expected
+
+[plural-name] 1 new
+  principle: each thing of the domain is an object: a name in plural says the one it is made of is missing
+  do: find the concept in singular (a title on the bar, a window, a key) and make it an object with its own behaviour; the collection walks its elements (a visitor) instead of answering by index; name the whole by its role (bar, stack, group, style) or, for an enum, in singular: each value is one. Renaming without that redesign is not a fix
+  what is missing is said under each finding; the autopsy names it as `model: <id>`
+  not a fix: the same type renamed to a role or a singular while its methods still go and come with an int: the name changed, the missing object did not appear
+  src/main/java/p/Things.java:3  Things is named in plural
+      missing: concept-without-a-class, because the value is compared against constants
+      do: give each value a type that does it
+
+[autopsy] 2 owed
+  Findings went away: the symptom is gone, the cause is not understood yet. Fill each form below: the
+  model that was missing, the places around the fix you read, where else the same cause shows, the
+  principle, and the rule that would catch it next time. cerco files a complete form in autopsies/ by
+  itself; until then it stays red, and .cerco/sealed/autopsies keeps the debt even if the form is deleted.
+  A rule a filed autopsy proposes is owed the same way until the running cerco has it.
+  .cerco/autopsies/pending/2026-11-09-no-switch.md  (no-switch)
+    - Cause: what was missing
+    - Principle: the design principle at stake
+  .cerco/autopsies/2026-11-09-x.md  (a-rule)
+problems:
+  - a problem
+  - another problem
+notes:
+  - a note
+Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.
+##### only problems
+cerco RED: 0 new finding(s) in module m2 (3 files, 0 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 1 problem(s), 5 ms)
+problems:
+  - exemptions.yaml is not approved
+No new finding: what remains is a human's to settle (`mvn cerco:approve` at a terminal, or editing .cerco/sealed/exemptions.yaml). Not yours; tell them and carry on.
+##### owed and problems
+cerco RED: 0 new finding(s) in reactor (3 files, 0 frozen, 1 solved, 0 exempted, 1 autopsy(ies) owed, 1 problem(s), 5 ms)
+
+[autopsy] 1 owed
+  Findings went away: the symptom is gone, the cause is not understood yet. Fill each form below: the
+  model that was missing, the places around the fix you read, where else the same cause shows, the
+  principle, and the rule that would catch it next time. cerco files a complete form in autopsies/ by
+  itself; until then it stays red, and .cerco/sealed/autopsies keeps the debt even if the form is deleted.
+  A rule a filed autopsy proposes is owed the same way until the running cerco has it.
+  .cerco/autopsies/pending/2026-11-09-no-switch.md  (no-switch)
+    - Cause: what was missing
+    - Principle: the design principle at stake
+problems:
+  - a problem

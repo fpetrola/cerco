@@ -1,0 +1,1 @@
+package p; class Tools { int made; int a(int x) { return x; } int b(int x) { return x; } int c(int x) { return x; } void d() { made++; } }

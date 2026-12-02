@@ -1,0 +1,1 @@
+package q; import javax.swing.Timer; class Desk { Object t(java.awt.event.ActionEvent e, Object o) { return e.getSource() == null ? (java.awt.Frame) o : (Timer) e.getSource(); } }

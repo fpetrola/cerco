@@ -1,0 +1,1 @@
+package p; import java.util.*; import java.util.function.*; class Core { Map<String, Runnable> commands = new HashMap<>(); Map<String, Integer> sizes; void f() { Map<Kind, Function<Integer, Integer>> byKind = new EnumMap<>(Kind.class); } } enum Kind { A }

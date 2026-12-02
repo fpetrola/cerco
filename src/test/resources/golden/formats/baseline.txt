@@ -1,0 +1,52 @@
+--- written
+=== .cerco/sealed/baseline/file-length.ceilings
+# cerco baseline v1 file-length: ceiling, key
+401	src/main/java/p/A.java
+512	src/main/java/p/Z.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+file-length
+no-cast
+no-switch
+=== .cerco/sealed/baseline/method-length.ceilings
+# cerco baseline v1 method-length: ceiling, key
+41	src/main/java/p/A.java|p.A.f(int)
+=== .cerco/sealed/baseline/no-cast.txt
+# cerco baseline v1 no-cast: count, key
+1	src/main/java/p/A.java|p.A.f(Object)|(String) o
+=== .cerco/sealed/baseline/no-switch.txt
+# cerco baseline v1 no-switch: count, key
+2	src/main/java/p/A.java|p.A.f(int)|switch(x)
+1	src/main/java/p/A.java|p.A.g()|switch(y) with spaces
+1	src/main/java/p/B.java|p.B.f(int)|switch(x)
+--- extended, two emptied, a list written
+=== .cerco/sealed/baseline/file-length.ceilings
+# cerco baseline v1 file-length: ceiling, key
+401	src/main/java/p/A.java
+512	src/main/java/p/Z.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+a-first-rule
+file-length
+method-length
+no-cast
+no-switch
+=== .cerco/sealed/baseline/loosened
+no-switch	src/main/java/p/A.java|x
+no-cast	src/main/java/p/B.java|y
+=== .cerco/sealed/baseline/no-switch.txt
+# cerco baseline v1 no-switch: count, key
+2	src/main/java/p/A.java|p.A.f(int)|switch(x)
+1	src/main/java/p/A.java|p.A.g()|switch(y) with spaces
+1	src/main/java/p/B.java|p.B.f(int)|switch(x)
+--- unfrozen, the list emptied
+=== .cerco/sealed/baseline/file-length.ceilings
+# cerco baseline v1 file-length: ceiling, key
+401	src/main/java/p/A.java
+512	src/main/java/p/Z.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+a-first-rule
+file-length
+method-length
+no-cast

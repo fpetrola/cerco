@@ -1,0 +1,224 @@
+--- frozen
+=== .cerco/sealed/baseline/digests
+e23b0bb14cf87b6eaed4013ce7715f6a8a8612915d1aee86d7c1f45f4b4bb763	src/main/java/p/A.java
+96fbdf634136510464314d3f7251d5b5b98715a351ad4d5e72ca126aa9c2c395	src/main/java/p/B.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/no-switch.txt
+# cerco baseline v1 no-switch: count, key
+1	src/main/java/p/A.java|p.A.f(int)|switch(x)
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+c0a0285bbb8edbd28658afa8902ec00f94fb3fa1bc0c293ffddf3513791d61da	project
+--- a run over one file
+=== .cerco/sealed/baseline/digests
+e23b0bb14cf87b6eaed4013ce7715f6a8a8612915d1aee86d7c1f45f4b4bb763	src/main/java/p/A.java
+ce878afd97b5394d3515712e2e57c3848e36a948c5dcd2b7219630145625fcdb	src/main/java/p/B.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/no-switch.txt
+# cerco baseline v1 no-switch: count, key
+1	src/main/java/p/A.java|p.A.f(int)|switch(x)
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+c0a0285bbb8edbd28658afa8902ec00f94fb3fa1bc0c293ffddf3513791d61da	project
+--- a frozen file marked generated
+=== .cerco/sealed/baseline/digests
+generated:42225bcc349f6f696c763571d1cba5c7042d35af0de841ef421ee53659c9a1da	src/main/java/p/A.java
+ce878afd97b5394d3515712e2e57c3848e36a948c5dcd2b7219630145625fcdb	src/main/java/p/B.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/loosened
+no-switch	src/main/java/p/A.java|p.A.f(int)|switch(x)
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+3db170b33248084dec3309daaab254cbcd69010066f89791ad34a49494515037	project
+--- a person accepted it
+=== .cerco/sealed/baseline/digests
+generated:42225bcc349f6f696c763571d1cba5c7042d35af0de841ef421ee53659c9a1da	src/main/java/p/A.java
+ce878afd97b5394d3515712e2e57c3848e36a948c5dcd2b7219630145625fcdb	src/main/java/p/B.java
+=== .cerco/sealed/baseline/frozen
+2026-11-09
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+3db170b33248084dec3309daaab254cbcd69010066f89791ad34a49494515037	project

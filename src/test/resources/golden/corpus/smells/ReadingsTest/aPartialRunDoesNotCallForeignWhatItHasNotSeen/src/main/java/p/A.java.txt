@@ -1,0 +1,1 @@
+package p; class Desk { boolean ours(Object o) { return o instanceof Frame; } }

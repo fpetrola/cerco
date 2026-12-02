@@ -1,0 +1,1 @@
+package p; class Window { public void accept(ViewVisitor v) { for (Placement p : all) p.accept(v); } public void acceptChildren(ChildVisitor v) { } void acceptNothing(String s) { } } class Label { public void accept(ViewVisitor v) { v.label(this); } }

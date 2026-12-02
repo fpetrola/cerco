@@ -1,0 +1,1 @@
+package p; import java.util.*; class Desk { private final List<String> windows = new ArrayList<>(); int count; List<String> windows() { return windows; } int count() { return count; } List<String> copy() { return List.copyOf(windows); } private List<String> own() { return windows; } }

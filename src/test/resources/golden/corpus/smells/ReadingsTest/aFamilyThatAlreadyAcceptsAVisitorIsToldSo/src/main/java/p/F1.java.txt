@@ -1,0 +1,1 @@
+package p; class Painter { void paint(Shape s) { Circle c = (Circle) s; } }

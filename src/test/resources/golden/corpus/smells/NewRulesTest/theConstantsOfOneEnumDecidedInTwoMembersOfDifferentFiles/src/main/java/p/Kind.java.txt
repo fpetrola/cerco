@@ -1,0 +1,1 @@
+package p; enum Kind { CHOICE, NUMBER, SWITCH }

@@ -1,0 +1,1 @@
+package p; class Web { void f(Table t, java.util.List<String> l) { t.follow("x"); t.find("y"); t.run(); l.add("z"); t.add("w"); if (t.follow("ok")) { t.run(); } l.forEach(s -> t.follow(s)); } }

@@ -1,0 +1,1 @@
+package r; import javax.swing.*; class Bar { Object t(java.awt.event.ActionEvent e) { return (Timer) e.getSource(); } }

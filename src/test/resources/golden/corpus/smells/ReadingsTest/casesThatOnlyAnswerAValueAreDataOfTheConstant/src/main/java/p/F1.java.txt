@@ -1,0 +1,1 @@
+package p; class Rows { String label(Knob knob) { switch (knob.kind()) { case CHOICE: return "one of"; case SWITCH: return "on or off"; default: return "how much"; } } int width(Kind kind) { return switch (kind) { case CHOICE -> 3; case SWITCH -> 1; case NUMBER -> 2; }; } }

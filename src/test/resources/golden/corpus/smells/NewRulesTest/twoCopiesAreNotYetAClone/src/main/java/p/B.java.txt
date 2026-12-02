@@ -1,0 +1,1 @@
+package p; class B { public java.util.List<String> parts() { return java.util.List.of(); } }

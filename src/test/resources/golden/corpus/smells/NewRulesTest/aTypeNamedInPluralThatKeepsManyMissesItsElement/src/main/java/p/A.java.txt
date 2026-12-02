@@ -1,0 +1,1 @@
+package p; import java.util.List; class MenuTitles { List<String> titles; int start(int menu) { return 0; } } enum Lines { SINGLE, DOUBLE } class Status { List<String> notes; } class Address { int n; void at(int i) { } } class SaysHello { void greet() { } }

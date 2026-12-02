@@ -1,0 +1,33 @@
+cerco survey: findings per module, and per 1000 lines
+
+module                                      lines                  no-cast                no-switch              plural-name            unused-member
+                                                2              0      0.00              2   1000.00              0      0.00              2   1000.00
+…ith-a-name-longer-than-forty-characters        1              1   1000.00              0      0.00              0      0.00              1   1000.00
+empty                                           0              0      0.00              0      0.00              0      0.00              0      0.00
+
+what is missing, per module: findings read as each model, and those their rule could not read
+
+module                                    behaviour  variation   dispatch  structure    concept      value      state      shape  knowledge  procedure   protocol  hierarchy     unread
+                                                  0          0          0          0          0          0          0          0          0          0          0          0          4
+…ith-a-name-longer-than-forty-characters          0          0          0          0          0          1          0          0          0          0          0          0          1
+empty                                             0          0          0          0          0          0          0          0          0          0          0          0          0
+
+surface, per module: types/members at each reach, the part of the public members an interface declares, public signatures by what they say, public members nothing names
+
+module                                     interfaces     promises       public          all  promised    String    Object   boolean  function   unnamed
+                                                  1/1          1/1          2/3          2/4       33%         1         0         0         1         2
+…ith-a-name-longer-than-forty-characters          0/0          0/0          1/2          1/2        0%         0         1         0         0         1
+empty                                             0/0          0/0          0/0          0/0        0%         0         0         0         0         0
+
+[no-cast] up to 1 per module, to judge by hand
+  modules/a-module-with-a-name-longer-than-forty-characters  modules/a-module-with-a-name-longer-than-forty-characters/src/main/java/q/B.java:1  `(String) o` in q.B.f(Object)
+      value-without-a-type: `String` is cast back from `o`, which travels as `Object` -> the type it has, declared all the way: a parameter per type, a typed setting, a generic holder
+
+[no-switch] up to 1 per module, to judge by hand
+    src/main/java/p/A.java:1  switch over `x` with 1 entries in p.A.f(int)
+
+[plural-name] up to 1 per module, to judge by hand
+
+[unused-member] up to 1 per module, to judge by hand
+    src/main/java/p/A.java:1  nothing in main or in the tests calls p.A.g(int); if a consumer outside this project uses it, write a test that uses it the same way
+  modules/a-module-with-a-name-longer-than-forty-characters  modules/a-module-with-a-name-longer-than-forty-characters/src/main/java/q/B.java:1  nothing in main or in the tests calls q.B.on(); if a consumer outside this project uses it, write a test that uses it the same way

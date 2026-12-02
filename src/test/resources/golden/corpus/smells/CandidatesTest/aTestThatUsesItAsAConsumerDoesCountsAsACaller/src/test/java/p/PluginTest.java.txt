@@ -1,0 +1,1 @@
+package p; class PluginTest { void asThePluginDoes(Knob k) { k.number("z", 0.1); k.kept(); unseen(); } void unseen() { } }

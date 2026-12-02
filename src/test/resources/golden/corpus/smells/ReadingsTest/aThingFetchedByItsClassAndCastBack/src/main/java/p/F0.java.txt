@@ -1,0 +1,1 @@
+package p; class Screen {} class Registry { Object find(Class<?> kind) { return this; } } class Desk { Screen screen(Registry registry) { return (Screen) registry.find(Screen.class); } }

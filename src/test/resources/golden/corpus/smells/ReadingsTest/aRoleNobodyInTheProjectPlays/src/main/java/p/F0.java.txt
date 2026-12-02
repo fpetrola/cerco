@@ -1,0 +1,1 @@
+package p; interface Opens {} class Desk { boolean player(java.util.function.Supplier<?> s) { return s.get() instanceof Opens; } }

@@ -1,0 +1,1 @@
+package p; class Use { int size(Ref r) { return r instanceof Reg ? 1 : 2; } Mem memory(Ref r) { return (Mem) r; } boolean text(Object o) { return o instanceof String; } }

@@ -1,0 +1,1 @@
+package p; class Core { boolean turbo; void set(String option, Object value) { if (option.equals("turbo")) { turbo = true; } else if (option.equals("speed")) { turbo = false; } else if ("mute".equals(option)) { turbo = false; } else { turbo = true; } } }

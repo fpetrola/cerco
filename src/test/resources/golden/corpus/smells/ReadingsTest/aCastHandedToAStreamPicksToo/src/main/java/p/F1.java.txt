@@ -1,0 +1,1 @@
+package p; import java.util.*; class Drawing { List<Shape> shapes; Object circles() { return shapes.stream().map(Circle.class::cast).toList(); } }

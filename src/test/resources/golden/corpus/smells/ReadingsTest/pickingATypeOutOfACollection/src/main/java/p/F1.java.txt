@@ -1,0 +1,1 @@
+package p; import java.util.*; class Drawing { List<Shape> shapes; long circles() { return shapes.stream().filter(s -> s instanceof Circle).count(); } int corners() { int n = 0; for (Shape s : shapes) { if (s instanceof Square) n += 4; if (s instanceof Dot) n += 1; } return n; } }

@@ -1,0 +1,1 @@
+package p; class AtFocus implements ViewVisitor { public void window(Window window) { window.acceptViews(this); } public void label(Label label) { label.text(); } } class Window { public void accept(ViewVisitor v) { v.window(this); } }

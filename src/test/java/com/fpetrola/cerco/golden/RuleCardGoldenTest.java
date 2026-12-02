@@ -1,0 +1,37 @@
+package com.fpetrola.cerco.golden;
+
+import com.fpetrola.cerco.model.Settings;
+import com.fpetrola.cerco.rules.Hypothesis;
+import com.fpetrola.cerco.rules.Rule;
+import com.fpetrola.cerco.surface.Reach;
+import java.nio.file.Path;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** What every rule says of itself, byte for byte: the active ones, the candidates and the sealed surface. */
+class RuleCardGoldenTest {
+
+  @Test
+  void everyRuleSaysTheSame(@TempDir Path seal) {
+    StringBuilder out = new StringBuilder();
+    new GoldenRun(Settings.DEFAULTS, Reach.PROMISES).rules(seal).forEach(rule -> card(rule, out));
+    new Golden().assertMatches("rule-cards.txt", out.toString());
+  }
+
+  private void card(Rule rule, StringBuilder out) {
+    out.append("id: ").append(rule.id()).append('\n')
+        .append("  principle: ").append(rule.principle()).append('\n')
+        .append("  description: ").append(rule.description()).append('\n')
+        .append("  remedy: ").append(rule.remedy()).append('\n');
+    for (Hypothesis hypothesis : rule.diagnosis().hypotheses()) {
+      out.append("  hypothesis: ").append(hypothesis.model().id()).append('\n')
+          .append("    when: ").append(hypothesis.when()).append('\n')
+          .append("    then: ").append(hypothesis.then()).append('\n');
+    }
+    out.append("  notAFix: ").append(rule.diagnosis().notAFix()).append('\n')
+        .append("  alsoAnswers: ").append(new TreeSet<>(rule.alsoAnswers())).append('\n')
+        .append("  perFile: ").append(rule.perFile()).append('\n')
+        .append("  baselined: ").append(rule.baselined()).append("\n\n");
+  }
+}

@@ -1,0 +1,1 @@
+package p; class Sorted implements Comparable<Sorted> { @Override public int compareTo(Sorted o) { return 0; } }

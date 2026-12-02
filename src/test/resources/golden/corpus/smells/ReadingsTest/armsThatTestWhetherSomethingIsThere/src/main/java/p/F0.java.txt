@@ -1,0 +1,1 @@
+package p; class Core { Object line; int f() { if (line == null) { return 0; } else if (line != null) { return 1; } else { return 2; } } }

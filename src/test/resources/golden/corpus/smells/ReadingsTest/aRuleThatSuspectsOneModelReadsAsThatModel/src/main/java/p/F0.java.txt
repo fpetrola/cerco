@@ -1,0 +1,1 @@
+package p; class State { public int clock; }

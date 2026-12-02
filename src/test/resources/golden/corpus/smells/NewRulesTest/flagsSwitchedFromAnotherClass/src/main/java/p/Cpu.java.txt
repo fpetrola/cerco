@@ -1,0 +1,1 @@
+package p; class Cpu { void run(State s, boolean copy) { s.setPending(false); s.setPending(copy); s.setBusy(true); new javax.swing.JButton().setEnabled(true); } }

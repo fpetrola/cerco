@@ -1,0 +1,1 @@
+package p; interface ShapeVisitor {} abstract class Shape { abstract void accept(ShapeVisitor v); } class Circle extends Shape { void accept(ShapeVisitor v) {} } class Square extends Shape { void accept(ShapeVisitor v) {} }

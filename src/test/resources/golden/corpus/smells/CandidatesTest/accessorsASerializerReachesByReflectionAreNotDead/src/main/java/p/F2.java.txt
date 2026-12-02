@@ -1,0 +1,1 @@
+package p; public class Stick { public void setUp(int u) { } }

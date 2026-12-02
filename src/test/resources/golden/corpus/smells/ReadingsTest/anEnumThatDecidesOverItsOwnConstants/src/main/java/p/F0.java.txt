@@ -1,0 +1,1 @@
+package p; enum Kind { CHOICE, SWITCH; int width() { switch (this) { case CHOICE: return 3; default: return 1; } } }

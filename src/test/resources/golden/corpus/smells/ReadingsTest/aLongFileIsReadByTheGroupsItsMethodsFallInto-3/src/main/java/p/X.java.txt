@@ -1,0 +1,1 @@
+package p; class Game extends Machine { void a() { } void b() { } void c() { } }

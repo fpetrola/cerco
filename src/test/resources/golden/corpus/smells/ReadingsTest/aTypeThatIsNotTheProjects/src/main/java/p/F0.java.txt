@@ -1,0 +1,1 @@
+package p; class Desk { Object label(javax.swing.JComponent c) { return (javax.swing.JLabel) c; } }

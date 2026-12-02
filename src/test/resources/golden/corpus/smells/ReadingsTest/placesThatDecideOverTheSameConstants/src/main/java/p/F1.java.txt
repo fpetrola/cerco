@@ -1,0 +1,1 @@
+package p; class Frame { Dock side; boolean flat() { return side == Dock.TOP || side == Dock.BOTTOM; } boolean wide() { return side == Dock.TOP || side == Dock.BOTTOM; } }

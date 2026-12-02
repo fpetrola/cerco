@@ -1,0 +1,1 @@
+package p; class Core { void run(String command) { switch (command) { case "reset": stop(); clear(); break; case "go": start(); break; default: stop(); } } void stop() {} void clear() {} void start() {} }

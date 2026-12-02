@@ -1,0 +1,1 @@
+package p; final class Marks { static final String ID = "id"; private Marks() {} } interface Codes { int A = 1; } class Real { static final int K = 1; int f() { return K; } } class Empty {} enum E { X }

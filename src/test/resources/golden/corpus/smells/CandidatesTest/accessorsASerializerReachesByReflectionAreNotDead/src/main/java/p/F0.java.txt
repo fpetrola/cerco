@@ -1,0 +1,1 @@
+package p; public class Config { @JsonProperty private java.util.List<Setup> setups; public void setFolders(String f) { } public void forget() { } public static class Entry { public void setTime(long t) { } } }

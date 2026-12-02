@@ -1,0 +1,1 @@
+package p; class A { boolean f(Object o) { return o instanceof String || o.getClass() == A.class; } void g(Object o) { if (o instanceof String s) { s.length(); } o.getClass().getName(); } }

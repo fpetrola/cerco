@@ -1,0 +1,1 @@
+package p; interface Device { void reset(); void write(int v); int read(); } class Rom implements Device, Runnable { @Override public void reset() { } @Override public void write(int v) { throw new UnsupportedOperationException(); } @Override public int read() { return 1; } @Override public void run() { } void own() { } }

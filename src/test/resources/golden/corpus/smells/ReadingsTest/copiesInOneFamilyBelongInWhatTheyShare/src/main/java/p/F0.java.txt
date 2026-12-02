@@ -1,0 +1,1 @@
+package p; interface Shape {} class Circle implements Shape { int sides() { return 0; } } class Square implements Shape { int sides() { return 0; } } class Dot implements Shape { int sides() { return 0; } }

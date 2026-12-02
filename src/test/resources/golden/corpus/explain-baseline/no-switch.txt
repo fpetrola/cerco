@@ -1,0 +1,2 @@
+# cerco baseline v1 no-switch: count, key
+2	src/main/java/p/A.java|p.A.f(int)

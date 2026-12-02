@@ -1,0 +1,1 @@
+package p; class Desk { boolean free(Frame window) { return window instanceof Opens holds && holds.empty(); } boolean any(java.util.function.Supplier<?> s) { return s.get() instanceof Opens; } }

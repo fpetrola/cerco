@@ -1,0 +1,1 @@
+package p; class Buffer { int read(int[] out, int count, boolean stereo) { return stereo ? 2 : 1; } void clear(boolean whole) { } public void seek(int at) { } }

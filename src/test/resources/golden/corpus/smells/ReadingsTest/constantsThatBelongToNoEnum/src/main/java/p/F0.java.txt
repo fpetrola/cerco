@@ -1,0 +1,1 @@
+package p; class Modes { static final int FAST = 1; static final int SLOW = 2; int f(int mode) { switch (mode) { case FAST: return 10; case SLOW: return 20; default: return 0; } } int key(java.awt.event.KeyEvent e) { switch (e.getKeyCode()) { case VK_UP: return 1; case VK_DOWN: return 2; default: return 0; } } }

@@ -1,0 +1,1 @@
+package p; class Desk { boolean drawn(java.util.function.Supplier<?> s) { return s.get() instanceof Shape; } }

@@ -1,0 +1,1 @@
+package p; class Pair { Loop loop; boolean same(Pair other) { return other.loop.equals(loop); } void again(Pair o) { o.loop.run(); } }

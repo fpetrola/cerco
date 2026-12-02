@@ -1,0 +1,1 @@
+package p; class Painter { int sides(Shape s) { return switch (s) { case Square q -> 4; case Circle c -> 0; default -> 1; }; } }

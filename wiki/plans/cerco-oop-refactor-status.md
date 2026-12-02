@@ -1,9 +1,9 @@
 # cerco-oop-refactor — estado
 
 - **Current Phase**: Implementation
-- **Plan Phases**: 0 de 16 completas (F0–F15)
+- **Plan Phases**: 2 de 16 completas (F0–F15)
 - **Last Action**: plan escrito (`cerco-oop-refactor-plan.md`) y aprobado por Dodo con autorización del usuario ("usa tu criterio para aprobar cada fase y decisión, hacé commit cuando necesites")
-- **Next Action**: F0 y F1 en paralelo (red de seguridad)
+- **Next Action**: F2 y F3 en paralelo
 
 ## Decisiones tomadas (Dodo, por delegación del usuario 2026-12-02)
 
@@ -17,12 +17,18 @@
 - (h) Promover `dispatch-by-key`/`unused-member`: backlog.
 - Chequeos manuales del plan (corridas en zx-lift/cerco-demo-2 en F5/F8/F12, `mvn cerco:approve` real en F12): quedan pendientes para el usuario.
 
+## Notas
+
+- Métrica estricta base (StrictSelfMetricTest): 1.123.
+- Pendientes de golden: problemas de Witness (antes de F9), límites de exención untilVersion/budget/vencida (antes de F5), propuesta incompleta en aprobación (antes de F12).
+- Bug fijado sin arreglar: absence-as-state revienta con dos campos homónimos (Collectors.toMap sin merge).
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
 |---|---|---|
-| F0 | Red A: golden de hallazgos y metadata | 🔄 En curso |
-| F1 | Red B: golden de formatos, reportes, motor, aprobación | 🔄 En curso |
+| F0 | Red A: golden de hallazgos y metadata | ✅ Aprobada y commiteada |
+| F1 | Red B: golden de formatos, reportes, motor, aprobación | ✅ Aprobada y commiteada |
 | F2 | Valores Key/Where/Finding/Measure | ⬜ Pendiente |
 | F3 | IO y Layout dueño único | ⬜ Pendiente |
 | F4 | Protocolo de corrida único (Harvest) | ⬜ Pendiente |

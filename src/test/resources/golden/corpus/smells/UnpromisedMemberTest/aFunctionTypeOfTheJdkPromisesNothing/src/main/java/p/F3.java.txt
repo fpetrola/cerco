@@ -1,0 +1,1 @@
+package p; class Shadow implements Drawing { @Override public void draw(String s) { Runnable r = () -> { }; } }

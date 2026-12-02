@@ -1,0 +1,918 @@
+id: parseable
+  principle: the gate sees every file
+  description: a source file the parser rejects cannot be checked, so it fails until it parses
+  remedy: fix the syntax, or if the file uses a newer Java than the parser knows, report it as a gate limitation
+  notAFix: 
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-package-cycles
+  principle: low coupling: dependencies point one way
+  description: two or more packages that import each other cannot be built, tested or understood separately; the cycle is one tangled module with several names
+  remedy: find the dependency that points upward, and move the thing it needs down into the lower package, or invert it behind an interface the lower package declares
+  hypothesis: knowledge-without-one-owner
+    when: both packages need one concept
+    then: move it to one of them, or to a third package both depend on
+  notAFix: merging the packages
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: no-mutable-static
+  principle: encapsulation: state belongs to an object, not to the program
+  description: a static field that is not final is global mutable state: every class can change it and none owns it
+  remedy: make it an instance field of the object that owns that state and pass the object to whoever needs it; a true constant becomes static final
+  hypothesis: knowledge-without-one-owner
+    when: it is state the whole program shares
+    then: an object that owns it, handed to whoever needs it
+  hypothesis: behaviour-not-on-owner
+    when: callers change it to get something done
+    then: a method of its owner
+  notAFix: a singleton holding the same state
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-public-mutable-field
+  principle: encapsulation: an object changes its own state
+  description: a public field that is not final lets any class rewrite the object's state behind its back
+  remedy: make the field private and give the object a method that does the thing callers were doing with the field; if the object is only data, make it a record
+  hypothesis: behaviour-not-on-owner
+    when: callers change the field to get something done
+    then: a method that does that thing
+  notAFix: a trivial getter and setter: the state is still changed from outside
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-instanceof
+  principle: polymorphism: the object decides, the caller does not inspect it
+  description: instanceof, and comparing getClass() results, dispatch on the type from outside the type; every new subtype then has to be remembered at every such place
+  remedy: declare the behaviour as a method of the common type and implement it in each subtype, or dispatch with a visitor the subtypes accept; a sealed hierarchy makes the set of cases explicit
+  hypothesis: dispatch-from-outside
+    when: the tested type is a kind of a family of the project, asked in one place
+    then: a method on the common type, implemented by each subtype
+  hypothesis: dispatch-from-outside
+    when: the family is asked in several places, already accepts a visitor, or cannot depend on the module that asks
+    then: a visitor the family accepts: each place that asks becomes one visitor
+  hypothesis: structure-walked-from-outside
+    when: the value is the project's but arrives as less than it is: picked out of a mixed collection, or declared wider
+    then: whoever holds it keeps it typed, or hands out the typed view
+  hypothesis: variation-as-data
+    when: the test stands for a capability rather than a kind
+    then: a method every element answers, with the empty answer in the common type
+  hypothesis: concept-without-a-class
+    when: the tested type is a library's, so no method can be added to it
+    then: a type of the project for what arrives, given where it comes in, once; the rest asks that type
+  hypothesis: value-without-a-type
+    when: the value travels as Object and is cast back where it is used
+    then: the type it has, declared all the way: a parameter per type, a typed setting, a generic holder
+  notAFix: getClass(), a kind() enum and a switch, an isX() per subtype, a map keyed by Class, a sealed switch: the same test, moved
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-type-code
+  principle: polymorphism: the object decides, the caller does not inspect it
+  description: getClass() used for anything but a name in a message, or a type code (getNodeType(), getKind(), getTagName(), a class name) compared with == or equals, is instanceof spelled differently: the caller still enumerates the kinds of thing it may receive
+  remedy: give the common type a method that each kind answers in its own way, or wrap the foreign objects (DOM nodes, Swing components) in your own types at the boundary, once, and dispatch on those
+  hypothesis: variation-as-data
+    when: every case only answers a value, or the place asks whether the value is one of some
+    then: a field or a method on the enum or type, answered by each case
+  hypothesis: variation-as-data
+    when: the cases do different work, and the value is fixed for the object's life
+    then: subtypes, or a body per constant: each case becomes the one that does its work
+  hypothesis: state-without-an-object
+    when: the branches reassign the value they test
+    then: a state object per value, each knowing what comes next
+  hypothesis: state-without-an-object
+    when: the arms test whether something is there
+    then: a null object, or a mandatory collaborator
+  hypothesis: value-without-a-type
+    when: the cases are strings, numbers or loose constants
+    then: a type or an enum for the value, owning what the cases decide
+  hypothesis: variation-as-data
+    when: a request named by a text is dispatched to the action that serves it
+    then: a command per request, registered under its name and looked up once
+  hypothesis: dispatch-from-outside
+    when: the cases are types
+    then: a method on the common type, or a visitor the family accepts
+  hypothesis: concept-without-a-class
+    when: the kinds or the constants are a library's, so no behaviour can be added to them
+    then: a type of the project at the boundary, made once from the library's, and the decision on that
+  notAFix: a map of lambdas keyed by the same constants, a chain of Optional.or, or the switch split in two: the same decision in another place
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-cast
+  principle: polymorphism: a value is used through the type it was declared as
+  description: a cast to a reference type, `Type.class.cast(x)` or `Type.class::cast` says the caller knows better than the type system which subtype it holds; it is instanceof with the check left out
+  remedy: declare the variable, field or parameter with the type you need, let the producer return that type, or move the behaviour into the type so nobody has to narrow it; a cast of a primitive is not a dispatch
+  hypothesis: dispatch-from-outside
+    when: the tested type is a kind of a family of the project, asked in one place
+    then: a method on the common type, implemented by each subtype
+  hypothesis: dispatch-from-outside
+    when: the family is asked in several places, already accepts a visitor, or cannot depend on the module that asks
+    then: a visitor the family accepts: each place that asks becomes one visitor
+  hypothesis: structure-walked-from-outside
+    when: the value is the project's but arrives as less than it is: picked out of a mixed collection, or declared wider
+    then: whoever holds it keeps it typed, or hands out the typed view
+  hypothesis: variation-as-data
+    when: the test stands for a capability rather than a kind
+    then: a method every element answers, with the empty answer in the common type
+  hypothesis: concept-without-a-class
+    when: the tested type is a library's, so no method can be added to it
+    then: a type of the project for what arrives, given where it comes in, once; the rest asks that type
+  hypothesis: value-without-a-type
+    when: the value travels as Object and is cast back where it is used
+    then: the type it has, declared all the way: a parameter per type, a typed setting, a generic holder
+  notAFix: a generic method that casts inside, or an instanceof pattern: the cast is still there
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-type-keyed-map
+  principle: polymorphism: behaviour lives in the type, not in a table that looks the type up
+  description: a Map whose key is a Class (a registry of handlers by type, a service locator by interface) is a switch on the type with the cases moved into a data structure; the lookup still needs a cast to use what it finds
+  remedy: put the behaviour on the type itself, or on an adapter you construct at the boundary where the object enters; if the set of types is open, a visitor the types accept keeps the dispatch inside them
+  hypothesis: dispatch-from-outside
+    when: the tested types are the project's and share a supertype
+    then: a method on the common type; a visitor when two or more operations test the same family, or when the hierarchy cannot see the caller's module
+  hypothesis: structure-walked-from-outside
+    when: you are picking elements out of a collection another object owns
+    then: its owner keeps or hands out the typed view
+  hypothesis: variation-as-data
+    when: the test stands for a capability rather than a kind
+    then: a method every element answers, or a role the owner knows its members by
+  notAFix: a map keyed by a name or an enum of the types: the same lookup by kind
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-switch
+  principle: polymorphism: each case is a type that knows its own behaviour
+  description: a switch over an enum, a type or a code enumerates the cases where it is used; the same enumeration tends to reappear at every use and each new case has to find them all
+  remedy: give the enum or the hierarchy a method and let each case implement it, or map each case to the object that handles it; a decoder at the edge of the system that must be a table is a human's exemption
+  hypothesis: variation-as-data
+    when: every case only answers a value, or the place asks whether the value is one of some
+    then: a field or a method on the enum or type, answered by each case
+  hypothesis: variation-as-data
+    when: the cases do different work, and the value is fixed for the object's life
+    then: subtypes, or a body per constant: each case becomes the one that does its work
+  hypothesis: state-without-an-object
+    when: the branches reassign the value they test
+    then: a state object per value, each knowing what comes next
+  hypothesis: state-without-an-object
+    when: the arms test whether something is there
+    then: a null object, or a mandatory collaborator
+  hypothesis: value-without-a-type
+    when: the cases are strings, numbers or loose constants
+    then: a type or an enum for the value, owning what the cases decide
+  hypothesis: variation-as-data
+    when: a request named by a text is dispatched to the action that serves it
+    then: a command per request, registered under its name and looked up once
+  hypothesis: dispatch-from-outside
+    when: the cases are types
+    then: a method on the common type, or a visitor the family accepts
+  hypothesis: concept-without-a-class
+    when: the kinds or the constants are a library's, so no behaviour can be added to them
+    then: a type of the project at the boundary, made once from the library's, and the decision on that
+  notAFix: a map of lambdas keyed by the same constants, a chain of Optional.or, or the switch split in two: the same decision in another place
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-conditional-chain
+  principle: polymorphism: a set of cases is a set of types, not a ladder of conditions
+  description: an if / else if chain of 3 or more branches is a switch without the keyword; every new case has to be remembered here, and the chain grows at every such place
+  remedy: give each case an object that knows its own answer and let the caller ask one of them, or keep two branches at most: a guard clause and the one thing the method does
+  hypothesis: variation-as-data
+    when: every case only answers a value, or the place asks whether the value is one of some
+    then: a field or a method on the enum or type, answered by each case
+  hypothesis: variation-as-data
+    when: the cases do different work, and the value is fixed for the object's life
+    then: subtypes, or a body per constant: each case becomes the one that does its work
+  hypothesis: state-without-an-object
+    when: the branches reassign the value they test
+    then: a state object per value, each knowing what comes next
+  hypothesis: state-without-an-object
+    when: the arms test whether something is there
+    then: a null object, or a mandatory collaborator
+  hypothesis: value-without-a-type
+    when: the cases are strings, numbers or loose constants
+    then: a type or an enum for the value, owning what the cases decide
+  hypothesis: variation-as-data
+    when: a request named by a text is dispatched to the action that serves it
+    then: a command per request, registered under its name and looked up once
+  hypothesis: dispatch-from-outside
+    when: the cases are types
+    then: a method on the common type, or a visitor the family accepts
+  hypothesis: concept-without-a-class
+    when: the kinds or the constants are a library's, so no behaviour can be added to them
+    then: a type of the project at the boundary, made once from the library's, and the decision on that
+  notAFix: a map of lambdas keyed by the same constants, a chain of Optional.or, or the switch split in two: the same decision in another place
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-static-method
+  principle: objects over procedures: behaviour lives with the state it works on
+  description: a non-private static method is a procedure: it has no object, so its inputs travel as parameters and its callers cannot substitute it; factories of the enclosing type and main are the exceptions
+  remedy: make it an instance method of the type whose data it uses, or turn the parameters it keeps receiving into an object with this as its method; a factory keeps a factory name (of, from, parse, create, valueOf, copyOf) or returns its own type
+  hypothesis: behaviour-not-on-owner
+    when: a parameter is an object of the project
+    then: an instance method of that object
+  hypothesis: value-without-a-type
+    when: it computes on primitives or strings that mean something
+    then: a value object that owns the computation
+  notAFix: a singleton, or a stateless instance doing the same
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-utility-class
+  principle: cohesion: a class is a concept with one responsibility, and its name says which
+  description: a name ending in Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc, Tools names a place to put functions, not a thing the program is about; such classes attract whatever has no home and never cohere
+  remedy: find the concept the functions act on and move them onto it, or name the object by what it is (a Parser, a Ledger, a Route) and give it the state those functions kept passing around
+  hypothesis: behaviour-not-on-owner
+    when: a parameter is an object of the project
+    then: an instance method of that object
+  hypothesis: value-without-a-type
+    when: it computes on primitives or strings that mean something
+    then: a value object that owns the computation
+  notAFix: the same class under a name without the suffix
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-constant-holder
+  principle: cohesion: a type is behaviour around state, not a namespace for values
+  description: a class or interface with fields and no methods, every field static final, is a utility class by another name: the behaviour that gives those constants meaning lives somewhere else and reads them from outside
+  remedy: move each constant next to the behaviour that uses it, or make the constants objects (an enum, a value type) that carry that behaviour; a marker string belongs to the class that reads and writes the mark
+  hypothesis: knowledge-without-one-owner
+    when: each constant belongs to a concept of its own
+    then: move it to its owner, or make the set an enum
+  hypothesis: value-without-a-type
+    when: the constants are values of one kind
+    then: an enum or a value type
+  notAFix: an interface holding the constants
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-swallowed-exception
+  principle: honesty: a failure is answered or passed on, never hidden
+  description: a catch block that does not rethrow and never uses the exception turns a failure into silence; the program goes on in a state nobody chose
+  remedy: rethrow it wrapped in the exception your layer speaks, or handle it for real using what it says; if the failure truly does not matter, say so in a return value the caller can see
+  notAFix: 
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-ignored-result
+  principle: honesty: a method that reports failure is heard
+  description: a statement that calls one of this project's methods returning boolean or Optional and drops the result turns a reported failure into silence; the bug shows up later, somewhere else, with no message
+  remedy: act on the answer (branch, throw, log at least), or change the method: one that cannot fail returns void, one that must fail throws
+  notAFix: 
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: no-null-return
+  principle: honesty: a method's type tells the whole truth about what it returns
+  description: `return null` hides an absence inside a type that claims presence; every caller then needs a check the compiler cannot demand, and the one that forgets fails far from here
+  remedy: return an Optional, an empty collection or a null object that behaves as nothing; a visitor with nothing to return is a visitor over Void and should not exist, give it a result type
+  hypothesis: variation-as-data
+    when: absence is a case of the domain (nothing found, nothing plugged)
+    then: a null object or a special case that does the empty thing
+  hypothesis: state-without-an-object
+    when: what is returned is null until something arrives
+    then: make it mandatory, or split the object into its two phases
+  notAFix: an Optional unwrapped with get() by every caller, or a sentinel value
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-suppressed-warning
+  principle: honesty: the compiler's warnings are findings too
+  description: @SuppressWarnings silences unchecked casts, raw types and the rest at the one place that could fix them; the problem stays and stops being visible
+  remedy: fix what the compiler warned about: type the collection, drop the raw type, remove the unused member; where a library forces a raw type, wrap it once in a typed class of your own at the boundary
+  notAFix: 
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: no-repeated-statements
+  principle: abstraction: a thing done twice has a name
+  description: a run of 6 consecutive statements that also appears elsewhere is a method nobody extracted; the two copies will drift apart
+  remedy: extract the run into one method and call it from both places; if the copies differ in a detail, that detail is the parameter
+  hypothesis: shape-repeated
+    when: both copies sit in one member
+    then: a method of that type the member calls twice, or a loop over what differs
+  hypothesis: shape-repeated
+    when: both copies sit in members of one type
+    then: one method of that type both members call
+  hypothesis: shape-repeated
+    when: they sit in types of one hierarchy
+    then: pull it up into the common type, as a template method when a step varies
+  hypothesis: concept-without-a-class
+    when: they sit in unrelated types
+    then: an object both are built from, which does this once
+  notAFix: a static helper or a utility class both call: the shape still has no owner
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: no-cloned-methods
+  principle: abstraction: a thing done twice has a name, even when it is one line long
+  description: a method with the same name and the same body in 3 or more types is the same decision taken separately each time; when it changes, some copies will be forgotten
+  remedy: make it a default method of the interface they share, or pull the common part into a type they are built from; if the copies are truly independent decisions, their bodies should say so by differing
+  hypothesis: shape-repeated
+    when: the copies differ only in literals or names
+    then: one method, the difference a parameter
+  hypothesis: shape-repeated
+    when: they differ in a call
+    then: a strategy, a lambda, or a template method in a common supertype
+  hypothesis: shape-repeated
+    when: they sit in sibling types
+    then: pull it up into the supertype, or a default method
+  hypothesis: concept-without-a-class
+    when: they sit in unrelated types
+    then: an object both are built from
+  notAFix: a static helper or a utility class both call: the shape still has no owner
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: flag-driven-from-outside
+  principle: single owner of a concept: a state and its transitions belong to the object that holds the state
+  description: another class calls a bare setter of a boolean field with true or false: the flag is a protocol driven from outside, its transitions are scattered over the callers and nothing guarantees they all happen
+  remedy: give the owner a method named after the transition (enableInterrupt(), instructionRan(), close()) that changes the flag and whatever goes with it, and a query for what the flag decides; drop the setter
+  hypothesis: behaviour-not-on-owner
+    when: what is asked and what is decided belong to the same object
+    then: give the owner the operation and call it
+  hypothesis: state-without-an-object
+    when: a flag or a mode of the owner is being driven
+    then: the owner changes its own mode, or the mode becomes an object
+  notAFix: an isX() that wraps the getter, or the setter under another name: the caller still decides
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: ask-then-tell
+  principle: tell, don't ask: an object that holds a state owns its transitions
+  description: an if asks another object for a property and then sets that property on it: the transition is decided by the caller, and each caller keeps its own copy of it
+  remedy: give the owner a method named for what happens (wake(), takeNmi(), open()) that checks and changes its own state, and call that instead of asking and setting
+  hypothesis: behaviour-not-on-owner
+    when: what is asked and what is decided belong to the same object
+    then: give the owner the operation and call it
+  hypothesis: state-without-an-object
+    when: a flag or a mode of the owner is being driven
+    then: the owner changes its own mode, or the mode becomes an object
+  notAFix: an isX() that wraps the getter, or the setter under another name: the caller still decides
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: property-shuffle
+  principle: tell, don't ask: a transition between two parts of an object's state belongs to that object
+  description: a property of another object is set to a different property of that same object: the caller moves state inside an object it does not own
+  remedy: give the object a method named for the transition (enterNmi(), leaveNmi(), restore()) and call it
+  hypothesis: behaviour-not-on-owner
+    when: what is asked and what is decided belong to the same object
+    then: give the owner the operation and call it
+  hypothesis: state-without-an-object
+    when: a flag or a mode of the owner is being driven
+    then: the owner changes its own mode, or the mode becomes an object
+  hypothesis: knowledge-without-one-owner
+    when: the two properties hold the same fact
+    then: one property, the other derived
+  notAFix: an isX() that wraps the getter, or the setter under another name: the caller still decides
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: notified-by-caller
+  principle: a change of state and its announcement are one operation of the object that owns the state
+  description: a setter on another object followed by the caller's own notify/fire/publish: the caller announces a change that is not its own, and every other caller making it stays silent
+  remedy: let the object whose state changes announce it (listeners on that object, or the setter firing), and subscribe the one that used to announce
+  hypothesis: protocol-by-convention
+    when: the change and the notice must always go together
+    then: the owner announces its own changes
+  notAFix: a private method in the caller that does the pair: every other caller still has to remember it
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: borrowed-mode
+  principle: tell, don't ask: what a caller does with another object's mode switched for a moment is an operation of that object
+  description: another object's mode is saved in a local, changed, and set back from the local: the caller borrows it around a call the object should offer itself
+  remedy: give the object the operation the borrow surrounds (writeUnheard(v), measureCompact()) and call it
+  hypothesis: protocol-by-convention
+    when: the mode is set, used and restored around some work
+    then: one operation of the owner that takes the work and restores itself (execute-around)
+  hypothesis: state-without-an-object
+    when: the borrowed mode is a phase the object goes through
+    then: the phase as an object of its own
+  notAFix: a private method in the caller that saves and restores: every other caller still has to remember it
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: refiltered-by-type
+  principle: a container that needs its parts by kind keeps them by kind
+  description: several loops over the same collection test each element for the same type: which elements are of that kind is a fact the class re-derives every time instead of keeping
+  remedy: keep the elements of that kind where they are added and removed (a typed list or map) and ask it
+  hypothesis: structure-walked-from-outside
+    when: the collection is another object's
+    then: its owner keeps the typed subset, or offers the walk
+  hypothesis: dispatch-from-outside
+    when: each loop then does something different per type
+    then: a visitor the elements accept
+  notAFix: a static method that filters, called from both loops
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: key-holds-value
+  principle: one owner per fact: an object built from another answers for that link itself
+  description: a key built from a value is stored with that value in a map or registry: the map copies a link the key already holds
+  remedy: let the key answer the value it was built from (core.machine()), and drop the map and its upkeep
+  hypothesis: knowledge-without-one-owner
+    when: the key already holds the value it is stored with
+    then: ask the key, drop the map
+  notAFix: another map, or a registry class around the same map
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: enum-decided-outside
+  principle: polymorphism over type tests: what is decided per constant is the constant's behaviour
+  description: the same constants of an enum are decided over in several places of one file: each place keeps its own copy of what every constant means
+  remedy: give the enum the behaviour (a method, or a field per constant) and call it where the switches were
+  hypothesis: variation-as-data
+    when: every case only answers a value, or the place asks whether the value is one of some
+    then: a field or a method on the enum or type, answered by each case
+  hypothesis: variation-as-data
+    when: the cases do different work, and the value is fixed for the object's life
+    then: subtypes, or a body per constant: each case becomes the one that does its work
+  hypothesis: state-without-an-object
+    when: the branches reassign the value they test
+    then: a state object per value, each knowing what comes next
+  hypothesis: state-without-an-object
+    when: the arms test whether something is there
+    then: a null object, or a mandatory collaborator
+  hypothesis: value-without-a-type
+    when: the cases are strings, numbers or loose constants
+    then: a type or an enum for the value, owning what the cases decide
+  hypothesis: variation-as-data
+    when: a request named by a text is dispatched to the action that serves it
+    then: a command per request, registered under its name and looked up once
+  hypothesis: dispatch-from-outside
+    when: the cases are types
+    then: a method on the common type, or a visitor the family accepts
+  hypothesis: concept-without-a-class
+    when: the kinds or the constants are a library's, so no behaviour can be added to them
+    then: a type of the project at the boundary, made once from the library's, and the decision on that
+  notAFix: a map of lambdas keyed by the same constants, a chain of Optional.or, or the switch split in two: the same decision in another place
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: file-length
+  principle: cohesion: one file, one concept
+  description: a file over 400 lines holds more than one responsibility; files the baseline froze longer may only shrink
+  remedy: split it along the responsibilities it already has: the groups of methods that share fields are the classes waiting to be named
+  hypothesis: concept-without-a-class
+    when: some fields and the methods using them go together
+    then: extract the class each group forms
+  hypothesis: behaviour-not-on-owner
+    when: many methods work on another object's data
+    then: move them to the object they are handed
+  notAFix: a second file with the leftovers, named Helper or Part2
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: method-length
+  principle: cohesion: a method does one thing, and says which in its name
+  description: a method over 40 lines is several steps that each deserve a name; methods the baseline froze longer may only shrink
+  remedy: extract each step into a method named for what it does; if the steps share many locals, they are an object
+  hypothesis: procedure-instead-of-model
+    when: the method narrates steps (comments, paragraphs, many locals)
+    then: a method per step named by what it does; an object named by the concept when the steps share three or more locals
+  hypothesis: behaviour-not-on-owner
+    when: it asks one other object many things
+    then: move that part to the object it asks
+  hypothesis: concept-without-a-class
+    when: it fills an object through setters, or unpacks one into many arguments
+    then: a constructor or a method of that object
+  notAFix: part1() and part2() sharing every local, or the body moved to a helper class
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: flag-argument
+  principle: a method does one thing: which one the caller wants is said by the method it calls
+  description: a method that is not private branches on its own boolean parameter: it is two methods behind one name, and every caller has to know what true means
+  remedy: two methods, each named for what it does; when the flag is the state of something, the object that has that state decides and the parameter goes away
+  hypothesis: variation-as-data
+    when: the caller picks one of two behaviours with true or false
+    then: two methods, each named for what it does; or the object whose state the flag is decides
+  notAFix: an enum of two constants and the same if, or an overload that passes the literal on
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: maps-keyed-alike
+  principle: what is known about one thing is kept in one place, by an object of its own
+  description: a type holds 2 or more maps with the same kind of key: what belongs to one key is spread over them, and every change has to keep them in step
+  remedy: a class for what the maps hold about one key, kept in a single map; or, when the key is a type of the project, fields of the key itself
+  hypothesis: concept-without-a-class
+    when: the maps hold, each, one aspect of the same thing
+    then: a class for that thing, in one map; or fields of the key when the key is the project's
+  notAFix: a map of maps, or a record used only as the value with no behaviour
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: named-by-text
+  principle: a case of the domain has a type: its name is written once, where it is declared
+  description: the same text is compared (equals, a case) in 2 or more members: it names a case of the domain that has no type, and a misspelling in one place is a case nobody handles
+  remedy: an enum or a type for what the text names, which owns what the comparisons decide; the text is read into it once, at the edge
+  hypothesis: value-without-a-type
+    when: a text names a case of the domain in several places
+    then: an enum or a type for it, owning what the comparisons decide
+  notAFix: a constant holding the same text, compared in the same places
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: handed-out-whole
+  principle: an object answers questions about what it holds; it does not hand its insides over
+  description: a method that is not private returns a collection the object keeps in a field, itself and not a view: every client can walk it and change it behind the owner's back
+  remedy: give the owner the operations its clients perform on the collection (a query with a name, an action for each element, adding and removing); what is still handed out is a view nobody can change
+  hypothesis: structure-walked-from-outside
+    when: the object keeps a collection and its clients work on it directly
+    then: the operations the clients need, on the owner
+  notAFix: a copy or an unmodifiable wrapper returned by the same getter, with every walk still outside
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: absence-as-state
+  principle: an object is whole: a collaborator it may lack is a state it is in, and a state is an object
+  description: a field compared with null in 2 or more methods of its class: the object lives two lives, with and without it, and each method asks which one it is in
+  remedy: decide what the absence is: a collaborator present once the object is built goes in the constructor; an optional one becomes a null object doing the empty thing; a phase of the object becomes its own object
+  hypothesis: state-without-an-object
+    when: the field is always set once the object is in use
+    then: make it a constructor argument, or build the object only when it can have it
+  hypothesis: state-without-an-object
+    when: the collaborator is truly optional
+    then: a null object that does the empty thing, so no method asks
+  hypothesis: state-without-an-object
+    when: the object goes through phases (before and after something arrives)
+    then: an object per phase, or two classes, the second built from the first
+  notAFix: an Optional tested with isPresent or ifPresent in the same methods, or a hasX() wrapping the comparison: the same two lives
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: reached-through
+  principle: information hiding: talk to an object, not to its parts
+  description: calls made through a field of another object (`a.b.m()`) from 2 or more members: `a` exposes `b`, and every caller depends on how `a` is made
+  remedy: if the callers only want `b`, give them `b` instead of `a`; if they want something done, `a` offers the operation and delegates to its part
+  hypothesis: behaviour-not-on-owner
+    when: the callers want something done that `a` could do
+    then: a method of `a` that delegates to `b`
+  hypothesis: knowledge-without-one-owner
+    when: the callers only ever use `b`, never `a` itself
+    then: hand them `b`: their collaborator is the part, not the whole
+  hypothesis: concept-without-a-class
+    when: `a` is a bag of parts with no behaviour of its own
+    then: decide what `a` is for; its parts go to whoever owns them
+  notAFix: a getter in place of the field (`a.getB().m()`), or a local holding `a.b`: the same path
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: walked-from-outside
+  principle: a structure knows how to walk itself; its clients say what to do, not how to get there
+  description: what one method of the project hands out is walked (for-each, stream, forEach) in 3 or more members of other types: each one writes the same walk over the same insides
+  remedy: give the owner the operation the walks perform (a query with a name, an internal iterator, a method that takes what to do), or a visitor when the walks do different things to different elements
+  hypothesis: structure-walked-from-outside
+    when: the walks look for, count or filter the same things
+    then: a named query on the owner
+  hypothesis: structure-walked-from-outside
+    when: the walks do something to every element
+    then: an internal iterator on the owner (each(action)), or a composite that does it itself
+  hypothesis: dispatch-from-outside
+    when: the walks treat each kind of element differently
+    then: a visitor the elements accept, walked by the owner
+  notAFix: handing out an unmodifiable copy or a Stream instead of the list: the insides are still walked from outside
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: enum-decided-across
+  principle: polymorphism over type tests: what is decided per constant is the constant's behaviour
+  description: the constants of one enum of the project are decided over (switch, ==) in 2 or more members anywhere: each keeps its own copy of what every constant means
+  remedy: give the enum the behaviour (a method, a field per constant, or a body per constant) and call it where the decisions were
+  hypothesis: variation-as-data
+    when: every place asks what a constant means (a value, a label, a capability)
+    then: a field or a method on the enum, answered by each constant
+  hypothesis: variation-as-data
+    when: the places do different things per constant
+    then: a body per constant, or a strategy each constant holds
+  hypothesis: state-without-an-object
+    when: the enum is a mode some object switches between
+    then: a state object per constant
+  notAFix: a map keyed by the constants, an EnumMap of lambdas, or the switch moved into one helper: the same decision, outside the constants
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: kept-together
+  principle: things that travel together are one thing, with a type and a name
+  description: 3 or more types of different families each keep the same 3 or more fields: a group that travels together without a type, handed to every holder piece by piece
+  remedy: a type for the group, named for what it is, that the holders keep whole and ask; what they did with the pieces becomes its behaviour
+  hypothesis: concept-without-a-class
+    when: several types keep the same group of fields
+    then: a type for the group, kept whole by each holder
+  notAFix: a record of the same fields with no behaviour, unpacked again by every holder
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: data-without-behaviour
+  principle: data and what is done with it live together: an object is asked to do, not asked what it has
+  description: a member asks 3 or more things of an object of the project that has only fields and accessors: the work on that data is written outside the class that holds it
+  remedy: move what the member does with those values into the class that holds them, as a method named for it
+  hypothesis: behaviour-not-on-owner
+    when: one class holds the data and another does the work on it
+    then: the work becomes a method of the class that holds the data
+  notAFix: a static helper that takes the data object, or the getters read into locals first
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: state-asked-across-methods
+  principle: an object that behaves in several ways is several objects: none of them asks which one it is
+  description: a field is tested, as a flag or against named constants, in 3 or more methods of its own class: the class is several behaviours in one, and each method asks which is on
+  remedy: when the field changes, a state object per value the methods delegate to; when it is fixed at construction, a subclass or a strategy per value
+  hypothesis: state-without-an-object
+    when: the field changes while the object lives, and methods behave by it
+    then: a state object per value, which the methods delegate to and which knows what comes next
+  hypothesis: variation-as-data
+    when: the field is fixed when the object is built, and methods behave by it
+    then: a subclass or a strategy per value, chosen once where the object is made
+  notAFix: an enum in place of the boolean with the same tests, or the tests gathered in one private method every other calls
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: condition-repeated
+  principle: a question asked of an object has a name, and the object answers it
+  description: the same condition, composed of two or more things other objects answer, is written in 2 or more members: a question with no name, composed again by everyone who asks it
+  remedy: a method named for the question on the object that holds the answers; the members ask that
+  hypothesis: behaviour-not-on-owner
+    when: several places compose the same question from one object's answers
+    then: a query on that object, named for what is asked
+  notAFix: a static predicate that takes the object, or a local boolean with the same expression
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: visitor-handed-parts
+  principle: a visitor resolves the type and receives only the instance; the state is asked of the object
+  description: a call to a visitor that passes `this` together with other arguments: the visited object is taken apart for the visitor instead of being visited
+  remedy: pass only `this` (visitX(X)) and let the visitor ask the object through its interface; walk what is inside with nested visits (part.accept(partVisitor)) that hand a value, never the object and its parts
+  hypothesis: behaviour-not-on-owner
+    when: the visited type's interface declares nothing and its parts travel as arguments
+    then: the visited interface says what can be asked of it, and the visitor receives only the instance
+  notAFix: getters beside the visitor, or one visitor method per datum: the same parts, handed out another way
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: one-accept
+  principle: only the element knows its structure: it has one accept, visits itself and has the visitor accepted by its parts
+  description: a type with several accept methods taking visitors: each extra one opens a part of its structure to whoever wants to walk it
+  remedy: keep one accept(visitor) that visits the element and then has its parts accept the visitor; a visitor that does not care for a part does nothing when it visits it
+  hypothesis: structure-walked-from-outside
+    when: callers pick which accept to call, so they know how the element is built
+    then: a single accept that walks the whole element, and visitors that ignore what they do not need
+  notAFix: a getter of the parts, or an iterator over them: the structure, handed out another way
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: plural-name
+  principle: each thing of the domain is an object: a name in plural says the one it is made of is missing
+  description: a class, interface, enum or record named in plural that keeps many, hands them out, takes a position, or is an enum: the element in singular has no type, so the collection is run by index from outside it
+  remedy: find the concept in singular (a title on the bar, a window, a key) and make it an object with its own behaviour; the collection walks its elements (a visitor) instead of answering by index; name the whole by its role (bar, stack, group, style) or, for an enum, in singular: each value is one. Renaming without that redesign is not a fix
+  hypothesis: concept-without-a-class
+    when: methods take or answer a position, and parallel lists keep the parts of each element
+    then: one object per element, which knows what the index used to look up
+  notAFix: the same type renamed to a role or a singular while its methods still go and come with an int: the name changed, the missing object did not appear
+  alsoAnswers: [frozen-name-kept]
+  perFile: true
+  baselined: true
+
+id: kept-by-index
+  principle: tell, don't ask: an element with behaviour of its own is an object the collection hands out or walks, never a position others keep and pass back
+  description: a non-private method that takes an int and indexes with it a collection the type keeps, or that answers a position (OptionalInt, an indexOf) for the caller to hand back
+  remedy: callers keep a position and hand it back: the element at that position is missing as an object; give it the behaviour and hand it out (or walk the elements with a visitor)
+  hypothesis: concept-without-a-class
+    when: callers keep ints and pass them back to the type that gave them
+    then: an object per element, with what the index used to look up
+  notAFix: the same type renamed, or the index wrapped in a record that only carries the int: the position still travels
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: constant-argument
+  principle: a parameter is a variation somebody uses; one nobody varies is a branch nobody takes
+  description: every call of a method in the project passes the same literal for one of its parameters: the method keeps a variation, and usually a branch, that the model does not have
+  remedy: delete the parameter and whatever the method did for the other values; not two methods, since nobody calls the second one
+  hypothesis: variation-as-data
+    when: the variation exists only in the signature: every caller passes the same value
+    then: delete the parameter and the branch nobody takes
+  notAFix: a constant or a default overload that passes the same literal on
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: static-filled-by-instances
+  principle: what an instance writes is its own: state shared by all is owned by one object, not by whoever comes
+  description: a constructor or an instance method changes a static field of its own type: every instance writes into the one state all of them share, and any of them breaks it for the rest
+  remedy: a field of the instance when each one needs its own; when it really is one for all, an object that owns it, built once and handed to each instance
+  hypothesis: knowledge-without-one-owner
+    when: each instance writes a state all instances share
+    then: a field of the instance; or one object that owns it, handed to each instance
+  notAFix: a static method the instances call to do the same writing
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: unused-member
+  principle: what the code keeps, it uses: a member nobody uses says something the model does not do
+  description: a private field that is written and never read, a private method nobody calls, or a method that is not private and that neither main nor a test of the project calls
+  remedy: delete it, with the code that only fed it; when a consumer outside the project uses it, a test that uses it the same way keeps it alive and says why it is there
+  notAFix: 
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: hierarchy-asked-from-outside
+  principle: polymorphism: a family that is asked about its members from outside lacks an operation
+  description: the subtypes of one hierarchy of the project are tested (instanceof, casts) in 2 or more members outside the hierarchy: each place keeps its own copy of what every member means
+  remedy: give the family the operation (a method on the common type) when the places do one thing; when they do several, or the hierarchy cannot see their module, a visitor the family accepts, one per place
+  hypothesis: dispatch-from-outside
+    when: the places do the same one thing per subtype
+    then: a method on the common type, implemented by each subtype
+  hypothesis: dispatch-from-outside
+    when: the places do different things, or the family cannot depend on their module
+    then: a visitor the family accepts; each place becomes one visitor (reuse it if the family has one)
+  hypothesis: variation-as-data
+    when: the tested type is a role (an interface some members play)
+    then: a method every member answers, with the empty answer in the common type
+  notAFix: a kind() enum, an isX() per subtype, a map keyed by Class, a sealed switch, or the tests moved into one helper: the family is still asked from outside
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: set-from-outside
+  principle: encapsulation: an object is built or changed by its own operations, not field by field from outside
+  description: a method calls 3 or more of the project's setters on one other object: it assembles that object from outside, and every such method must know all its parts
+  remedy: give the object the operation (a constructor, or a method taking what the setters were given); when the values come from another object, the target takes from the source, or they are one structure
+  hypothesis: behaviour-not-on-owner
+    when: the setters together do one thing to the object
+    then: a method of the object that does it
+  hypothesis: concept-without-a-class
+    when: the values set travel together elsewhere too
+    then: the class they form, given to the object whole
+  hypothesis: knowledge-without-one-owner
+    when: each argument is a getter of one same other object (a copy property by property)
+    then: the target takes from the source in one call, or both are one structure and the copy goes away
+  notAFix: a builder that calls the same setters, or the setters moved to a helper: the object is still assembled from outside
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: unpacked-at-the-call
+  principle: tell, don't ask: an object is handed whole, or does the work itself
+  description: a call is handed 3 or more parts of one same object of the project (`f(a.x(), a.y(), a.z())`): the caller takes the object apart, and the callee works on what another object is made of
+  remedy: hand over the object itself; or, when what is done with its parts is one thing, make it a method of that object
+  hypothesis: behaviour-not-on-owner
+    when: the callee works on the parts of one object
+    then: hand it the object, or make the operation a method of that object
+  notAFix: a record made on the spot from the same getters, or the getters moved into locals first
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: said-in-two-calls
+  principle: an object is told what to do in one message: it knows the steps and their order, its callers do not
+  description: the same two methods of the project are called one after the other on one object in 3 or more members: one thing said in two steps, which every caller has to repeat in order
+  remedy: one method of that object that does both, named for what the pair achieves; the two steps become its own business
+  hypothesis: protocol-by-convention
+    when: the two calls always go together, in that order
+    then: one operation of the receiver that does both
+  notAFix: a helper that makes the two calls, kept outside the object
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: one-and-many
+  principle: one and many are the same to whoever uses them: a group is a thing of the same kind
+  description: a type has a method taking one thing and another of the same name taking a collection or an array of them: one and many go through separate code, and every caller tells them apart
+  remedy: a composite: a type for the group that is also one of the things, so that one method serves both and the group does the walking
+  hypothesis: structure-walked-from-outside
+    when: one thing and a group of them are handled by separate methods
+    then: a composite: the group is one of the things and walks itself
+  notAFix: the method for many calling the one for each element, still two entries and a loop outside the things
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: told-one-by-one
+  principle: whoever has something to say says it once; who listens is not written into the one who speaks
+  description: 3 or more statements in a row make the same call on different objects: each one that has to hear is named by hand, and a new one means finding every such place
+  remedy: the objects told are a group: they register as listeners and are told in one call (an observer), or they are parts of one thing that passes the call on (a composite)
+  hypothesis: protocol-by-convention
+    when: the same thing is said to several objects, one statement each
+    then: listeners that register and are told at once, or a composite that passes it on
+  notAFix: a private method holding the same row of calls, or an array literal walked on the spot
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: overridden-to-nothing
+  principle: a subtype does everything its supertype promises: whoever holds one can use it as the other
+  description: a method marked @Override has an empty body, or only throws: the type inherits an operation it does not have, and every holder of the supertype may call what does nothing or fails
+  remedy: split the supertype: what every subtype does stays, and the operation only some have goes to a type of their own; or hold the other object instead of extending it
+  hypothesis: hierarchy-without-is-a
+    when: a subtype answers an inherited operation with nothing, or by refusing
+    then: a narrower supertype for what all of them do, and a type of their own for the rest
+  notAFix: a default method in the interface that does nothing, so that nobody has to write the empty one
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: middle-man
+  principle: a class earns its place by what it does, not by standing in front of another
+  description: every method of a class, 3 or more of them, only passes the call on to one same field: the class adds a name and a hop, and no behaviour
+  remedy: let the callers hold the object that does the work; or give the class what would make it more than a passage (a narrower interface, a decision, a state of its own)
+  hypothesis: hierarchy-without-is-a
+    when: a class stands between its callers and the object that does the work
+    then: the callers hold that object; or the class takes on behaviour of its own
+  notAFix: renaming the passed-on methods, or adding one method with a body to break the count
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: dispatch-by-key
+  principle: polymorphism: what is done for each case is a type that does it, not an entry in a table
+  description: a map from a key to a function is a switch kept as data: each case is a nameless piece of code picked by a value, and what a case can do is whatever the function type allows
+  remedy: when the keys are an enum of the project, the behaviour goes on its constants; when they are texts that name requests, a command type whose instances register under their names
+  hypothesis: variation-as-data
+    when: each key stands for a case and its value for what the case does
+    then: behaviour on the enum the keys are, or a command type the cases are instances of
+  notAFix: the same table built by a method instead of kept in a field, or an EnumMap in its place
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: walked-by-the-visitor
+  principle: only the element knows its structure; the visitor is told what there is, it does not go looking
+  description: a visit method that has the visited object accept a visitor again: the visitor picks which parts to walk
+  remedy: let the element's one accept walk its parts; the visitor does nothing for the parts it does not need
+  hypothesis: structure-walked-from-outside
+    when: a visitor reaches into what it visits to go on
+    then: the element's accept walks its parts and every visitor receives them
+  notAFix: a getter of the parts called from the visitor: the same walk, done by hand
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: sealed-surface
+  principle: design is agreed before it is built: what one object can ask of another was signed by a person
+  description: a type or member that others can use (promises) and that the sealed surface of its module does not have
+  remedy: if nothing outside this type needs it, make it private; if the sealed surface already says it, use that; if the design really lacks it, stop and propose it: a person signs it with cerco:approve
+  notAFix: 
+  alsoAnswers: []
+  perFile: true
+  baselined: false
+
+id: unpromised-member
+  principle: a class keeps promises, it does not make them: what others may ask of it is declared by a sealed interface
+  description: a method, record component or field of a class that is not private and that no interface of its hierarchy declares, or a public constructor or static method the seal does not have
+  remedy: make it private, or move the need into the interface the class implements (through a proposal), mark an implementation @Override; a public constructor or static method is the module's entrance: propose it
+  notAFix: 
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+

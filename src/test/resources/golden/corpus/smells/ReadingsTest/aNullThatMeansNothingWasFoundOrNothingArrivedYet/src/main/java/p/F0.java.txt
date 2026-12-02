@@ -1,0 +1,1 @@
+package p; import java.util.*; class Shelf { List<String> books; Object line; String titled(String title) { for (String book : books) { if (book.equals(title)) { return book; } } return null; } Object open() { if (line == null) { return null; } return line; } Object broken() { try { return line; } catch (RuntimeException e) { return null; } } }

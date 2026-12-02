@@ -354,7 +354,7 @@ de "arreglar" todo.
 | `engine` | `Parser`, `Generated`, `Sources` (recorrido + globs), `Feed`, `Runs` (una `Inspection` por regla), `Tally`, `Scope`, `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
 | `baseline` | `BaselineStore`, `Multiset`, `Key`, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
 | `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Applied`, `Loaded`, `Approval`, `Digest` |
-| `report` | `ConsoleReport` (lo que lee el agente), `JsonReport` (`target/cerco/<label>.json`) |
+| `report` | `ConsoleReport` (lo que lee el agente), `JsonReport` (`target/cerco/<label>.json`), `ExplainText` (lo que imprime `cerco:explain`) |
 | `hooks` | `HookMain`, `HookInput`, `Guard`, `Decision`, `ShellCommand`/`ShellLexer`/`SimpleCommand`, `MavenRun`, `MavenOutput`, `Terminal`, `StdinText` |
 | `json` | parser JSON mínimo para `HookMain` |
 | `maven` | los mojos (`AbstractCercoMojo`, `CheckMojo`, `AuditMojo`, `QuickMojo`, `ApproveMojo`, `InstallHooksMojo`, `ExplainMojo`), `ClaudeSettings`, `HookSpec`, `GitTree`, `RootLocator` |

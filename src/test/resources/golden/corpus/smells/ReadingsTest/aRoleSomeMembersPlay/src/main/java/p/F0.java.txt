@@ -1,0 +1,1 @@
+package p; interface Opens { boolean empty(); } class Frame {} class Deck extends Frame implements Opens { public boolean empty() { return true; } } class Clock extends Frame {}

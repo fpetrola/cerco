@@ -1,0 +1,1 @@
+package p; class Player { void a(Buffer b, int[] o) { b.read(o, 10, true); b.clear(true); b.seek(0); } void b(Buffer b, int[] o, int n) { b.read(o, n, true); b.clear(false); b.seek(0); Runnable r = () -> b.seek(0); } }

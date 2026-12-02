@@ -1,0 +1,1 @@
+package p; class Settings { boolean g(Knob k) { return k.kind() == Kind.SWITCH; } int h(int x) { switch (x) { case 1: return 1; default: return 0; } } boolean i(Thread t) { return t.getState() == Thread.State.NEW; } }

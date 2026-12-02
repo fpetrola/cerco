@@ -1,0 +1,1 @@
+package p; class Speccy {} class Tools { static void reset(Speccy speccy, int times) {} static int clamp(int value, int top) { return value; } static Object now() { return null; } static void show(javax.swing.JLabel label) {} }
