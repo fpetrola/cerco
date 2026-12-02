@@ -1,0 +1,39 @@
+# cerco-oop-refactor — estado
+
+- **Current Phase**: Implementation
+- **Plan Phases**: 0 de 16 completas (F0–F15)
+- **Last Action**: plan escrito (`cerco-oop-refactor-plan.md`) y aprobado por Dodo con autorización del usuario ("usa tu criterio para aprobar cada fase y decisión, hacé commit cuando necesites")
+- **Next Action**: F0 y F1 en paralelo (red de seguridad)
+
+## Decisiones tomadas (Dodo, por delegación del usuario 2026-12-02)
+
+- (a) Regex de setter/getter/field: NO unificar; F14 las nombra como variantes de `Accessor` sin cambiar hallazgos. Unificar queda en backlog.
+- (b) Mensajes visibles: sin cambios, byte a byte.
+- (c) Versión: sin bump por fase; commits `cerco refactor: …` en español; bump a 0.35.0 en F15, sin tag (publicar queda para el usuario).
+- (d) Ratchet final: F15 mide; se adopta solo lo que quede en verde sin congelar deuda nueva; el resto se propone.
+- (e) Paquetes nuevos `io`, `approval`, `form`: sí.
+- (f) Corpus golden como test permanente: sí.
+- (g) Renombrar clases plurales de reglas (ids sin cambio): sí.
+- (h) Promover `dispatch-by-key`/`unused-member`: backlog.
+- Chequeos manuales del plan (corridas en zx-lift/cerco-demo-2 en F5/F8/F12, `mvn cerco:approve` real en F12): quedan pendientes para el usuario.
+
+## Tabla de estado
+
+| Fase | Objetivo | Estado |
+|---|---|---|
+| F0 | Red A: golden de hallazgos y metadata | 🔄 En curso |
+| F1 | Red B: golden de formatos, reportes, motor, aprobación | 🔄 En curso |
+| F2 | Valores Key/Where/Finding/Measure | ⬜ Pendiente |
+| F3 | IO y Layout dueño único | ⬜ Pendiente |
+| F4 | Protocolo de corrida único (Harvest) | ⬜ Pendiente |
+| F5 | Ledger polimórfico | ⬜ Pendiente |
+| F6 | Scope polimórfico | ⬜ Pendiente |
+| F7 | RuleCard y catálogos | ⬜ Pendiente |
+| F8 | Workspace raíz de composición | ⬜ Pendiente |
+| F9 | Engine como pasos, Witness partido | ⬜ Pendiente |
+| F10 | MarkdownForm, FieldRule, Candidate | ⬜ Pendiente |
+| F11 | Superficie tipada | ⬜ Pendiente |
+| F12 | ApprovalSession y mojos como plantilla | ⬜ Pendiente |
+| F13 | Hooks como objetos | ⬜ Pendiente |
+| F14 | Vocabulario AST | ⬜ Pendiente |
+| F15 | Cierre: plurales, ratchet, backlog | ⬜ Pendiente |
