@@ -2,8 +2,8 @@
 
 - **Current Phase**: Complete
 - **Plan Phases**: 16 de 16 completas (F0–F15)
-- **Last Action**: F15 commiteada; plan completo
-- **Next Action**: fix aparte del hueco del guard (sed -i.bak); chequeos manuales del usuario
+- **Last Action**: plan completo; hueco del guard `sed -i.bak` arreglado (9de18b8); todo pusheado
+- **Next Action**: chequeos manuales del usuario (ver cerco-oop-refactor-complete.md)
 
 ## Decisiones tomadas (Dodo, por delegación del usuario 2026-12-02)
 
