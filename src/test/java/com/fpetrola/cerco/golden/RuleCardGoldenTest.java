@@ -3,6 +3,7 @@ package com.fpetrola.cerco.golden;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.rules.Hypothesis;
 import com.fpetrola.cerco.rules.Rule;
+import com.fpetrola.cerco.rules.RuleCard;
 import com.fpetrola.cerco.surface.Reach;
 import java.nio.file.Path;
 import java.util.TreeSet;
@@ -20,17 +21,18 @@ class RuleCardGoldenTest {
   }
 
   private void card(Rule rule, StringBuilder out) {
-    out.append("id: ").append(rule.id()).append('\n')
-        .append("  principle: ").append(rule.principle()).append('\n')
-        .append("  description: ").append(rule.description()).append('\n')
-        .append("  remedy: ").append(rule.remedy()).append('\n');
-    for (Hypothesis hypothesis : rule.diagnosis().hypotheses()) {
+    RuleCard card = rule.card();
+    out.append("id: ").append(card.id()).append('\n')
+        .append("  principle: ").append(card.principle()).append('\n')
+        .append("  description: ").append(card.description()).append('\n')
+        .append("  remedy: ").append(card.remedy()).append('\n');
+    for (Hypothesis hypothesis : card.diagnosis().hypotheses()) {
       out.append("  hypothesis: ").append(hypothesis.model().id()).append('\n')
           .append("    when: ").append(hypothesis.when()).append('\n')
           .append("    then: ").append(hypothesis.then()).append('\n');
     }
-    out.append("  notAFix: ").append(rule.diagnosis().notAFix()).append('\n')
-        .append("  alsoAnswers: ").append(new TreeSet<>(rule.alsoAnswers())).append('\n')
+    out.append("  notAFix: ").append(card.diagnosis().notAFix()).append('\n')
+        .append("  alsoAnswers: ").append(new TreeSet<>(card.alsoAnswers())).append('\n')
         .append("  perFile: ").append(rule.perFile()).append('\n')
         .append("  baselined: ").append(rule.baselined()).append("\n\n");
   }

@@ -14,37 +14,22 @@ import java.util.List;
 /** Global mutable state: a static field that is not final. */
 public final class MutableStaticField extends FoundInPlaceRule {
 
-  @Override
-  public String id() {
-    return "no-mutable-static";
-  }
-
-  @Override
-  public String principle() {
-    return "encapsulation: state belongs to an object, not to the program";
-  }
-
-  @Override
-  public String description() {
-    return "a static field that is not final is global mutable state: every class can change it and none owns it";
-  }
-
-  @Override
-  public String remedy() {
-    return "make it an instance field of the object that owns that state and pass the object to whoever needs it; "
-        + "a true constant becomes static final";
-  }
-
-  private final Hypothesis shared = new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
+  private static final Hypothesis SHARED = new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
       "it is state the whole program shares",
       "an object that owns it, handed to whoever needs it");
-  private final Hypothesis changed = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+  private static final Hypothesis CHANGED = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
       "callers change it to get something done",
       "a method of its owner");
 
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a singleton holding the same state", shared, changed);
+  private static final RuleCard CARD = new RuleCard("no-mutable-static",
+      "encapsulation: state belongs to an object, not to the program",
+      "a static field that is not final is global mutable state: every class can change it and none owns it",
+      "make it an instance field of the object that owns that state and pass the object to whoever needs it; "
+          + "a true constant becomes static final",
+      new Diagnosis("a singleton holding the same state", SHARED, CHANGED));
+
+  public MutableStaticField() {
+    super(CARD);
   }
 
   @Override
@@ -56,8 +41,8 @@ public final class MutableStaticField extends FoundInPlaceRule {
         for (VariableDeclarator variable : field.getVariables()) {
           String name = owner + "." + variable.getNameAsString();
           out.add(finding(file, variable, "static mutable field " + name + " of type " + variable.getTypeAsString(),
-              name).read(field.isPrivate() ? shared.because("only its own class can change "
-              + "it: one state every instance and every caller of the class shares") : changed.because("it is open "
+              name).read(field.isPrivate() ? SHARED.because("only its own class can change "
+              + "it: one state every instance and every caller of the class shares") : CHANGED.because("it is open "
               + "to every class: whoever sets it does a job of its owner")));
         }
       }

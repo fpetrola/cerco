@@ -6,7 +6,7 @@ import com.fpetrola.cerco.model.Digest;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -29,10 +29,10 @@ public final class Witness {
   private static final String DEFAULTS = "defaults";
   private static final String PROJECT = "project";
   private final BaselineStore store;
-  private final Rules rules;
+  private final RuleCatalog rules;
   private final Set<String> projectWide;
 
-  public Witness(BaselineStore store, Rules rules) {
+  public Witness(BaselineStore store, RuleCatalog rules) {
     this.store = store;
     this.rules = rules;
     this.projectWide = rules.projectWide();

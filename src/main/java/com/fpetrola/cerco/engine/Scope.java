@@ -2,7 +2,7 @@ package com.fpetrola.cerco.engine;
 
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -20,7 +20,7 @@ public record Scope(String label, List<SourceFile> files, boolean full, List<Sou
   }
 
   /** The rules that can answer over these files: every one over the whole project, the per-file ones over a part. */
-  public List<Rule> rulesOf(Rules rules) {
+  public List<Rule> rulesOf(RuleCatalog rules) {
     return full ? rules.all() : rules.perFile();
   }
 

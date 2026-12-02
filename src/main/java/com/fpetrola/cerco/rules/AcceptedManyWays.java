@@ -16,35 +16,20 @@ import java.util.List;
  */
 public final class AcceptedManyWays extends FoundInPlaceRule {
 
-  @Override
-  public String id() {
-    return "one-accept";
-  }
+  private static final RuleCard CARD = new RuleCard("one-accept",
+      "only the element knows its structure: it has one accept, visits itself and has the visitor accepted by "
+          + "its parts",
+      "a type with several accept methods taking visitors: each extra one opens a part of its structure to "
+          + "whoever wants to walk it",
+      "keep one accept(visitor) that visits the element and then has its parts accept the visitor; a visitor "
+          + "that does not care for a part does nothing when it visits it",
+      new Diagnosis("a getter of the parts, or an iterator over them: the structure, handed out another way",
+          new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
+              "callers pick which accept to call, so they know how the element is built",
+              "a single accept that walks the whole element, and visitors that ignore what they do not need")));
 
-  @Override
-  public String principle() {
-    return "only the element knows its structure: it has one accept, visits itself and has the visitor accepted by "
-        + "its parts";
-  }
-
-  @Override
-  public String description() {
-    return "a type with several accept methods taking visitors: each extra one opens a part of its structure to "
-        + "whoever wants to walk it";
-  }
-
-  @Override
-  public String remedy() {
-    return "keep one accept(visitor) that visits the element and then has its parts accept the visitor; a visitor "
-        + "that does not care for a part does nothing when it visits it";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a getter of the parts, or an iterator over them: the structure, handed out another way",
-        new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
-            "callers pick which accept to call, so they know how the element is built",
-            "a single accept that walks the whole element, and visitors that ignore what they do not need"));
+  public AcceptedManyWays() {
+    super(CARD);
   }
 
   @Override

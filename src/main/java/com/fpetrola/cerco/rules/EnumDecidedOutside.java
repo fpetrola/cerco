@@ -30,25 +30,14 @@ import java.util.stream.Stream;
  */
 public final class EnumDecidedOutside extends DecisionRule {
 
-  @Override
-  public String id() {
-    return "enum-decided-outside";
-  }
+  private static final RuleCard CARD = new RuleCard("enum-decided-outside",
+      "polymorphism over type tests: what is decided per constant is the constant's behaviour",
+      "the same constants of an enum are decided over in several places of one file: each place keeps its own "
+          + "copy of what every constant means",
+      "give the enum the behaviour (a method, or a field per constant) and call it where the switches were");
 
-  @Override
-  public String principle() {
-    return "polymorphism over type tests: what is decided per constant is the constant's behaviour";
-  }
-
-  @Override
-  public String description() {
-    return "the same constants of an enum are decided over in several places of one file: each place keeps its own "
-        + "copy of what every constant means";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the enum the behaviour (a method, or a field per constant) and call it where the switches were";
+  public EnumDecidedOutside() {
+    super(CARD);
   }
 
   /** One place that decides, and how to read it once the finding of its group is written. */

@@ -18,7 +18,7 @@ class SelfCheckTest {
    * them: redesigning them is owed, and no other may join them.
    */
   private static final java.util.Set<String> PLURAL_FROZEN = java.util.Set.of("Digests",
-      "Imports", "ClonedMethods", "Decisions", "Rules", "StaticFilledByInstances", "TypeTests",
+      "Imports", "Decisions", "TypeTests",
       "Surfaces");
 
   @Test
@@ -26,7 +26,7 @@ class SelfCheckTest {
     Path root = Path.of("").toAbsolutePath();
     List<ParsedFile> parsed = new Parser().parseAll(
         new SourceTree(root, Settings.DEFAULTS.generatedGlobs()).under(List.of(root.resolve("src/main/java"))));
-    List<Finding> findings = new Rules(Settings.DEFAULTS).all().stream()
+    List<Finding> findings = new RuleCatalog(Settings.DEFAULTS).all().stream()
         .flatMap(rule -> new WholeProjectTrial().of(rule, parsed).stream()).filter(finding -> !(finding.rule().equals("plural-name")
             && PLURAL_FROZEN.contains(finding.detail().split(" ", 2)[0]))).sorted().toList();
     assertEquals(List.of(), findings.stream().map(f -> f.rule() + " " + f.file() + ":" + f.line() + " " + f.detail())

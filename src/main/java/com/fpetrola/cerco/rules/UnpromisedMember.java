@@ -75,32 +75,18 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
   }
 
   public UnpromisedMember(Seal seal, Reach reach) {
+    super(CARD);
     this.seal = seal;
     this.reach = reach;
   }
 
-  @Override
-  public String id() {
-    return "unpromised-member";
-  }
-
-  @Override
-  public String principle() {
-    return "a class keeps promises, it does not make them: what others may ask of it is declared by a sealed "
-        + "interface";
-  }
-
-  @Override
-  public String description() {
-    return "a method, record component or field of a class that is not private and that no interface of its "
-        + "hierarchy declares, or a public constructor or static method the seal does not have";
-  }
-
-  @Override
-  public String remedy() {
-    return "make it private, or move the need into the interface the class implements (through a proposal), mark "
-        + "an implementation @Override; a public constructor or static method is the module's entrance: propose it";
-  }
+  private static final RuleCard CARD = new RuleCard("unpromised-member",
+      "a class keeps promises, it does not make them: what others may ask of it is declared by a sealed "
+          + "interface",
+      "a method, record component or field of a class that is not private and that no interface of its "
+          + "hierarchy declares, or a public constructor or static method the seal does not have",
+      "make it private, or move the need into the interface the class implements (through a proposal), mark "
+          + "an implementation @Override; a public constructor or static method is the module's entrance: propose it");
 
   @Override
   protected Seen start() {

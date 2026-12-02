@@ -65,32 +65,17 @@ public final class RepeatedStatements extends ProjectRule<RepeatedStatements.See
   public record Seen(Map<Long, Site> runs, List<Repeat> repeats) {
   }
 
-  @Override
-  public String id() {
-    return "no-repeated-statements";
-  }
+  private static final RuleCard CARD = new RuleCard("no-repeated-statements",
+      "abstraction: a thing done twice has a name",
+      "a run of " + WINDOW + " consecutive statements that also appears elsewhere is a method nobody extracted; "
+          + "the two copies will drift apart",
+      "extract the run into one method and call it from both places; if the copies differ in a detail, that "
+          + "detail is the parameter",
+      new Diagnosis("a static helper or a utility class both call: the shape still has no owner",
+          SAME_MEMBER, SAME_TYPE, SIBLINGS, UNRELATED));
 
-  @Override
-  public String principle() {
-    return "abstraction: a thing done twice has a name";
-  }
-
-  @Override
-  public String description() {
-    return "a run of " + WINDOW + " consecutive statements that also appears elsewhere is a method nobody extracted; "
-        + "the two copies will drift apart";
-  }
-
-  @Override
-  public String remedy() {
-    return "extract the run into one method and call it from both places; if the copies differ in a detail, that "
-        + "detail is the parameter";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a static helper or a utility class both call: the shape still has no owner",
-        SAME_MEMBER, SAME_TYPE, SIBLINGS, UNRELATED);
+  public RepeatedStatements() {
+    super(CARD);
   }
 
   @Override

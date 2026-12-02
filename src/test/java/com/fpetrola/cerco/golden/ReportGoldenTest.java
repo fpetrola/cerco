@@ -20,7 +20,7 @@ import com.fpetrola.cerco.report.ConsoleReport;
 import com.fpetrola.cerco.report.JsonReport;
 import com.fpetrola.cerco.report.SurveyReport;
 import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class ReportGoldenTest {
   private static final String JSON = "reports/json.json";
-  private final Rules rules = new Rules(Settings.DEFAULTS);
+  private final RuleCatalog rules = new RuleCatalog(Settings.DEFAULTS);
   private final Map<String, Map<String, Long>> models = Map.of("no-switch",
       new LinkedHashMap<>(Map.of("variation-as-data", 3L)));
 

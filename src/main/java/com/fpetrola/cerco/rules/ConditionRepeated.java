@@ -39,37 +39,18 @@ public final class ConditionRepeated extends RepeatedRule<ConditionRepeated.Site
   }
 
   public ConditionRepeated() {
-    super(MEMBERS);
+    super(CARD, MEMBERS);
   }
 
-  @Override
-  public String id() {
-    return "condition-repeated";
-  }
-
-  @Override
-  public String principle() {
-    return "a question asked of an object has a name, and the object answers it";
-  }
-
-  @Override
-  public String description() {
-    return "the same condition, composed of two or more things other objects answer, is written in " + MEMBERS
-        + " or more members: a question with no name, composed again by everyone who asks it";
-  }
-
-  @Override
-  public String remedy() {
-    return "a method named for the question on the object that holds the answers; the members ask that";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a static predicate that takes the object, or a local boolean with the same expression",
-        new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
-            "several places compose the same question from one object's answers",
-            "a query on that object, named for what is asked"));
-  }
+  private static final RuleCard CARD = new RuleCard("condition-repeated",
+      "a question asked of an object has a name, and the object answers it",
+      "the same condition, composed of two or more things other objects answer, is written in " + MEMBERS
+          + " or more members: a question with no name, composed again by everyone who asks it",
+      "a method named for the question on the object that holds the answers; the members ask that",
+      new Diagnosis("a static predicate that takes the object, or a local boolean with the same expression",
+          new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+              "several places compose the same question from one object's answers",
+              "a query on that object, named for what is asked")));
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {

@@ -11,6 +11,10 @@ import java.util.List;
  */
 public abstract class PlacesRule<S extends Place> extends ProjectRule<List<S>> {
 
+  protected PlacesRule(RuleCard card) {
+    super(card);
+  }
+
   @Override
   protected final List<S> start() {
     return new ArrayList<>();

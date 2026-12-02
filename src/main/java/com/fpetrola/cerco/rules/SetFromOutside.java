@@ -39,42 +39,27 @@ public final class SetFromOutside extends ProjectRule<SetFromOutside.Gathered> {
   public record Gathered(Vocabulary vocabulary, List<Site> sites) {
   }
 
-  @Override
-  public String id() {
-    return "set-from-outside";
-  }
-
-  @Override
-  public String principle() {
-    return "encapsulation: an object is built or changed by its own operations, not field by field from outside";
-  }
-
-  @Override
-  public String description() {
-    return "a method calls " + SETTERS + " or more of the project's setters on one other object: it assembles that "
-        + "object from outside, and every such method must know all its parts";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the object the operation (a constructor, or a method taking what the setters were given); when the "
-        + "values come from another object, the target takes from the source, or they are one structure";
-  }
-
-  private final Hypothesis oneThing = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+  private static final Hypothesis ONE_THING = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
       "the setters together do one thing to the object",
       "a method of the object that does it");
-  private final Hypothesis together = new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
+  private static final Hypothesis TOGETHER = new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
       "the values set travel together elsewhere too",
       "the class they form, given to the object whole");
-  private final Hypothesis copied = new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
+  private static final Hypothesis COPIED = new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
       "each argument is a getter of one same other object (a copy property by property)",
       "the target takes from the source in one call, or both are one structure and the copy goes away");
 
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a builder that calls the same setters, or the setters moved to a helper: the object is "
-        + "still assembled from outside", oneThing, together, copied);
+  private static final RuleCard CARD = new RuleCard("set-from-outside",
+      "encapsulation: an object is built or changed by its own operations, not field by field from outside",
+      "a method calls " + SETTERS + " or more of the project's setters on one other object: it assembles that "
+          + "object from outside, and every such method must know all its parts",
+      "give the object the operation (a constructor, or a method taking what the setters were given); when the "
+          + "values come from another object, the target takes from the source, or they are one structure",
+      new Diagnosis("a builder that calls the same setters, or the setters moved to a helper: the object is "
+          + "still assembled from outside", ONE_THING, TOGETHER, COPIED));
+
+  public SetFromOutside() {
+    super(CARD);
   }
 
   @Override
@@ -121,9 +106,9 @@ public final class SetFromOutside extends ProjectRule<SetFromOutside.Gathered> {
 
   /** Values read one by one from one other object are a copy; otherwise the setters are one thing done to it. */
   private Reading read(Site site, int setters) {
-    return site.copies(SETTERS) ? copied.because(site.copied() + " of the values set on `"
+    return site.copies(SETTERS) ? COPIED.because(site.copied() + " of the values set on `"
         + clipped(site.receiver()) + "` are read from `" + clipped(site.source()) + "`, one by one")
-        : oneThing.because(setters + " setters are called on `" + clipped(site.receiver()) + "` in one go");
+        : ONE_THING.because(setters + " setters are called on `" + clipped(site.receiver()) + "` in one go");
   }
 
   private boolean isSetter(MethodCallExpr call) {

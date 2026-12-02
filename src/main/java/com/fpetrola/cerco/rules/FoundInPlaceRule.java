@@ -10,6 +10,10 @@ import java.util.function.Function;
 /** A rule of one file whose sites are already its findings: nothing about the rest of the project changes them. */
 public abstract class FoundInPlaceRule extends SiteRule<Finding> {
 
+  protected FoundInPlaceRule(RuleCard card) {
+    super(card);
+  }
+
   @Override
   protected final Finding found(Finding site) {
     return site;

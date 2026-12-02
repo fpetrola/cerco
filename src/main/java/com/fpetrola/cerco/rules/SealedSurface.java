@@ -20,37 +20,26 @@ import java.util.Map;
  * every file of the project, and only such a run, also seals a project that never was, and drops from the seal what the code no longer offers.
  * Its findings are never frozen nor exempted: the way out is to take the member back or to have it signed.
  */
-public final class SealedSurface implements Rule {
+public final class SealedSurface extends CardedRule {
   /** Its id: only its findings are surface a person can sign into the seal. */
   public static final String ID = "sealed-surface";
   private final Seal seal;
   private final Reach reach;
 
   public SealedSurface(Seal seal, Reach reach) {
+    super(said(reach));
     this.seal = seal;
     this.reach = reach;
   }
 
-  @Override
-  public String id() {
-    return ID;
-  }
-
-  @Override
-  public String principle() {
-    return "design is agreed before it is built: what one object can ask of another was signed by a person";
-  }
-
-  @Override
-  public String description() {
-    return "a type or member that others can use (" + reach.word() + ") and that the sealed surface of its module "
-        + "does not have";
-  }
-
-  @Override
-  public String remedy() {
-    return "if nothing outside this type needs it, make it private; if the sealed surface already says it, use "
-        + "that; if the design really lacks it, stop and propose it: a person signs it with cerco:approve";
+  /** What the rule says of itself, at this reach. */
+  private static RuleCard said(Reach reach) {
+    return new RuleCard(ID,
+        "design is agreed before it is built: what one object can ask of another was signed by a person",
+        "a type or member that others can use (" + reach.word() + ") and that the sealed surface of its module "
+            + "does not have",
+        "if nothing outside this type needs it, make it private; if the sealed surface already says it, use "
+            + "that; if the design really lacks it, stop and propose it: a person signs it with cerco:approve");
   }
 
   @Override

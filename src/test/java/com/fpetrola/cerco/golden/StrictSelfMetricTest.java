@@ -3,10 +3,8 @@ package com.fpetrola.cerco.golden;
 import com.fpetrola.cerco.engine.Parser;
 import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.model.ParsedFile;
-import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
 import com.fpetrola.cerco.surface.Reach;
 import java.nio.file.Path;
 import java.util.List;
@@ -37,7 +35,7 @@ class StrictSelfMetricTest {
     GoldenRun run = new GoldenRun(STRICT, Reach.PROMISES);
     StringBuilder out = new StringBuilder("strict cerco over its live sources:\n");
     int total = 0;
-    for (Rule rule : new Rules(STRICT, new Layout(elsewhere)).all()) {
+    for (Rule rule : run.active(elsewhere)) {
       int found = run.findings(rule, live).size();
       total += found;
       if (found > 0) {

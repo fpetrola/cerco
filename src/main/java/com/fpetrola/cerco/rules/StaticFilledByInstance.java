@@ -29,41 +29,26 @@ import java.util.stream.Stream;
  * all of them share, so one fills it and another empties it for everybody. Candidate born from the autopsies of oozx
  * (SwingKeyboard.unicodeKeysymsHash, filled by each window and cleared for all by the end() of any).
  */
-public final class StaticFilledByInstances extends FoundInPlaceRule {
+public final class StaticFilledByInstance extends FoundInPlaceRule {
   private static final Set<String> CHANGING = Set.of("add", "addAll", "addFirst", "addLast", "put", "putAll",
       "putIfAbsent", "computeIfAbsent", "merge", "remove", "removeAll", "removeIf", "retainAll", "clear", "push",
       "pop", "offer", "poll", "set", "append", "insert", "delete", "setLength", "sort");
   private static final Set<UnaryExpr.Operator> STEPS = Set.of(UnaryExpr.Operator.POSTFIX_INCREMENT,
       UnaryExpr.Operator.POSTFIX_DECREMENT, UnaryExpr.Operator.PREFIX_INCREMENT, UnaryExpr.Operator.PREFIX_DECREMENT);
 
-  @Override
-  public String id() {
-    return "static-filled-by-instances";
-  }
+  private static final RuleCard CARD = new RuleCard("static-filled-by-instances",
+      "what an instance writes is its own: state shared by all is owned by one object, not by whoever comes",
+      "a constructor or an instance method changes a static field of its own type: every instance writes into "
+          + "the one state all of them share, and any of them breaks it for the rest",
+      "a field of the instance when each one needs its own; when it really is one for all, an object that "
+          + "owns it, built once and handed to each instance",
+      new Diagnosis("a static method the instances call to do the same writing",
+          new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
+              "each instance writes a state all instances share",
+              "a field of the instance; or one object that owns it, handed to each instance")));
 
-  @Override
-  public String principle() {
-    return "what an instance writes is its own: state shared by all is owned by one object, not by whoever comes";
-  }
-
-  @Override
-  public String description() {
-    return "a constructor or an instance method changes a static field of its own type: every instance writes into "
-        + "the one state all of them share, and any of them breaks it for the rest";
-  }
-
-  @Override
-  public String remedy() {
-    return "a field of the instance when each one needs its own; when it really is one for all, an object that "
-        + "owns it, built once and handed to each instance";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a static method the instances call to do the same writing",
-        new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
-            "each instance writes a state all instances share",
-            "a field of the instance; or one object that owns it, handed to each instance"));
+  public StaticFilledByInstance() {
+    super(CARD);
   }
 
   @Override

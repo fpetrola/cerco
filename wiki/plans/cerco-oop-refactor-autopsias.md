@@ -2,6 +2,77 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F7 — Metadata de reglas como dato (`RuleCard`) y catálogos
+
+**Olor quitado**: lo que una regla dice de sí misma estaba escrito como comportamiento: 292 métodos en 62 clases de
+`rules/` (`id`, `principle`, `description`, `remedy`, `diagnosis`, `alsoAnswers`, `disguises`) cuyo cuerpo era un
+`return` de un literal o de un `new Diagnosis(...)` con hipótesis que vivían en campos de instancia.
+
+```java
+// ClonedMethods, antes: cinco sobrescrituras para decir cinco datos
+@Override public String id() { return "no-cloned-methods"; }
+@Override public String principle() { return "abstraction: a thing done twice has a name, ..."; }
+@Override public String description() { return "a method with the same name and the same body in " + TYPES + ...; }
+@Override public String remedy() { return "make it a default method of the interface they share, ..."; }
+@Override public Diagnosis diagnosis() { return new Diagnosis("a static helper ...", renamed, varied, siblings, strangers); }
+```
+
+Ahora: `RuleCard` (record: `id`, `principle`, `description`, `remedy`, `Diagnosis`, `alsoAnswers`) con su
+presentación (`explained(frozen)` para `cerco:explain`, `told()` para el encabezado de `ConsoleReport`, `answers()`
+para lo que una autopsia pide, `settle(finding)`, `diagnosed(...)` para las familias). `Rule` pide `RuleCard card()`;
+`id()` queda como `default` que lee la tarjeta. Cada regla escribe su tarjeta una vez en `private static final
+RuleCard CARD` (sus hipótesis pasaron a `static final`, en mayúsculas) y la entrega al constructor de la base;
+las cinco cuya descripción depende de un parámetro (`FileLength`, `MethodLength`, `NonPrivateStaticMethod`,
+`UtilityClassName`, `SealedSurface`) la arman en un `private static RuleCard said(param)`. `DecisionRule` y
+`TypeTestRule` agregan a la tarjeta de cada miembro lo que la familia sospecha. `Rules` se partió en `RuleCatalog`
+(activas, en orden; `all`, `perFile`, `projectWide`, `baselined`, `cards`, `explained`, `ids`, `known`, `toSurvey`) y
+`CandidateCatalog`; `Rules.each(Consumer)` se fue. `ClonedMethods`→`ClonedMethod`,
+`StaticFilledByInstances`→`StaticFilledByInstance` (ids sin cambio); `PLURAL_FROZEN` pierde `ClonedMethods`, `Rules`
+y `StaticFilledByInstances` (−3).
+
+**Por qué cerco no lo vio**:
+- Ninguna regla mira sobrescrituras cuyo cuerpo es sólo devolver una constante. `overridden-to-nothing` (candidata)
+  mira cuerpos vacíos; `no-cloned-methods` pide el mismo cuerpo, y cada `id()` devolvía otro literal.
+- `data-without-behaviour` mira records y clases con campos a los que otros les preguntan; acá no había campos: el
+  dato estaba en el código de métodos, que es justo la forma que esa regla no considera dato.
+- Al revés, `no-cloned-methods` sí ve la salida ingenua: un campo `card` y `card() { return card; }` en cada regla son
+  60 copias del mismo método. Por eso la tarjeta la guarda una sola base (`CardedRule`) y cada regla se la pasa al
+  constructor; los constructores no cuentan como métodos clonados.
+- Sacar `each(Consumer)` hizo aparecer `walked-from-outside` (`all()` recorrido en `Engine.freeze`, `ConsoleReport`
+  y `ExplainText`): `each` era el disfraz de ese recorrido. Se resolvió con el catálogo contestando (`baselined()`,
+  `cards()`, `explained(FrozenCount)`), no con otro disfraz.
+
+**Regla candidata**: `constant-overrides`: un tipo cuyas N+ (3) sobrescrituras de una misma interfaz devuelven cada
+una un literal, una constante o un objeto construido sólo con literales, repetido en M+ (3) implementaciones de esa
+interfaz: la interfaz pide datos, no comportamiento; el remedio es un valor que la implementación entrega una vez.
+Falso positivo más probable: un enum o una jerarquía sellada pequeña con `name()`/`symbol()`/`precedence()` por
+caso (operadores de un parser), donde cada sobrescritura es el dato del caso y la alternativa sería un campo del enum
+—en el fondo el mismo olor, pero barato—; excluir tipos con menos de M implementaciones.
+
+**Medición rápida**: antes (`3905c82`), 292 sobrescrituras de metadata en 62 clases de `rules/`; después 0 (ninguna
+regla sobrescribe `principle()/description()/remedy()/diagnosis()`: no existen en `Rule`). `rules/`: +953 −1.707,
+neto −754 líneas (−854 sin contar los tres tipos nuevos, `RuleCard`, `CardedRule`, `CandidateCatalog`).
+Métrica estricta 1.211 → 1.232: `plural-name` −3, `file-length` −1 (`UnpromisedMember` bajó de 200),
+`walked-from-outside` −2 (las hipótesis las recorre ahora sólo `Diagnosis.suspects`), `unpromised-member` +27
+(constructores públicos explícitos de las reglas, los miembros públicos de `RuleCard`/catálogos y los métodos de los
+tests nuevos).
+
+**Desvíos y notas**:
+- El plan pedía "líneas de `rules/` bajan ≥ 800": bajan 754 netas (854 de metadata). Lo que falta son los
+  constructores explícitos `public X() { super(CARD); }` (~4 líneas en 49 reglas) que exige pasar la tarjeta a la base.
+  Escribir la tarjeta dentro del constructor (`super(new RuleCard(...))`) ahorraría ~100 líneas pero deja de ser el
+  `static final CARD` que el plan prefiere.
+- El renombre `Rules`→`RuleCatalog` se hizo ahora (no en F8): toca `Engine`, `Witness`, `Scope`, `SurveyMojo` sólo en
+  el nombre del tipo, y `Engine.freeze` en una línea (`rules.baselined()`).
+- `toSurvey` quedó en `RuleCatalog` (necesita las activas y las candidatas); `CandidateCatalog` contesta `all()`,
+  `named(...)` y `answers()`.
+- Nueva base `CardedRule` (no estaba en el plan): sin ella `card()` sería un método clonado en cada regla.
+- `TypeTestRule.disguises()` dejó de ser abstracto: cada miembro pasa su `DISGUISES` al constructor.
+- `Rule.bookkeeping()`, del diseño objetivo del plan, no se hizo acá: queda para F5 (`Ledger` polimórfico), que es
+  quien decide cómo una regla lleva su cuenta en la baseline.
+- Los tests que armaban el catálogo por su cuenta pasan por `GoldenRun` (`StrictSelfMetricTest` usa
+  `GoldenRun.active(root)`).
+
 ## F10 — Formularios markdown y `Candidate`
 
 **Olor quitado**: el mismo formulario markdown leído con dos parsers distintos (`autopsy/Form.parse` por líneas,

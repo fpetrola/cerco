@@ -4,8 +4,8 @@ import com.fpetrola.cerco.autopsy.Owed;
 import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.rules.Diagnosis;
-import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCard;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,14 +21,14 @@ public final class ConsoleReport {
   private static final int PER_RULE = 25;
   private final Map<String, Known> rules;
 
-  /** A rule, and how many autopsies of this project named each missing model for it. */
-  private record Known(Rule rule, Map<String, Long> found) {
+  /** What a rule says of itself, and how many autopsies of this project named each missing model for it. */
+  private record Known(RuleCard card, Map<String, Long> found) {
   }
 
   /** The rules, and per rule how many autopsies of this project named each missing model. */
-  public ConsoleReport(Rules rules, Map<String, Map<String, Long>> modelsByRule) {
+  public ConsoleReport(RuleCatalog rules, Map<String, Map<String, Long>> modelsByRule) {
     this.rules = new HashMap<>();
-    rules.each(rule -> this.rules.put(rule.id(), new Known(rule, modelsByRule.getOrDefault(rule.id(), Map.of()))));
+    rules.cards().forEach((id, card) -> this.rules.put(id, new Known(card, modelsByRule.getOrDefault(id, Map.of()))));
   }
 
   public String render(Outcome outcome) {
@@ -85,7 +85,7 @@ public final class ConsoleReport {
    * autopsy, and what earlier autopsies of this project found is said first.
    */
   private String diagnosis(Known known, List<Finding> findings) {
-    Diagnosis diagnosis = known.rule().diagnosis();
+    Diagnosis diagnosis = known.card().diagnosis();
     if (!diagnosis.says()) {
       return "";
     }
@@ -94,7 +94,7 @@ public final class ConsoleReport {
       out.append("  what is missing is said under each finding; the autopsy names it as `model: <id>`\n");
     } else {
       out.append("  probably missing (find which in the code; the autopsy names it as `model: <id>`):\n");
-      diagnosis.hypotheses().forEach(hypothesis -> out.append("    ").append(hypothesis.line()).append('\n'));
+      out.append(diagnosis.suspects("    "));
     }
     out.append("  not a fix: ").append(diagnosis.notAFix()).append('\n');
     Map<String, Long> found = known.found();
@@ -115,8 +115,7 @@ public final class ConsoleReport {
     StringBuilder out = new StringBuilder();
     out.append("\n[").append(ruleId).append("] ").append(findings.size()).append(" new\n");
     Optional.ofNullable(rules.get(ruleId)).ifPresent(known -> {
-      out.append("  principle: ").append(known.rule().principle()).append('\n');
-      out.append("  do: ").append(known.rule().remedy()).append('\n');
+      out.append(known.card().told());
       out.append(diagnosis(known, findings));
     });
     findings.stream().limit(PER_RULE).forEach(finding -> out.append("  ").append(finding.file()).append(':')

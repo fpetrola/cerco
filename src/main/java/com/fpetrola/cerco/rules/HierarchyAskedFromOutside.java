@@ -40,46 +40,27 @@ public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAsked
   }
 
   public HierarchyAskedFromOutside() {
-    super(MEMBERS);
+    super(CARD, MEMBERS);
   }
 
-  private final Hypothesis method = new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
+  private static final Hypothesis METHOD = new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
       "the places do the same one thing per subtype",
       "a method on the common type, implemented by each subtype");
-  private final Hypothesis visitor = new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
+  private static final Hypothesis VISITOR = new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
       "the places do different things, or the family cannot depend on their module",
       "a visitor the family accepts; each place becomes one visitor (reuse it if the family has one)");
-  private final Hypothesis role = new Hypothesis(MissingModel.VARIATION_AS_DATA,
+  private static final Hypothesis ROLE = new Hypothesis(MissingModel.VARIATION_AS_DATA,
       "the tested type is a role (an interface some members play)",
       "a method every member answers, with the empty answer in the common type");
 
-  @Override
-  public String id() {
-    return "hierarchy-asked-from-outside";
-  }
-
-  @Override
-  public String principle() {
-    return "polymorphism: a family that is asked about its members from outside lacks an operation";
-  }
-
-  @Override
-  public String description() {
-    return "the subtypes of one hierarchy of the project are tested (instanceof, casts) in " + MEMBERS + " or more "
-        + "members outside the hierarchy: each place keeps its own copy of what every member means";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the family the operation (a method on the common type) when the places do one thing; when they do "
-        + "several, or the hierarchy cannot see their module, a visitor the family accepts, one per place";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a kind() enum, an isX() per subtype, a map keyed by Class, a sealed switch, or the "
-        + "tests moved into one helper: the family is still asked from outside", method, visitor, role);
-  }
+  private static final RuleCard CARD = new RuleCard("hierarchy-asked-from-outside",
+      "polymorphism: a family that is asked about its members from outside lacks an operation",
+      "the subtypes of one hierarchy of the project are tested (instanceof, casts) in " + MEMBERS + " or more "
+          + "members outside the hierarchy: each place keeps its own copy of what every member means",
+      "give the family the operation (a method on the common type) when the places do one thing; when they do "
+          + "several, or the hierarchy cannot see their module, a visitor the family accepts, one per place",
+      new Diagnosis("a kind() enum, an isX() per subtype, a map keyed by Class, a sealed switch, or the "
+          + "tests moved into one helper: the family is still asked from outside", METHOD, VISITOR, ROLE));
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Test> tests) {
@@ -119,12 +100,11 @@ public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAsked
         + " members ask";
     return finding(test, "`" + test.asked() + "` in " + test.member() + "; "
         + evidence, family.root(), test.asked()).read(visitors.stream().findFirst()
-        .map(accepted -> visitor.because(kind + " though it already accepts `" + accepted + "`"))
-        .orElseGet(() -> visitor.because(kind)));
+        .map(accepted -> VISITOR.because(kind + " though it already accepts `" + accepted + "`"))
+        .orElseGet(() -> VISITOR.because(kind)));
   }
 
   private Optional<String> simpleName(Type type) {
     return type.toClassOrInterfaceType().map(ClassOrInterfaceType::getNameAsString);
   }
-
 }

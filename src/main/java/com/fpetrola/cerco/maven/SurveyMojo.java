@@ -5,7 +5,7 @@ import com.fpetrola.cerco.engine.Survey.Surveyed;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.report.SurveyReport;
 import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +31,7 @@ public final class SurveyMojo extends AbstractCercoMojo {
 
   @Override
   protected void run() throws MojoFailureException {
-    Rules catalogue = new Rules(settings());
+    RuleCatalog catalogue = new RuleCatalog(settings());
     List<Rule> chosen = catalogue.toSurvey(rules == null ? List.of() : rules);
     if (chosen.isEmpty()) {
       throw new MojoFailureException("cerco: no rule to survey; known are " + catalogue.known());

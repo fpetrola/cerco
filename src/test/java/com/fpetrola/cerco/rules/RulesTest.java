@@ -129,16 +129,16 @@ class RulesTest {
   void theCatalogueDropsDisabledRules() {
     Settings settings = new Settings(400, 40, List.of("Util"), List.of("of"), List.of(), 10, false,
         List.of("no-switch"), true, List.of(), java.util.Optional.empty());
-    assertTrue(new Rules(settings).ids().contains("no-instanceof"));
-    assertTrue(!new Rules(settings).ids().contains("no-switch"));
-    assertEquals(45, new Rules(Settings.DEFAULTS).all().size());
+    assertTrue(new RuleCatalog(settings).ids().contains("no-instanceof"));
+    assertTrue(!new RuleCatalog(settings).ids().contains("no-switch"));
+    assertEquals(45, new RuleCatalog(Settings.DEFAULTS).all().size());
   }
 
   @Test
   void everyDesignRuleSaysWhatModelItsSmellMayHide() {
-    List<String> silent = new Rules(Settings.DEFAULTS).all().stream()
-        .filter(rule -> !rule.diagnosis().says() || rule.diagnosis().notAFix().isBlank()).map(Rule::id).sorted()
-        .toList();
+    List<String> silent = new RuleCatalog(Settings.DEFAULTS).all().stream()
+        .map(Rule::card).filter(card -> !card.diagnosis().says() || card.diagnosis().notAFix().isBlank())
+        .map(RuleCard::id).sorted().toList();
     assertEquals(List.of("no-ignored-result", "no-suppressed-warning", "no-swallowed-exception", "parseable"), silent);
   }
 }

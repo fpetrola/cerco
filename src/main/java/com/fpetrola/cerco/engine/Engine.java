@@ -24,7 +24,7 @@ import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.project.Recall;
 import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import com.fpetrola.cerco.rules.SealedSurface;
 import com.fpetrola.cerco.surface.Proposal;
 import com.fpetrola.cerco.surface.Seal;
@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
  */
 public final class Engine {
   private final Settings settings;
-  private final Rules rules;
+  private final RuleCatalog rules;
   private final BaselineStore store;
   private final ExemptionsFile exemptionsFile;
   private final Path approvalFile;
@@ -63,7 +63,7 @@ public final class Engine {
     this.settings = settings;
     this.root = root;
     Layout layout = new Layout(root);
-    this.rules = new Rules(settings, layout);
+    this.rules = new RuleCatalog(settings, layout);
     this.store = new BaselineStore(layout.baseline());
     this.exemptionsFile = new ExemptionsFile(layout.exemptions(), rules.ids(), settings.maxExemptions());
     this.approvalFile = layout.approved();
@@ -78,7 +78,7 @@ public final class Engine {
     return store;
   }
 
-  public Rules rules() {
+  public RuleCatalog rules() {
     return rules;
   }
 
@@ -193,7 +193,7 @@ public final class Engine {
 
   /** Freezes the project as it stands: every current finding and every oversize measure become the baseline. */
   public int freeze(Scope scope) {
-    List<Rule> active = rules.all().stream().filter(Rule::baselined).toList();
+    List<Rule> active = rules.baselined();
     Pass pass = new Pass(active);
     feed.each(scope.files(), pass::visit);
     feed.each(scope.tests(), pass::hear);

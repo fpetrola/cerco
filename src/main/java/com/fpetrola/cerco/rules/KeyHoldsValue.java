@@ -24,33 +24,18 @@ import java.util.stream.Collectors;
 public final class KeyHoldsValue extends FoundInPlaceRule {
   private static final Pattern KEEPS = Pattern.compile("put|register\\w*");
 
-  @Override
-  public String id() {
-    return "key-holds-value";
-  }
+  private static final RuleCard CARD = new RuleCard("key-holds-value",
+      "one owner per fact: an object built from another answers for that link itself",
+      "a key built from a value is stored with that value in a map or registry: the map copies a link the key "
+          + "already holds",
+      "let the key answer the value it was built from (core.machine()), and drop the map and its upkeep",
+      new Diagnosis("another map, or a registry class around the same map",
+          new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
+              "the key already holds the value it is stored with",
+              "ask the key, drop the map")));
 
-  @Override
-  public String principle() {
-    return "one owner per fact: an object built from another answers for that link itself";
-  }
-
-  @Override
-  public String description() {
-    return "a key built from a value is stored with that value in a map or registry: the map copies a link the key "
-        + "already holds";
-  }
-
-  @Override
-  public String remedy() {
-    return "let the key answer the value it was built from (core.machine()), and drop the map and its upkeep";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("another map, or a registry class around the same map",
-        new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
-            "the key already holds the value it is stored with",
-            "ask the key, drop the map"));
+  public KeyHoldsValue() {
+    super(CARD);
   }
 
   @Override

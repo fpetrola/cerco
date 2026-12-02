@@ -24,37 +24,22 @@ import java.util.stream.Stream;
 public final class AskThenTell extends FoundInPlaceRule {
   private static final Pattern GETTER = Pattern.compile("(?:is|get)([A-Z]\\w*)");
 
-  @Override
-  public String id() {
-    return "ask-then-tell";
-  }
+  private static final RuleCard CARD = new RuleCard("ask-then-tell",
+      "tell, don't ask: an object that holds a state owns its transitions",
+      "an if asks another object for a property and then sets that property on it: the transition is decided "
+          + "by the caller, and each caller keeps its own copy of it",
+      "give the owner a method named for what happens (wake(), takeNmi(), open()) that checks and changes its "
+          + "own state, and call that instead of asking and setting",
+      new Diagnosis("an isX() that wraps the getter, or the setter under another name: the caller still decides",
+          new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+              "what is asked and what is decided belong to the same object",
+              "give the owner the operation and call it"),
+          new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+              "a flag or a mode of the owner is being driven",
+              "the owner changes its own mode, or the mode becomes an object")));
 
-  @Override
-  public String principle() {
-    return "tell, don't ask: an object that holds a state owns its transitions";
-  }
-
-  @Override
-  public String description() {
-    return "an if asks another object for a property and then sets that property on it: the transition is decided "
-        + "by the caller, and each caller keeps its own copy of it";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the owner a method named for what happens (wake(), takeNmi(), open()) that checks and changes its "
-        + "own state, and call that instead of asking and setting";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("an isX() that wraps the getter, or the setter under another name: the caller still decides",
-        new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
-            "what is asked and what is decided belong to the same object",
-            "give the owner the operation and call it"),
-        new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
-            "a flag or a mode of the owner is being driven",
-            "the owner changes its own mode, or the mode becomes an object"));
+  public AskThenTell() {
+    super(CARD);
   }
 
   @Override

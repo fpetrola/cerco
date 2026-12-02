@@ -1,10 +1,12 @@
 package com.fpetrola.cerco.golden;
 
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Settings;
+import com.fpetrola.cerco.rules.CandidateCatalog;
 import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import com.fpetrola.cerco.rules.SealedSurface;
 import com.fpetrola.cerco.rules.UnpromisedMember;
 import com.fpetrola.cerco.rules.WholeProjectTrial;
@@ -34,11 +36,15 @@ final class GoldenRun {
    * surface against this seal (SealedSurface first: it shrinks the seal UnpromisedMember then reads).
    */
   List<Rule> rules(Path seal) {
-    Rules catalogue = new Rules(settings);
     Seal sealed = new Seal(seal);
-    return Stream.of(catalogue.all(), catalogue.candidates(),
+    return Stream.of(new RuleCatalog(settings).all(), new CandidateCatalog().all(),
         List.<Rule>of(new SealedSurface(sealed, reach), new UnpromisedMember(sealed, reach)))
         .flatMap(List::stream).toList();
+  }
+
+  /** The active rules of a project whose layout is at this root, its sealed surface included when it seals one. */
+  List<Rule> active(Path root) {
+    return new RuleCatalog(settings, new Layout(root)).all();
   }
 
   List<Finding> findings(Rule rule, CorpusUnit unit) {

@@ -18,19 +18,25 @@ import java.util.function.Function;
  * hides is the same, so the family says it once, and reads each test against the project when the run ends.
  */
 public abstract class TypeTestRule extends SiteRule<TypeTest> {
-  private final TypeTestDiagnosis suspected = new TypeTestDiagnosis();
+  // Members' CARDs leave the diagnosis empty: the family fills it in, with the disguises each member passes.
+  private final TypeTestDiagnosis suspected;
 
   /** The file a test is in, and who reads what surrounds it. */
   protected record In(ParsedFile file, TypeTests reader) {
   }
 
-  @Override
-  public final Diagnosis diagnosis() {
-    return new Diagnosis(suspected.hypotheses(), disguises());
+  /**
+   * A rule of the family, saying what it catches and the known ways of keeping the test while satisfying it by the
+   * letter; what the test hides is the family's to say.
+   */
+  protected TypeTestRule(RuleCard said, String disguises) {
+    this(said, disguises, new TypeTestDiagnosis());
   }
 
-  /** The known ways of keeping the test while satisfying this rule by the letter. */
-  protected abstract String disguises();
+  private TypeTestRule(RuleCard said, String disguises, TypeTestDiagnosis suspected) {
+    super(said.diagnosed(new Diagnosis(suspected.hypotheses(), disguises)));
+    this.suspected = suspected;
+  }
 
   /** The nodes of a file this rule takes for type tests. */
   protected abstract List<Node> suspects(CompilationUnit unit);

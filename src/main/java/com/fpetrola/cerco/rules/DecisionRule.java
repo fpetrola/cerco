@@ -15,12 +15,19 @@ import java.util.function.Function;
  * each decision against the project when the run ends.
  */
 public abstract class DecisionRule extends SiteRule<Decision> {
-  private final DecisionDiagnosis suspected = new DecisionDiagnosis();
+  // Members' CARDs leave the diagnosis empty: the family fills it in.
+  private static final String DISGUISES = "a map of lambdas keyed by the same constants, a chain of "
+      + "Optional.or, or the switch split in two: the same decision in another place";
+  private final DecisionDiagnosis suspected;
 
-  @Override
-  public final Diagnosis diagnosis() {
-    return new Diagnosis(suspected.hypotheses(), "a map of lambdas keyed by the same constants, a chain of "
-        + "Optional.or, or the switch split in two: the same decision in another place");
+  /** A rule of the family, saying what it catches; what the decision hides is the family's to say. */
+  protected DecisionRule(RuleCard said) {
+    this(said, new DecisionDiagnosis());
+  }
+
+  private DecisionRule(RuleCard said, DecisionDiagnosis suspected) {
+    super(said.diagnosed(new Diagnosis(suspected.hypotheses(), DISGUISES)));
+    this.suspected = suspected;
   }
 
   /** The decisions of a file this rule catches, each with what will be needed to read it. */

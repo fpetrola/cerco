@@ -1,35 +1,38 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.model.FrozenCount;
 import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.surface.Reach;
 import com.fpetrola.cerco.surface.Seal;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** The catalogue: every rule the gate knows, in the order it reports them, minus the ones a project switched off. */
-public final class Rules {
+public final class RuleCatalog {
+  private final CandidateCatalog candidates = new CandidateCatalog();
   private final Settings settings;
   private final List<Rule> signedSurface;
-  private final java.util.Optional<Path> baseline;
+  private final Optional<Path> baseline;
 
   /** The catalogue with nothing sealed: what a survey or a test measures. */
-  public Rules(Settings settings) {
+  public RuleCatalog(Settings settings) {
     this.settings = settings;
     this.signedSurface = List.of();
-    this.baseline = java.util.Optional.empty();
+    this.baseline = Optional.empty();
   }
 
   /** The catalogue of a project at this root, its sealed surface included when its configuration seals one. */
-  public Rules(Settings settings, Layout layout) {
+  public RuleCatalog(Settings settings, Layout layout) {
     this.settings = settings;
     this.signedSurface = settings.sealedSurface().flatMap(Reach::from).stream()
         .flatMap(reach -> surface(layout, reach).stream()).toList();
-    this.baseline = java.util.Optional.of(layout.baseline());
+    this.baseline = Optional.of(layout.baseline());
   }
 
   /** With the surface sealed, what a module offers is signed, and what a class offers is promised by interfaces. */
@@ -52,15 +55,25 @@ public final class Rules {
     return all().stream().filter(rule -> !rule.perFile()).map(Rule::id).collect(Collectors.toSet());
   }
 
-  /** Every active rule in turn, in the order the gate reports them. */
-  public void each(Consumer<Rule> told) {
-    all().forEach(told);
+  /** The rules whose findings the baseline freezes: what a freeze runs. */
+  public List<Rule> baselined() {
+    return all().stream().filter(Rule::baselined).toList();
+  }
+
+  /** What each active rule says of itself, by its id. */
+  public Map<String, RuleCard> cards() {
+    return all().stream().collect(Collectors.toMap(Rule::id, Rule::card));
+  }
+
+  /** Every active rule as `cerco:explain` lists it, in report order, with how much of each the baseline froze. */
+  public String explained(FrozenCount count) {
+    return all().stream().map(rule -> rule.card().explained(rule.frozenIn(count))).collect(Collectors.joining());
   }
 
   /** The rules to measure: those named, every one when `all` is named, the candidates when none is. */
   public List<Rule> toSurvey(List<String> named) {
-    return named.isEmpty() ? candidates() : Stream.concat(all().stream(), candidates().stream())
-        .filter(rule -> named.contains(rule.id()) || named.contains("all")).toList();
+    return named.isEmpty() ? candidates.all() : Stream.concat(all().stream()
+        .filter(rule -> named.contains(rule.id()) || named.contains("all")), candidates.named(named).stream()).toList();
   }
 
   public Set<String> ids() {
@@ -69,19 +82,8 @@ public final class Rules {
 
   /** Every rule this cerco has, switched off or not, candidates included: a rule an autopsy asked for is owed no more. */
   public Set<String> known() {
-    return Stream.concat(every().stream(), candidates().stream())
-        .flatMap(rule -> Stream.concat(Stream.of(rule.id()), rule.alsoAnswers().stream())).collect(Collectors.toSet());
-  }
-
-  /**
-   * Rules being measured before they gate anything: `mvn cerco:survey` runs them over the reactor, and they join the
-   * catalogue only after their record (doc/reglas) shows they find real cases beyond the one that gave them birth.
-   */
-  public List<Rule> candidates() {
-    return List.of(new ConstantArgument(), new StaticFilledByInstances(), new UnusedMember(),
-        new HierarchyAskedFromOutside(), new SetFromOutside(),
-        new UnpackedAtTheCall(), new SaidInTwoCalls(), new OneAndMany(), new ToldOneByOne(),
-        new OverriddenToNothing(), new MiddleMan(), new DispatchByKey(), new WalkedByTheVisitor());
+    return Stream.concat(every().stream().map(Rule::card).flatMap(RuleCard::answers), candidates.answers())
+        .collect(Collectors.toSet());
   }
 
   private List<Rule> every() {
@@ -109,7 +111,7 @@ public final class Rules {
         new NullReturn(),
         new SuppressedWarning(),
         new RepeatedStatements(),
-        new ClonedMethods(),
+        new ClonedMethod(),
         new FlagDrivenFromOutside(),
         new AskThenTell(),
         new PropertyShuffle(),

@@ -9,7 +9,7 @@ import com.fpetrola.cerco.model.Reading;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import com.fpetrola.cerco.rules.SealedSurface;
 import com.fpetrola.cerco.rules.UnpromisedMember;
 import com.fpetrola.cerco.surface.Reach;
@@ -55,7 +55,7 @@ class SurveyGoldenTest {
     modules.put("rules", main.stream().filter(file -> file.name().startsWith(RULES)).toList());
     modules.put("", main.stream().filter(file -> !file.name().startsWith(RULES)).toList());
     Seal sealed = new Seal(seal);
-    List<Rule> rules = Stream.concat(new Rules(RuleFindingsGoldenTest.STRICT).toSurvey(List.of("all")).stream(),
+    List<Rule> rules = Stream.concat(new RuleCatalog(RuleFindingsGoldenTest.STRICT).toSurvey(List.of("all")).stream(),
         Stream.of(new SealedSurface(sealed, Reach.PUBLIC), new UnpromisedMember(sealed, Reach.PUBLIC))).toList();
     List<Surveyed> surveyed = new Survey(rules).take(modules, tree.under(List.of(root.resolve("src/test/java"))));
     new Golden().assertMatches("reports/survey-corpus.txt", render(rules, surveyed));

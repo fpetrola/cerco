@@ -17,32 +17,17 @@ import java.util.List;
  */
 public final class WalkedByTheVisitor extends FoundInPlaceRule {
 
-  @Override
-  public String id() {
-    return "walked-by-the-visitor";
-  }
+  private static final RuleCard CARD = new RuleCard("walked-by-the-visitor",
+      "only the element knows its structure; the visitor is told what there is, it does not go looking",
+      "a visit method that has the visited object accept a visitor again: the visitor picks which parts to walk",
+      "let the element's one accept walk its parts; the visitor does nothing for the parts it does not need",
+      new Diagnosis("a getter of the parts called from the visitor: the same walk, done by hand",
+          new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
+              "a visitor reaches into what it visits to go on",
+              "the element's accept walks its parts and every visitor receives them")));
 
-  @Override
-  public String principle() {
-    return "only the element knows its structure; the visitor is told what there is, it does not go looking";
-  }
-
-  @Override
-  public String description() {
-    return "a visit method that has the visited object accept a visitor again: the visitor picks which parts to walk";
-  }
-
-  @Override
-  public String remedy() {
-    return "let the element's one accept walk its parts; the visitor does nothing for the parts it does not need";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a getter of the parts called from the visitor: the same walk, done by hand",
-        new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
-            "a visitor reaches into what it visits to go on",
-            "the element's accept walks its parts and every visitor receives them"));
+  public WalkedByTheVisitor() {
+    super(CARD);
   }
 
   @Override

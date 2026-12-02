@@ -43,43 +43,27 @@ public final class WalkedFromOutside extends IndexingRule<Set<String>, WalkedFro
       Optional<Chain> owner) implements Place {
   }
 
-  private final Hypothesis queried = new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
+  private static final Hypothesis QUERIED = new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
       "the walks look for, count or filter the same things",
       "a named query on the owner");
-  private final Hypothesis iterated = new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
+  private static final Hypothesis ITERATED = new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
       "the walks do something to every element",
       "an internal iterator on the owner (each(action)), or a composite that does it itself");
-  private final Hypothesis sorted = new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
+  private static final Hypothesis SORTED = new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
       "the walks treat each kind of element differently",
       "a visitor the elements accept, walked by the owner");
 
+  private static final RuleCard CARD = new RuleCard("walked-from-outside",
+      "a structure knows how to walk itself; its clients say what to do, not how to get there",
+      "what one method of the project hands out is walked (for-each, stream, forEach) in " + MEMBERS + " or more "
+          + "members of other types: each one writes the same walk over the same insides",
+      "give the owner the operation the walks perform (a query with a name, an internal iterator, a method that "
+          + "takes what to do), or a visitor when the walks do different things to different elements",
+      new Diagnosis("handing out an unmodifiable copy or a Stream instead of the list: the insides are still "
+          + "walked from outside", QUERIED, ITERATED, SORTED));
 
-  @Override
-  public String id() {
-    return "walked-from-outside";
-  }
-
-  @Override
-  public String principle() {
-    return "a structure knows how to walk itself; its clients say what to do, not how to get there";
-  }
-
-  @Override
-  public String description() {
-    return "what one method of the project hands out is walked (for-each, stream, forEach) in " + MEMBERS + " or more "
-        + "members of other types: each one writes the same walk over the same insides";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the owner the operation the walks perform (a query with a name, an internal iterator, a method that "
-        + "takes what to do), or a visitor when the walks do different things to different elements";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("handing out an unmodifiable copy or a Stream instead of the list: the insides are still "
-        + "walked from outside", queried, iterated, sorted);
+  public WalkedFromOutside() {
+    super(CARD);
   }
 
   @Override
@@ -123,8 +107,8 @@ public final class WalkedFromOutside extends IndexingRule<Set<String>, WalkedFro
         sites.forEach(site -> findings.add(site.finding(id(), "what " + handed + "() of " + owners
                 + " hands out is walked in " + site.member() + "; " + members.size() + " members walk it",
                 handed + "()")
-            .read(site.streamed() ? queried.because("a stream over what `" + handed + "()` hands out, which "
-                + members.size() + " members walk") : iterated.because("a loop over what `" + handed
+            .read(site.streamed() ? QUERIED.because("a stream over what `" + handed + "()` hands out, which "
+                + members.size() + " members walk") : ITERATED.because("a loop over what `" + handed
                 + "()` hands out, which " + members.size() + " members walk"))));
       }
     });
@@ -149,5 +133,4 @@ public final class WalkedFromOutside extends IndexingRule<Set<String>, WalkedFro
         .flatMap(MethodCallExpr::getScope).filter(Expression::isMethodCallExpr).map(Expression::asMethodCallExpr)
         .orElse(call);
   }
-
 }

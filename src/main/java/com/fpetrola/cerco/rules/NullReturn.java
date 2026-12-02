@@ -22,40 +22,25 @@ import java.util.Optional;
 /** Returning null: an absence the caller has to remember to check for, and forgets. */
 public final class NullReturn extends FoundInPlaceRule {
 
-  @Override
-  public String id() {
-    return "no-null-return";
-  }
-
-  @Override
-  public String principle() {
-    return "honesty: a method's type tells the whole truth about what it returns";
-  }
-
-  @Override
-  public String remedy() {
-    return "return an Optional, an empty collection or a null object that behaves as nothing; a visitor with nothing "
-        + "to return is a visitor over Void and should not exist, give it a result type";
-  }
-
   private final Clues clues = new Clues();
   private final Compared compared = new Compared();
-  private final Hypothesis nothing = new Hypothesis(MissingModel.VARIATION_AS_DATA,
+  private static final Hypothesis NOTHING = new Hypothesis(MissingModel.VARIATION_AS_DATA,
       "absence is a case of the domain (nothing found, nothing plugged)",
       "a null object or a special case that does the empty thing");
-  private final Hypothesis notYet = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+  private static final Hypothesis NOT_YET = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "what is returned is null until something arrives",
       "make it mandatory, or split the object into its two phases");
 
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("an Optional unwrapped with get() by every caller, or a sentinel value", nothing, notYet);
-  }
+  private static final RuleCard CARD = new RuleCard("no-null-return",
+      "honesty: a method's type tells the whole truth about what it returns",
+      "`return null` hides an absence inside a type that claims presence; every caller then needs a check the "
+          + "compiler cannot demand, and the one that forgets fails far from here",
+      "return an Optional, an empty collection or a null object that behaves as nothing; a visitor with nothing "
+          + "to return is a visitor over Void and should not exist, give it a result type",
+      new Diagnosis("an Optional unwrapped with get() by every caller, or a sentinel value", NOTHING, NOT_YET));
 
-  @Override
-  public String description() {
-    return "`return null` hides an absence inside a type that claims presence; every caller then needs a check the "
-        + "compiler cannot demand, and the one that forgets fails far from here";
+  public NullReturn() {
+    super(CARD);
   }
 
   @Override
@@ -88,19 +73,19 @@ public final class NullReturn extends FoundInPlaceRule {
 
   /** The method finds something inside a loop and returns it from there: this null is the case of not finding. */
   private Optional<Reading> looked(ReturnStmt statement) {
-    return Optional.of(nothing.because("the method looks for something in a loop, and this is the case of finding "
+    return Optional.of(NOTHING.because("the method looks for something in a loop, and this is the case of finding "
         + "none")).filter(reading -> !inALoop(statement) && answers(statement).stream().anyMatch(this::inALoop));
   }
 
   /** The method gives a value elsewhere: this null is the case in which it has none to give. */
   private Optional<Reading> elsewhere(ReturnStmt statement) {
-    return Optional.of(nothing.because("the method answers with a value elsewhere: this is the case where it has "
+    return Optional.of(NOTHING.because("the method answers with a value elsewhere: this is the case where it has "
         + "none")).filter(reading -> !answers(statement).isEmpty());
   }
 
   /** The whole method is this null: the empty answer of something others answer in earnest. */
   private Optional<Reading> alone(ReturnStmt statement) {
-    return Optional.of(nothing.because("the whole method answers nothing: the empty case of what others answer"))
+    return Optional.of(NOTHING.because("the whole method answers nothing: the empty case of what others answer"))
         .filter(reading -> statement.findAncestor(BlockStmt.class).filter(body -> body.getStatements().size() == 1
             && body.getParentNode().flatMap(parent -> statement.findAncestor(CallableDeclaration.class)
             .map(callable -> callable == parent)).orElse(false)).isPresent());
@@ -116,6 +101,6 @@ public final class NullReturn extends FoundInPlaceRule {
     return statement.findAncestor(IfStmt.class).stream().flatMap(guard -> compared.in(guard.getCondition()).stream())
         .filter(term -> term.what() == Decision.Case.ABSENT).map(Compared.Term::subject).flatMap(Optional::stream)
         .filter(names::isField).findFirst()
-        .map(field -> notYet.because("it is returned while `" + field + "` is not there yet"));
+        .map(field -> NOT_YET.because("it is returned while `" + field + "` is not there yet"));
   }
 }

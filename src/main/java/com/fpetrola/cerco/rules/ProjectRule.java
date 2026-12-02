@@ -8,6 +8,10 @@ package com.fpetrola.cerco.rules;
  */
 public abstract class ProjectRule<S> extends GatheringRule<S> {
 
+  protected ProjectRule(RuleCard card) {
+    super(card);
+  }
+
   @Override
   public final boolean perFile() {
     return false;

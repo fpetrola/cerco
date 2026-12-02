@@ -45,13 +45,13 @@ public final class ReachedThrough extends ProjectRule<ReachedThrough.Gathered> {
     }
   }
 
-  private final Hypothesis delegated = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+  private static final Hypothesis DELEGATED = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
       "the callers want something done that `a` could do",
       "a method of `a` that delegates to `b`");
-  private final Hypothesis handed = new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
+  private static final Hypothesis HANDED = new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
       "the callers only ever use `b`, never `a` itself",
       "hand them `b`: their collaborator is the part, not the whole");
-  private final Hypothesis bag = new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
+  private static final Hypothesis BAG = new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
       "`a` is a bag of parts with no behaviour of its own",
       "decide what `a` is for; its parts go to whoever owns them");
 
@@ -59,32 +59,17 @@ public final class ReachedThrough extends ProjectRule<ReachedThrough.Gathered> {
   public record Gathered(Vocabulary vocabulary, List<Site> sites) {
   }
 
-  @Override
-  public String id() {
-    return "reached-through";
-  }
+  private static final RuleCard CARD = new RuleCard("reached-through",
+      "information hiding: talk to an object, not to its parts",
+      "calls made through a field of another object (`a.b.m()`) from " + MEMBERS + " or more members: `a` "
+          + "exposes `b`, and every caller depends on how `a` is made",
+      "if the callers only want `b`, give them `b` instead of `a`; if they want something done, `a` offers the "
+          + "operation and delegates to its part",
+      new Diagnosis("a getter in place of the field (`a.getB().m()`), or a local holding `a.b`: the same path",
+          DELEGATED, HANDED, BAG));
 
-  @Override
-  public String principle() {
-    return "information hiding: talk to an object, not to its parts";
-  }
-
-  @Override
-  public String description() {
-    return "calls made through a field of another object (`a.b.m()`) from " + MEMBERS + " or more members: `a` "
-        + "exposes `b`, and every caller depends on how `a` is made";
-  }
-
-  @Override
-  public String remedy() {
-    return "if the callers only want `b`, give them `b` instead of `a`; if they want something done, `a` offers the "
-        + "operation and delegates to its part";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a getter in place of the field (`a.getB().m()`), or a local holding `a.b`: the same path",
-        delegated, handed, bag);
+  public ReachedThrough() {
+    super(CARD);
   }
 
   @Override
@@ -126,8 +111,8 @@ public final class ReachedThrough extends ProjectRule<ReachedThrough.Gathered> {
   }
 
   private Reading read(Site site, int members) {
-    return site.onlyThePart() ? handed.because("here `" + site.whole() + "` is used only to reach `" + site.field()
-        + "`, as in " + members + " members") : delegated.because("here `" + site.whole() + "` is used for more than `"
+    return site.onlyThePart() ? HANDED.because("here `" + site.whole() + "` is used only to reach `" + site.field()
+        + "`, as in " + members + " members") : DELEGATED.because("here `" + site.whole() + "` is used for more than `"
         + site.field() + "`: what is done through `" + site.path() + "` in " + members + " members is its to offer");
   }
 
@@ -155,5 +140,4 @@ public final class ReachedThrough extends ProjectRule<ReachedThrough.Gathered> {
         .flatMap(field -> field.getVariables().stream()).map(VariableDeclarator::getNameAsString)
         .collect(Collectors.toSet())).orElse(Set.of());
   }
-
 }

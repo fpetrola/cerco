@@ -103,7 +103,7 @@ class NewRulesTest {
   @Test
   void methodsClonedAcrossThreeTypes() {
     String slot = " public java.util.List<String> parts() { return java.util.List.of(); }";
-    List<Finding> found = new WholeProjectTrial().of(new ClonedMethods(), List.of(
+    List<Finding> found = new WholeProjectTrial().of(new ClonedMethod(), List.of(
         snippets.parse("src/main/java/p/A.java", "package p; class A {" + slot + " }"),
         snippets.parse("src/main/java/p/B.java", "package p; class B {" + slot + " }"),
         snippets.parse("src/main/java/p/C.java", "package p; class C {" + slot + " }"),
@@ -118,7 +118,7 @@ class NewRulesTest {
   @Test
   void twoCopiesAreNotYetAClone() {
     String slot = " public java.util.List<String> parts() { return java.util.List.of(); }";
-    assertTrue(new WholeProjectTrial().of(new ClonedMethods(), List.of(
+    assertTrue(new WholeProjectTrial().of(new ClonedMethod(), List.of(
         snippets.parse("src/main/java/p/A.java", "package p; class A {" + slot + " }"),
         snippets.parse("src/main/java/p/B.java", "package p; class B {" + slot + " }"))).isEmpty());
   }
@@ -231,7 +231,7 @@ class NewRulesTest {
 
   @Test
   void candidatesAreKnownButDoNotGate() {
-    Rules rules = new Rules(com.fpetrola.cerco.model.Settings.DEFAULTS);
+    RuleCatalog rules = new RuleCatalog(com.fpetrola.cerco.model.Settings.DEFAULTS);
     assertTrue(rules.known().contains("set-from-outside"));
     assertTrue(!rules.ids().contains("set-from-outside"));
   }
@@ -389,6 +389,6 @@ class NewRulesTest {
     List<String> found = details(new PluralName(java.util.Optional.of(baseline)), code);
     assertEquals(1, found.size(), found.toString());
     assertTrue(found.get(0).startsWith("RadioButtons is named in plural and was frozen so"), found.toString());
-    assertTrue(new Rules(com.fpetrola.cerco.model.Settings.DEFAULTS).known().contains("frozen-name-kept"));
+    assertTrue(new RuleCatalog(com.fpetrola.cerco.model.Settings.DEFAULTS).known().contains("frozen-name-kept"));
   }
 }

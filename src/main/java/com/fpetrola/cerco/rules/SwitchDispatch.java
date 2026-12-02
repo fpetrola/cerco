@@ -10,26 +10,15 @@ import java.util.List;
 /** A switch: the cases of a concept written out at the call site instead of living with the concept. */
 public final class SwitchDispatch extends DecisionRule {
 
-  @Override
-  public String id() {
-    return "no-switch";
-  }
+  private static final RuleCard CARD = new RuleCard("no-switch",
+      "polymorphism: each case is a type that knows its own behaviour",
+      "a switch over an enum, a type or a code enumerates the cases where it is used; the same enumeration tends "
+          + "to reappear at every use and each new case has to find them all",
+      "give the enum or the hierarchy a method and let each case implement it, or map each case to the object "
+          + "that handles it; a decoder at the edge of the system that must be a table is a human's exemption");
 
-  @Override
-  public String principle() {
-    return "polymorphism: each case is a type that knows its own behaviour";
-  }
-
-  @Override
-  public String description() {
-    return "a switch over an enum, a type or a code enumerates the cases where it is used; the same enumeration tends "
-        + "to reappear at every use and each new case has to find them all";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the enum or the hierarchy a method and let each case implement it, or map each case to the object "
-        + "that handles it; a decoder at the edge of the system that must be a table is a human's exemption";
+  public SwitchDispatch() {
+    super(CARD);
   }
 
   @Override

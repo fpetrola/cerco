@@ -3,7 +3,7 @@ package com.fpetrola.cerco.golden;
 import com.fpetrola.cerco.baseline.BaselineStore;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.report.ExplainText;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -15,6 +15,6 @@ class ExplainTextGoldenTest {
   @Test
   void theCatalogueExplainedOverAFixedBaseline() {
     BaselineStore store = new BaselineStore(GoldenCorpus.HOME.resolve("explain-baseline"));
-    new Golden().assertMatches("explain.txt", new ExplainText().render(new Rules(Settings.DEFAULTS), store));
+    new Golden().assertMatches("explain.txt", new ExplainText().render(new RuleCatalog(Settings.DEFAULTS), store));
   }
 }

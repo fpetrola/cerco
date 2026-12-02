@@ -38,39 +38,24 @@ public final class StateAskedAcrossMethods extends FoundInPlaceRule {
   private static final int METHODS = 3;
   private final Compared compared = new Compared();
   private final Flags flags = new Flags();
-  private final Hypothesis state = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+  private static final Hypothesis STATE = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "the field changes while the object lives, and methods behave by it",
       "a state object per value, which the methods delegate to and which knows what comes next");
-  private final Hypothesis kind = new Hypothesis(MissingModel.VARIATION_AS_DATA,
+  private static final Hypothesis KIND = new Hypothesis(MissingModel.VARIATION_AS_DATA,
       "the field is fixed when the object is built, and methods behave by it",
       "a subclass or a strategy per value, chosen once where the object is made");
 
-  @Override
-  public String id() {
-    return "state-asked-across-methods";
-  }
+  private static final RuleCard CARD = new RuleCard("state-asked-across-methods",
+      "an object that behaves in several ways is several objects: none of them asks which one it is",
+      "a field is tested, as a flag or against named constants, in " + METHODS + " or more methods of its own "
+          + "class: the class is several behaviours in one, and each method asks which is on",
+      "when the field changes, a state object per value the methods delegate to; when it is fixed at "
+          + "construction, a subclass or a strategy per value",
+      new Diagnosis("an enum in place of the boolean with the same tests, or the tests gathered in one private "
+          + "method every other calls", STATE, KIND));
 
-  @Override
-  public String principle() {
-    return "an object that behaves in several ways is several objects: none of them asks which one it is";
-  }
-
-  @Override
-  public String description() {
-    return "a field is tested, as a flag or against named constants, in " + METHODS + " or more methods of its own "
-        + "class: the class is several behaviours in one, and each method asks which is on";
-  }
-
-  @Override
-  public String remedy() {
-    return "when the field changes, a state object per value the methods delegate to; when it is fixed at "
-        + "construction, a subclass or a strategy per value";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("an enum in place of the boolean with the same tests, or the tests gathered in one private "
-        + "method every other calls", state, kind);
+  public StateAskedAcrossMethods() {
+    super(CARD);
   }
 
   @Override
@@ -102,8 +87,8 @@ public final class StateAskedAcrossMethods extends FoundInPlaceRule {
     Optional<String> changed = type.getMethods().stream().filter(method -> !method.findAll(AssignExpr.class,
         assignment -> named(assignment.getTarget()).filter(field::equals).isPresent()).isEmpty())
         .map(method -> method.getNameAsString() + "()").findFirst();
-    return changed.map(where -> state.because("`" + field + "` is changed in " + where + " and tested in " + methods
-        + " methods")).orElseGet(() -> kind.because("`" + field + "` is never changed by a method and is tested in "
+    return changed.map(where -> STATE.because("`" + field + "` is changed in " + where + " and tested in " + methods
+        + " methods")).orElseGet(() -> KIND.because("`" + field + "` is never changed by a method and is tested in "
         + methods + " methods"));
   }
 

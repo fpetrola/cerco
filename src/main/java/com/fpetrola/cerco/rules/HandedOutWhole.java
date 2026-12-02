@@ -22,35 +22,20 @@ import java.util.stream.Collectors;
  */
 public final class HandedOutWhole extends FoundInPlaceRule {
 
-  @Override
-  public String id() {
-    return "handed-out-whole";
-  }
+  private static final RuleCard CARD = new RuleCard("handed-out-whole",
+      "an object answers questions about what it holds; it does not hand its insides over",
+      "a method that is not private returns a collection the object keeps in a field, itself and not a view: "
+          + "every client can walk it and change it behind the owner's back",
+      "give the owner the operations its clients perform on the collection (a query with a name, an action "
+          + "for each element, adding and removing); what is still handed out is a view nobody can change",
+      new Diagnosis("a copy or an unmodifiable wrapper returned by the same getter, with every walk still "
+          + "outside",
+          new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
+              "the object keeps a collection and its clients work on it directly",
+              "the operations the clients need, on the owner")));
 
-  @Override
-  public String principle() {
-    return "an object answers questions about what it holds; it does not hand its insides over";
-  }
-
-  @Override
-  public String description() {
-    return "a method that is not private returns a collection the object keeps in a field, itself and not a view: "
-        + "every client can walk it and change it behind the owner's back";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the owner the operations its clients perform on the collection (a query with a name, an action "
-        + "for each element, adding and removing); what is still handed out is a view nobody can change";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a copy or an unmodifiable wrapper returned by the same getter, with every walk still "
-        + "outside",
-        new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
-            "the object keeps a collection and its clients work on it directly",
-            "the operations the clients need, on the owner"));
+  public HandedOutWhole() {
+    super(CARD);
   }
 
   @Override

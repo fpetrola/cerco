@@ -10,26 +10,15 @@ import java.util.List;
 public final class ConditionalChain extends DecisionRule {
   private static final int BRANCHES = 3;
 
-  @Override
-  public String id() {
-    return "no-conditional-chain";
-  }
+  private static final RuleCard CARD = new RuleCard("no-conditional-chain",
+      "polymorphism: a set of cases is a set of types, not a ladder of conditions",
+      "an if / else if chain of " + BRANCHES + " or more branches is a switch without the keyword; every new "
+          + "case has to be remembered here, and the chain grows at every such place",
+      "give each case an object that knows its own answer and let the caller ask one of them, or keep two "
+          + "branches at most: a guard clause and the one thing the method does");
 
-  @Override
-  public String principle() {
-    return "polymorphism: a set of cases is a set of types, not a ladder of conditions";
-  }
-
-  @Override
-  public String description() {
-    return "an if / else if chain of " + BRANCHES + " or more branches is a switch without the keyword; every new "
-        + "case has to be remembered here, and the chain grows at every such place";
-  }
-
-  @Override
-  public String remedy() {
-    return "give each case an object that knows its own answer and let the caller ask one of them, or keep two "
-        + "branches at most: a guard clause and the one thing the method does";
+  public ConditionalChain() {
+    super(CARD);
   }
 
   @Override

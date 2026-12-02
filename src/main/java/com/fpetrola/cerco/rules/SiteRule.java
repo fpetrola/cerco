@@ -18,6 +18,10 @@ import java.util.function.Function;
  */
 public abstract class SiteRule<S> extends GatheringRule<List<S>> {
 
+  protected SiteRule(RuleCard card) {
+    super(card);
+  }
+
   /** The places of one file this rule catches, each with what will be needed to read it. */
   protected abstract List<S> sites(ParsedFile file, CompilationUnit unit);
 

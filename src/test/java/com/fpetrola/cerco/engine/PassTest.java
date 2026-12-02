@@ -8,7 +8,7 @@ import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.rules.FileLength;
 import com.fpetrola.cerco.rules.Rule;
-import com.fpetrola.cerco.rules.Rules;
+import com.fpetrola.cerco.rules.RuleCatalog;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,7 @@ class PassTest {
 
   @Test
   void everyRuleSeesEveryFileAndAnswersWithItsHarvest() {
-    Rule noSwitch = new Rules(Settings.DEFAULTS).all().stream().filter(rule -> rule.id().equals("no-switch"))
+    Rule noSwitch = new RuleCatalog(Settings.DEFAULTS).all().stream().filter(rule -> rule.id().equals("no-switch"))
         .findFirst().orElseThrow();
     Rule fileLength = new FileLength(1);
     Pass pass = new Pass(List.of(noSwitch, fileLength));

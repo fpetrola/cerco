@@ -28,35 +28,20 @@ public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Si
       implements Place {
   }
 
-  @Override
-  public String id() {
-    return "overridden-to-nothing";
-  }
+  private static final RuleCard CARD = new RuleCard("overridden-to-nothing",
+      "a subtype does everything its supertype promises: whoever holds one can use it as the other",
+      "a method marked @Override has an empty body, or only throws: the type inherits an operation it does "
+          + "not have, and every holder of the supertype may call what does nothing or fails",
+      "split the supertype: what every subtype does stays, and the operation only some have goes to a type "
+          + "of their own; or hold the other object instead of extending it",
+      new Diagnosis("a default method in the interface that does nothing, so that nobody has to write the "
+          + "empty one",
+          new Hypothesis(MissingModel.HIERARCHY_WITHOUT_IS_A,
+              "a subtype answers an inherited operation with nothing, or by refusing",
+              "a narrower supertype for what all of them do, and a type of their own for the rest")));
 
-  @Override
-  public String principle() {
-    return "a subtype does everything its supertype promises: whoever holds one can use it as the other";
-  }
-
-  @Override
-  public String description() {
-    return "a method marked @Override has an empty body, or only throws: the type inherits an operation it does "
-        + "not have, and every holder of the supertype may call what does nothing or fails";
-  }
-
-  @Override
-  public String remedy() {
-    return "split the supertype: what every subtype does stays, and the operation only some have goes to a type "
-        + "of their own; or hold the other object instead of extending it";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a default method in the interface that does nothing, so that nobody has to write the "
-        + "empty one",
-        new Hypothesis(MissingModel.HIERARCHY_WITHOUT_IS_A,
-            "a subtype answers an inherited operation with nothing, or by refusing",
-            "a narrower supertype for what all of them do, and a type of their own for the rest"));
+  public OverriddenToNothing() {
+    super(CARD);
   }
 
   @Override

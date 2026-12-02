@@ -14,6 +14,10 @@ import java.util.Map;
  */
 public abstract class IndexingRule<D, S> extends ProjectRule<IndexingRule.Index<D, S>> {
 
+  protected IndexingRule(RuleCard card) {
+    super(card);
+  }
+
   /** The declarations by name, and the sites. */
   public record Index<D, S>(Map<String, D> declared, List<S> sites) {
   }

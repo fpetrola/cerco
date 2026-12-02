@@ -23,27 +23,16 @@ public final class TypeCodeDispatch extends DecisionRule {
   private static final Set<String> NAMING = Set.of("getSimpleName", "getName", "getCanonicalName", "getTypeName",
       "getPackageName");
 
-  @Override
-  public String id() {
-    return "no-type-code";
-  }
+  private static final RuleCard CARD = new RuleCard("no-type-code",
+      "polymorphism: the object decides, the caller does not inspect it",
+      "getClass() used for anything but a name in a message, or a type code (getNodeType(), getKind(), "
+          + "getTagName(), a class name) compared with == or equals, is instanceof spelled differently: the caller "
+          + "still enumerates the kinds of thing it may receive",
+      "give the common type a method that each kind answers in its own way, or wrap the foreign objects (DOM "
+          + "nodes, Swing components) in your own types at the boundary, once, and dispatch on those");
 
-  @Override
-  public String principle() {
-    return "polymorphism: the object decides, the caller does not inspect it";
-  }
-
-  @Override
-  public String description() {
-    return "getClass() used for anything but a name in a message, or a type code (getNodeType(), getKind(), "
-        + "getTagName(), a class name) compared with == or equals, is instanceof spelled differently: the caller "
-        + "still enumerates the kinds of thing it may receive";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the common type a method that each kind answers in its own way, or wrap the foreign objects (DOM "
-        + "nodes, Swing components) in your own types at the boundary, once, and dispatch on those";
+  public TypeCodeDispatch() {
+    super(CARD);
   }
 
   @Override

@@ -19,34 +19,19 @@ public final class DispatchByKey extends FoundInPlaceRule {
   private static final String CODE = "Runnable|Callable|Supplier|Consumer|BiConsumer|Function|BiFunction|Predicate"
       + "|BiPredicate|UnaryOperator|BinaryOperator|\\w*Action|\\w*Handler";
 
-  @Override
-  public String id() {
-    return "dispatch-by-key";
-  }
+  private static final RuleCard CARD = new RuleCard("dispatch-by-key",
+      "polymorphism: what is done for each case is a type that does it, not an entry in a table",
+      "a map from a key to a function is a switch kept as data: each case is a nameless piece of code picked "
+          + "by a value, and what a case can do is whatever the function type allows",
+      "when the keys are an enum of the project, the behaviour goes on its constants; when they are texts "
+          + "that name requests, a command type whose instances register under their names",
+      new Diagnosis("the same table built by a method instead of kept in a field, or an EnumMap in its place",
+          new Hypothesis(MissingModel.VARIATION_AS_DATA,
+              "each key stands for a case and its value for what the case does",
+              "behaviour on the enum the keys are, or a command type the cases are instances of")));
 
-  @Override
-  public String principle() {
-    return "polymorphism: what is done for each case is a type that does it, not an entry in a table";
-  }
-
-  @Override
-  public String description() {
-    return "a map from a key to a function is a switch kept as data: each case is a nameless piece of code picked "
-        + "by a value, and what a case can do is whatever the function type allows";
-  }
-
-  @Override
-  public String remedy() {
-    return "when the keys are an enum of the project, the behaviour goes on its constants; when they are texts "
-        + "that name requests, a command type whose instances register under their names";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("the same table built by a method instead of kept in a field, or an EnumMap in its place",
-        new Hypothesis(MissingModel.VARIATION_AS_DATA,
-            "each key stands for a case and its value for what the case does",
-            "behaviour on the enum the keys are, or a command type the cases are instances of"));
+  public DispatchByKey() {
+    super(CARD);
   }
 
   @Override

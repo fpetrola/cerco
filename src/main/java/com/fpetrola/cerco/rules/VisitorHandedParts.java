@@ -18,34 +18,19 @@ import java.util.List;
  */
 public final class VisitorHandedParts extends FoundInPlaceRule {
 
-  @Override
-  public String id() {
-    return "visitor-handed-parts";
-  }
+  private static final RuleCard CARD = new RuleCard("visitor-handed-parts",
+      "a visitor resolves the type and receives only the instance; the state is asked of the object",
+      "a call to a visitor that passes `this` together with other arguments: the visited object is taken apart "
+          + "for the visitor instead of being visited",
+      "pass only `this` (visitX(X)) and let the visitor ask the object through its interface; walk what is "
+          + "inside with nested visits (part.accept(partVisitor)) that hand a value, never the object and its parts",
+      new Diagnosis("getters beside the visitor, or one visitor method per datum: the same parts, handed out "
+          + "another way", new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+              "the visited type's interface declares nothing and its parts travel as arguments",
+              "the visited interface says what can be asked of it, and the visitor receives only the instance")));
 
-  @Override
-  public String principle() {
-    return "a visitor resolves the type and receives only the instance; the state is asked of the object";
-  }
-
-  @Override
-  public String description() {
-    return "a call to a visitor that passes `this` together with other arguments: the visited object is taken apart "
-        + "for the visitor instead of being visited";
-  }
-
-  @Override
-  public String remedy() {
-    return "pass only `this` (visitX(X)) and let the visitor ask the object through its interface; walk what is "
-        + "inside with nested visits (part.accept(partVisitor)) that hand a value, never the object and its parts";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("getters beside the visitor, or one visitor method per datum: the same parts, handed out "
-        + "another way", new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
-            "the visited type's interface declares nothing and its parts travel as arguments",
-            "the visited interface says what can be asked of it, and the visitor receives only the instance"));
+  public VisitorHandedParts() {
+    super(CARD);
   }
 
   @Override
@@ -70,5 +55,4 @@ public final class VisitorHandedParts extends FoundInPlaceRule {
     return onTheVisitor && call.getArguments().size() > 1
         && call.getArguments().stream().anyMatch(argument -> argument.isThisExpr());
   }
-
 }

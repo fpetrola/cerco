@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** How long a method or constructor is, signature to closing brace. */
-public final class MethodLength implements BudgetRule {
+public final class MethodLength extends CardedRule implements BudgetRule {
   private static final int SETTERS = 3;
   private static final int ASKS = 8;
   private final int ceiling;
@@ -26,47 +26,32 @@ public final class MethodLength implements BudgetRule {
   private final SourceLine sourceLine = new SourceLine();
 
   public MethodLength(int ceiling) {
+    super(said(ceiling));
     this.ceiling = ceiling;
   }
 
-  @Override
-  public String id() {
-    return "method-length";
-  }
-
-  @Override
-  public String principle() {
-    return "cohesion: a method does one thing, and says which in its name";
-  }
-
-  @Override
-  public String description() {
-    return "a method over " + ceiling + " lines is several steps that each deserve a name; methods the baseline "
-        + "froze longer may only shrink";
-  }
-
-  @Override
-  public String remedy() {
-    return "extract each step into a method named for what it does; if the steps share many locals, they are an "
-        + "object";
-  }
-
   private final Clues clues = new Clues();
-  private final Hypothesis narrated = new Hypothesis(MissingModel.PROCEDURE_INSTEAD_OF_MODEL,
+  private static final Hypothesis NARRATED = new Hypothesis(MissingModel.PROCEDURE_INSTEAD_OF_MODEL,
       "the method narrates steps (comments, paragraphs, many locals)",
       "a method per step named by what it does; an object named by the concept when the steps share three "
           + "or more locals");
-  private final Hypothesis asking = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+  private static final Hypothesis ASKING = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
       "it asks one other object many things",
       "move that part to the object it asks");
-  private final Hypothesis assembled = new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
+  private static final Hypothesis ASSEMBLED = new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
       "it fills an object through setters, or unpacks one into many arguments",
       "a constructor or a method of that object");
 
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("part1() and part2() sharing every local, or the body moved to a helper class", narrated,
-        asking, assembled);
+  /** What the rule says of itself, at this ceiling. */
+  private static RuleCard said(int ceiling) {
+    return new RuleCard("method-length",
+        "cohesion: a method does one thing, and says which in its name",
+        "a method over " + ceiling + " lines is several steps that each deserve a name; methods the baseline "
+            + "froze longer may only shrink",
+        "extract each step into a method named for what it does; if the steps share many locals, they are an "
+            + "object",
+        new Diagnosis("part1() and part2() sharing every local, or the body moved to a helper class", NARRATED,
+            ASKING, ASSEMBLED));
   }
 
   @Override
@@ -102,9 +87,9 @@ public final class MethodLength implements BudgetRule {
         call.getNameAsString().matches("set[A-Z].*") && call.getArguments().size() == 1), SETTERS);
     Optional<Map.Entry<String, Long>> asked = most(calls.stream(), ASKS);
     return clues.first(
-        () -> filled.map(one -> assembled.because("it calls " + one.getValue() + " setters on `" + one.getKey() + "`")),
-        () -> asked.map(one -> asking.because("it makes " + one.getValue() + " calls on `" + one.getKey() + "`")))
-        .orElseGet(() -> narrated.because(lines + " lines and " + method.findAll(VariableDeclarator.class).size()
+        () -> filled.map(one -> ASSEMBLED.because("it calls " + one.getValue() + " setters on `" + one.getKey() + "`")),
+        () -> asked.map(one -> ASKING.because("it makes " + one.getValue() + " calls on `" + one.getKey() + "`")))
+        .orElseGet(() -> NARRATED.because(lines + " lines and " + method.findAll(VariableDeclarator.class).size()
             + " locals in one method"));
   }
 

@@ -22,38 +22,23 @@ import java.util.stream.IntStream;
 public final class BorrowedMode extends FoundInPlaceRule {
   private static final Pattern GETTER = Pattern.compile("(?:is|get)([A-Z]\\w*)");
 
-  @Override
-  public String id() {
-    return "borrowed-mode";
-  }
+  private static final RuleCard CARD = new RuleCard("borrowed-mode",
+      "tell, don't ask: what a caller does with another object's mode switched for a moment is an operation of "
+          + "that object",
+      "another object's mode is saved in a local, changed, and set back from the local: the caller borrows it "
+          + "around a call the object should offer itself",
+      "give the object the operation the borrow surrounds (writeUnheard(v), measureCompact()) and call it",
+      new Diagnosis("a private method in the caller that saves and restores: every other caller still has "
+          + "to remember it",
+          new Hypothesis(MissingModel.PROTOCOL_BY_CONVENTION,
+              "the mode is set, used and restored around some work",
+              "one operation of the owner that takes the work and restores itself (execute-around)"),
+          new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+              "the borrowed mode is a phase the object goes through",
+              "the phase as an object of its own")));
 
-  @Override
-  public String principle() {
-    return "tell, don't ask: what a caller does with another object's mode switched for a moment is an operation of "
-        + "that object";
-  }
-
-  @Override
-  public String description() {
-    return "another object's mode is saved in a local, changed, and set back from the local: the caller borrows it "
-        + "around a call the object should offer itself";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the object the operation the borrow surrounds (writeUnheard(v), measureCompact()) and call it";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a private method in the caller that saves and restores: every other caller still has "
-        + "to remember it",
-        new Hypothesis(MissingModel.PROTOCOL_BY_CONVENTION,
-            "the mode is set, used and restored around some work",
-            "one operation of the owner that takes the work and restores itself (execute-around)"),
-        new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
-            "the borrowed mode is a phase the object goes through",
-            "the phase as an object of its own"));
+  public BorrowedMode() {
+    super(CARD);
   }
 
   @Override

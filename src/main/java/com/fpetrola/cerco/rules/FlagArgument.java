@@ -18,34 +18,19 @@ import java.util.List;
  */
 public final class FlagArgument extends FoundInPlaceRule {
 
-  @Override
-  public String id() {
-    return "flag-argument";
-  }
+  private static final RuleCard CARD = new RuleCard("flag-argument",
+      "a method does one thing: which one the caller wants is said by the method it calls",
+      "a method that is not private branches on its own boolean parameter: it is two methods behind one name, "
+          + "and every caller has to know what true means",
+      "two methods, each named for what it does; when the flag is the state of something, the object that has "
+          + "that state decides and the parameter goes away",
+      new Diagnosis("an enum of two constants and the same if, or an overload that passes the literal on",
+          new Hypothesis(MissingModel.VARIATION_AS_DATA,
+              "the caller picks one of two behaviours with true or false",
+              "two methods, each named for what it does; or the object whose state the flag is decides")));
 
-  @Override
-  public String principle() {
-    return "a method does one thing: which one the caller wants is said by the method it calls";
-  }
-
-  @Override
-  public String description() {
-    return "a method that is not private branches on its own boolean parameter: it is two methods behind one name, "
-        + "and every caller has to know what true means";
-  }
-
-  @Override
-  public String remedy() {
-    return "two methods, each named for what it does; when the flag is the state of something, the object that has "
-        + "that state decides and the parameter goes away";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("an enum of two constants and the same if, or an overload that passes the literal on",
-        new Hypothesis(MissingModel.VARIATION_AS_DATA,
-            "the caller picks one of two behaviours with true or false",
-            "two methods, each named for what it does; or the object whose state the flag is decides"));
+  public FlagArgument() {
+    super(CARD);
   }
 
   @Override

@@ -18,34 +18,19 @@ import java.util.TreeSet;
 /** Packages that depend on each other: no layer, no direction, nothing that can be understood alone. */
 public final class PackageCycles extends ProjectRule<PackageCycles.Graph> {
 
-  @Override
-  public String id() {
-    return "no-package-cycles";
-  }
+  private static final RuleCard CARD = new RuleCard("no-package-cycles",
+      "low coupling: dependencies point one way",
+      "two or more packages that import each other cannot be built, tested or understood separately; the cycle "
+          + "is one tangled module with several names",
+      "find the dependency that points upward, and move the thing it needs down into the lower package, or "
+          + "invert it behind an interface the lower package declares",
+      new Diagnosis("merging the packages",
+          new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
+              "both packages need one concept",
+              "move it to one of them, or to a third package both depend on")));
 
-  @Override
-  public String principle() {
-    return "low coupling: dependencies point one way";
-  }
-
-  @Override
-  public String description() {
-    return "two or more packages that import each other cannot be built, tested or understood separately; the cycle "
-        + "is one tangled module with several names";
-  }
-
-  @Override
-  public String remedy() {
-    return "find the dependency that points upward, and move the thing it needs down into the lower package, or "
-        + "invert it behind an interface the lower package declares";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("merging the packages",
-        new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
-            "both packages need one concept",
-            "move it to one of them, or to a third package both depend on"));
+  public PackageCycles() {
+    super(CARD);
   }
 
   @Override

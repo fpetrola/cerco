@@ -18,7 +18,8 @@ public abstract class RepeatedRule<S extends Place> extends PlacesRule<S> {
   private final int members;
 
   /** How many members have to do the same before each place is a finding. */
-  protected RepeatedRule(int members) {
+  protected RepeatedRule(RuleCard card, int members) {
+    super(card);
     this.members = members;
   }
 

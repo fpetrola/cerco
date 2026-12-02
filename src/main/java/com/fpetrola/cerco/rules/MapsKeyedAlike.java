@@ -20,34 +20,19 @@ import java.util.TreeMap;
 public final class MapsKeyedAlike extends FoundInPlaceRule {
   private static final int MAPS = 2;
 
-  @Override
-  public String id() {
-    return "maps-keyed-alike";
-  }
+  private static final RuleCard CARD = new RuleCard("maps-keyed-alike",
+      "what is known about one thing is kept in one place, by an object of its own",
+      "a type holds " + MAPS + " or more maps with the same kind of key: what belongs to one key is spread over "
+          + "them, and every change has to keep them in step",
+      "a class for what the maps hold about one key, kept in a single map; or, when the key is a type of the "
+          + "project, fields of the key itself",
+      new Diagnosis("a map of maps, or a record used only as the value with no behaviour",
+          new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
+              "the maps hold, each, one aspect of the same thing",
+              "a class for that thing, in one map; or fields of the key when the key is the project's")));
 
-  @Override
-  public String principle() {
-    return "what is known about one thing is kept in one place, by an object of its own";
-  }
-
-  @Override
-  public String description() {
-    return "a type holds " + MAPS + " or more maps with the same kind of key: what belongs to one key is spread over "
-        + "them, and every change has to keep them in step";
-  }
-
-  @Override
-  public String remedy() {
-    return "a class for what the maps hold about one key, kept in a single map; or, when the key is a type of the "
-        + "project, fields of the key itself";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a map of maps, or a record used only as the value with no behaviour",
-        new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
-            "the maps hold, each, one aspect of the same thing",
-            "a class for that thing, in one map; or fields of the key when the key is the project's"));
+  public MapsKeyedAlike() {
+    super(CARD);
   }
 
   @Override

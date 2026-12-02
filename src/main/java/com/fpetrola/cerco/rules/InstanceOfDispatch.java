@@ -20,32 +20,17 @@ import java.util.stream.Stream;
 public final class InstanceOfDispatch extends TypeTestRule {
   private final ObjectProtocol everyObject = new ObjectProtocol();
 
-  @Override
-  public String id() {
-    return "no-instanceof";
-  }
+  private static final RuleCard CARD = new RuleCard("no-instanceof",
+      "polymorphism: the object decides, the caller does not inspect it",
+      "instanceof, and comparing getClass() results, dispatch on the type from outside the type; every new "
+          + "subtype then has to be remembered at every such place",
+      "declare the behaviour as a method of the common type and implement it in each subtype, or dispatch "
+          + "with a visitor the subtypes accept; a sealed hierarchy makes the set of cases explicit");
+  private static final String DISGUISES = "getClass(), a kind() enum and a switch, an isX() per subtype, a map "
+      + "keyed by Class, a sealed switch: the same test, moved";
 
-  @Override
-  public String principle() {
-    return "polymorphism: the object decides, the caller does not inspect it";
-  }
-
-  @Override
-  public String description() {
-    return "instanceof, and comparing getClass() results, dispatch on the type from outside the type; every new "
-        + "subtype then has to be remembered at every such place";
-  }
-
-  @Override
-  public String remedy() {
-    return "declare the behaviour as a method of the common type and implement it in each subtype, or dispatch "
-        + "with a visitor the subtypes accept; a sealed hierarchy makes the set of cases explicit";
-  }
-
-  @Override
-  protected String disguises() {
-    return "getClass(), a kind() enum and a switch, an isX() per subtype, a map keyed by Class, a sealed switch: the "
-        + "same test, moved";
+  public InstanceOfDispatch() {
+    super(CARD, DISGUISES);
   }
 
   @Override

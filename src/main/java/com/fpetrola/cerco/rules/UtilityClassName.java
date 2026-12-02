@@ -12,40 +12,25 @@ public final class UtilityClassName extends FoundInPlaceRule {
   private final List<String> suffixes;
 
   public UtilityClassName(List<String> suffixes) {
+    super(said(suffixes));
     this.suffixes = suffixes;
   }
 
-  @Override
-  public String id() {
-    return "no-utility-class";
-  }
-
-  @Override
-  public String principle() {
-    return "cohesion: a class is a concept with one responsibility, and its name says which";
-  }
-
-  @Override
-  public String description() {
-    return "a name ending in " + String.join(", ", suffixes) + " names a place to put functions, not a thing the "
-        + "program is about; such classes attract whatever has no home and never cohere";
-  }
-
-  @Override
-  public String remedy() {
-    return "find the concept the functions act on and move them onto it, or name the object by what it is (a Parser, "
-        + "a Ledger, a Route) and give it the state those functions kept passing around";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("the same class under a name without the suffix",
-        new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
-            "a parameter is an object of the project",
-            "an instance method of that object"),
-        new Hypothesis(MissingModel.VALUE_WITHOUT_A_TYPE,
-            "it computes on primitives or strings that mean something",
-            "a value object that owns the computation"));
+  /** What the rule says of itself, with these suffixes. */
+  private static RuleCard said(List<String> suffixes) {
+    return new RuleCard("no-utility-class",
+        "cohesion: a class is a concept with one responsibility, and its name says which",
+        "a name ending in " + String.join(", ", suffixes) + " names a place to put functions, not a thing the "
+            + "program is about; such classes attract whatever has no home and never cohere",
+        "find the concept the functions act on and move them onto it, or name the object by what it is (a Parser, "
+            + "a Ledger, a Route) and give it the state those functions kept passing around",
+        new Diagnosis("the same class under a name without the suffix",
+            new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+                "a parameter is an object of the project",
+                "an instance method of that object"),
+            new Hypothesis(MissingModel.VALUE_WITHOUT_A_TYPE,
+                "it computes on primitives or strings that mean something",
+                "a value object that owns the computation")));
   }
 
   @Override

@@ -34,42 +34,27 @@ public final class AbsenceAsState extends FoundInPlaceRule {
   private static final int METHODS = 2;
   private static final Set<String> NULL_QUESTIONS = Set.of("isNull", "nonNull", "ofNullable");
 
-  @Override
-  public String id() {
-    return "absence-as-state";
-  }
-
-  @Override
-  public String principle() {
-    return "an object is whole: a collaborator it may lack is a state it is in, and a state is an object";
-  }
-
-  @Override
-  public String description() {
-    return "a field compared with null in " + METHODS + " or more methods of its class: the object lives two lives, "
-        + "with and without it, and each method asks which one it is in";
-  }
-
-  @Override
-  public String remedy() {
-    return "decide what the absence is: a collaborator present once the object is built goes in the constructor; an "
-        + "optional one becomes a null object doing the empty thing; a phase of the object becomes its own object";
-  }
-
-  private final Hypothesis mandatory = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+  private static final Hypothesis MANDATORY = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "the field is always set once the object is in use",
       "make it a constructor argument, or build the object only when it can have it");
-  private final Hypothesis optional = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+  private static final Hypothesis OPTIONAL = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "the collaborator is truly optional",
       "a null object that does the empty thing, so no method asks");
-  private final Hypothesis phases = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+  private static final Hypothesis PHASES = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "the object goes through phases (before and after something arrives)",
       "an object per phase, or two classes, the second built from the first");
 
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("an Optional tested with isPresent or ifPresent in the same methods, or a hasX() wrapping the "
-        + "comparison: the same two lives", mandatory, optional, phases);
+  private static final RuleCard CARD = new RuleCard("absence-as-state",
+      "an object is whole: a collaborator it may lack is a state it is in, and a state is an object",
+      "a field compared with null in " + METHODS + " or more methods of its class: the object lives two lives, "
+          + "with and without it, and each method asks which one it is in",
+      "decide what the absence is: a collaborator present once the object is built goes in the constructor; an "
+          + "optional one becomes a null object doing the empty thing; a phase of the object becomes its own object",
+      new Diagnosis("an Optional tested with isPresent or ifPresent in the same methods, or a hasX() wrapping the "
+          + "comparison: the same two lives", MANDATORY, OPTIONAL, PHASES));
+
+  public AbsenceAsState() {
+    super(CARD);
   }
 
   @Override
@@ -110,13 +95,13 @@ public final class AbsenceAsState extends FoundInPlaceRule {
     List<String> later = given.stream().filter(assignment -> assignment.findAncestor(MethodDeclaration.class)
         .isPresent()).map(enclosing::of).toList();
     if (!clearing.isEmpty()) {
-      return Optional.of(phases.because("`" + field + "` is given and taken away again (set to null in "
+      return Optional.of(PHASES.because("`" + field + "` is given and taken away again (set to null in "
           + clearing.get(0) + ")"));
     }
     if (!later.isEmpty()) {
-      return Optional.of(mandatory.because("`" + field + "` arrives after construction, in " + later.get(0)));
+      return Optional.of(MANDATORY.because("`" + field + "` arrives after construction, in " + later.get(0)));
     }
-    return Optional.of(optional.because("`" + field + "` is only given when the object is built: null there means "
+    return Optional.of(OPTIONAL.because("`" + field + "` is only given when the object is built: null there means "
         + "it has none")).filter(reading -> !given.isEmpty());
   }
 

@@ -237,7 +237,7 @@ las reglas nuevas. Para que no dependa de la buena voluntad del agente, es deter
 - `Backlog` y el goal `autopsies` ordenan las reglas propuestas por cuántas autopsias las piden.
 
 - Proponer no alcanza (0.5.0): `Backlog.unbuilt` compara las reglas que piden las autopsias archivadas con
-  `Rules.known()` (todas, apagadas o no) y cada una que falta es un `Owed` más, con id `rule-<regla>`: rojo del
+  `RuleCatalog.known()` (todas, apagadas o no, y las candidatas de `CandidateCatalog`) y cada una que falta es un `Owed` más, con id `rule-<regla>`: rojo del
   agente, como una autopsia pendiente. El mensaje dice dónde está el código de cerco (`cerco-source.properties`,
   filtrado por Maven con `${project.basedir}` al compilar) y el camino: regla y tests en una rama, tests de cerco
   verdes, versión nueva, `mvn install`, versión nueva en el pom del proyecto; la regla llega y congela sus hallazgos
@@ -360,7 +360,7 @@ de "arreglar" todo.
 |---|---|
 | `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Bookkeeper`, `Settled`, `FrozenCount`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Digest` (SHA-256) |
 | `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`Imports` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
-| `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Enclosing` (nombres de miembros para las claves), `SourceLine`, `Place`, `PackageGraph`, las 23 reglas, `Rules` |
+| `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Enclosing` (nombres de miembros para las claves), `SourceLine`, `Place`, `PackageGraph`, las 23 reglas, `RuleCard` (lo que una regla dice de sí misma), `CardedRule`, `RuleCatalog`, `CandidateCatalog` |
 | `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope`, `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
 | `baseline` | `BaselineStore`, `Multiset`, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
 | `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Applied`, `Loaded`, `Approval` |
@@ -561,9 +561,10 @@ configurar `<generated>` y firmar.
   toman la versión instalada; los hooks apuntan al jar de esa versión.
 - **Agregar una regla**:
   1. una clase en `rules/` que extienda `FoundInPlaceRule` (si un cambio en un archivo sólo puede mover hallazgos de ese
-     archivo) o `ProjectRule<S>`; `principle`, `description` y `remedy` escritos para que el agente sepa qué hacer;
+     archivo) o `ProjectRule<S>`; su `RuleCard` (id, `principle`, `description`, `remedy`, `Diagnosis`) en un
+     `private static final RuleCard CARD` que el constructor pasa a `super`, escrita para que el agente sepa qué hacer;
   2. una clave estable y sin línea: `Enclosing.of(nodo)` + `|` + qué;
-  3. registrarla en `Rules.all()` en su lugar;
+  3. registrarla en `RuleCatalog` en su lugar (o en `CandidateCatalog` mientras se mide);
   4. tests en `rules/` con `Snippets` (casos que deben dar rojo y, sobre todo, los que no);
   5. `SelfCheckTest` tiene que seguir verde: si cerco no puede vivir con la regla, la regla está mal o cerco tiene
      que cambiar;

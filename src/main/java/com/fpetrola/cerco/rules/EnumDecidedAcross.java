@@ -53,43 +53,27 @@ public final class EnumDecidedAcross extends IndexingRule<Set<String>, EnumDecid
     }
   }
 
-  private final Hypothesis meant = new Hypothesis(MissingModel.VARIATION_AS_DATA,
+  private static final Hypothesis MEANT = new Hypothesis(MissingModel.VARIATION_AS_DATA,
       "every place asks what a constant means (a value, a label, a capability)",
       "a field or a method on the enum, answered by each constant");
-  private final Hypothesis done = new Hypothesis(MissingModel.VARIATION_AS_DATA,
+  private static final Hypothesis DONE = new Hypothesis(MissingModel.VARIATION_AS_DATA,
       "the places do different things per constant",
       "a body per constant, or a strategy each constant holds");
-  private final Hypothesis mode = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+  private static final Hypothesis MODE = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "the enum is a mode some object switches between",
       "a state object per constant");
 
+  private static final RuleCard CARD = new RuleCard("enum-decided-across",
+      "polymorphism over type tests: what is decided per constant is the constant's behaviour",
+      "the constants of one enum of the project are decided over (switch, ==) in " + MEMBERS + " or more members "
+          + "anywhere: each keeps its own copy of what every constant means",
+      "give the enum the behaviour (a method, a field per constant, or a body per constant) and call it where "
+          + "the decisions were",
+      new Diagnosis("a map keyed by the constants, an EnumMap of lambdas, or the switch moved into one helper: "
+          + "the same decision, outside the constants", MEANT, DONE, MODE));
 
-  @Override
-  public String id() {
-    return "enum-decided-across";
-  }
-
-  @Override
-  public String principle() {
-    return "polymorphism over type tests: what is decided per constant is the constant's behaviour";
-  }
-
-  @Override
-  public String description() {
-    return "the constants of one enum of the project are decided over (switch, ==) in " + MEMBERS + " or more members "
-        + "anywhere: each keeps its own copy of what every constant means";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the enum the behaviour (a method, a field per constant, or a body per constant) and call it where "
-        + "the decisions were";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a map keyed by the constants, an EnumMap of lambdas, or the switch moved into one helper: "
-        + "the same decision, outside the constants", meant, done, mode);
+  public EnumDecidedAcross() {
+    super(CARD);
   }
 
   @Override
@@ -132,7 +116,7 @@ public final class EnumDecidedAcross extends IndexingRule<Set<String>, EnumDecid
 
   /** What the branches do says whether the constants lack data, behaviour, or are the states of something. */
   private Reading read(Site decision, String name, int members) {
-    Hypothesis shown = decision.effect().changes() ? mode : decision.effect().works() ? done : meant;
+    Hypothesis shown = decision.effect().changes() ? MODE : decision.effect().works() ? DONE : MEANT;
     return shown.because(decision.effect().about(name) + ", in one of " + members + " members that decide over it");
   }
 

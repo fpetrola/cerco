@@ -36,39 +36,24 @@ public final class FlagDrivenFromOutside extends ProjectRule<FlagDrivenFromOutsi
   public record Call(Where where, String name, String text) implements Place {
   }
 
-  @Override
-  public String id() {
-    return "flag-driven-from-outside";
-  }
-
-  @Override
-  public String principle() {
-    return "single owner of a concept: a state and its transitions belong to the object that holds the state";
-  }
-
-  @Override
-  public String description() {
-    return "another class calls a bare setter of a boolean field with true or false: the flag is a protocol driven "
-        + "from outside, its transitions are scattered over the callers and nothing guarantees they all happen";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the owner a method named after the transition (enableInterrupt(), instructionRan(), close()) that "
-        + "changes the flag and whatever goes with it, and a query for what the flag decides; drop the setter";
-  }
-
-  private final Hypothesis asked = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+  private static final Hypothesis ASKED = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
       "what is asked and what is decided belong to the same object",
       "give the owner the operation and call it");
-  private final Hypothesis driven = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+  private static final Hypothesis DRIVEN = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "a flag or a mode of the owner is being driven",
       "the owner changes its own mode, or the mode becomes an object");
 
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("an isX() that wraps the getter, or the setter under another name: the caller still decides",
-        asked, driven);
+  private static final RuleCard CARD = new RuleCard("flag-driven-from-outside",
+      "single owner of a concept: a state and its transitions belong to the object that holds the state",
+      "another class calls a bare setter of a boolean field with true or false: the flag is a protocol driven "
+          + "from outside, its transitions are scattered over the callers and nothing guarantees they all happen",
+      "give the owner a method named after the transition (enableInterrupt(), instructionRan(), close()) that "
+          + "changes the flag and whatever goes with it, and a query for what the flag decides; drop the setter",
+      new Diagnosis("an isX() that wraps the getter, or the setter under another name: the caller still decides",
+          ASKED, DRIVEN));
+
+  public FlagDrivenFromOutside() {
+    super(CARD);
   }
 
   @Override
@@ -109,7 +94,7 @@ public final class FlagDrivenFromOutside extends ProjectRule<FlagDrivenFromOutsi
         .filter(call -> !seen.setters().get(call.name()).contains(call.file()))
         .map(call -> call.finding(id(), "`" + call.text() + "` drives a flag of another class from "
             + call.member(), call.text())
-            .read(driven.because("`" + call.text() + "` sets a flag its owner only stores: when it changes is "
+            .read(DRIVEN.because("`" + call.text() + "` sets a flag its owner only stores: when it changes is "
                 + "decided out here")))
         .toList();
   }

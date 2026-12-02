@@ -30,34 +30,19 @@ public final class KeptTogether extends PlacesRule<KeptTogether.Site> {
   public record Site(Where where, String type) implements Place {
   }
 
-  @Override
-  public String id() {
-    return "kept-together";
-  }
+  private static final RuleCard CARD = new RuleCard("kept-together",
+      "things that travel together are one thing, with a type and a name",
+      TYPES + " or more types of different families each keep the same " + FIELDS + " or more fields: a group "
+          + "that travels together without a type, handed to every holder piece by piece",
+      "a type for the group, named for what it is, that the holders keep whole and ask; what they did with "
+          + "the pieces becomes its behaviour",
+      new Diagnosis("a record of the same fields with no behaviour, unpacked again by every holder",
+          new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
+              "several types keep the same group of fields",
+              "a type for the group, kept whole by each holder")));
 
-  @Override
-  public String principle() {
-    return "things that travel together are one thing, with a type and a name";
-  }
-
-  @Override
-  public String description() {
-    return TYPES + " or more types of different families each keep the same " + FIELDS + " or more fields: a group "
-        + "that travels together without a type, handed to every holder piece by piece";
-  }
-
-  @Override
-  public String remedy() {
-    return "a type for the group, named for what it is, that the holders keep whole and ask; what they did with "
-        + "the pieces becomes its behaviour";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a record of the same fields with no behaviour, unpacked again by every holder",
-        new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
-            "several types keep the same group of fields",
-            "a type for the group, kept whole by each holder"));
+  public KeptTogether() {
+    super(CARD);
   }
 
   @Override

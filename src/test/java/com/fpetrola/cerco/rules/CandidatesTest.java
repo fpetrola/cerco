@@ -236,7 +236,7 @@ class CandidatesTest {
 
   @Test
   void aStaticFieldThatInstancesChange() {
-    List<String> found = details(new StaticFilledByInstances(),
+    List<String> found = details(new StaticFilledByInstance(),
         "package p; class Keys { static final java.util.Map<Integer, Integer> codes = new java.util.HashMap<>();"
             + " static int made; static int[] table = new int[4]; int own;"
             + " Keys() { codes.put(1, 2); made++; own = 3; } void end() { codes.clear(); Keys.table[0] = 1; }"

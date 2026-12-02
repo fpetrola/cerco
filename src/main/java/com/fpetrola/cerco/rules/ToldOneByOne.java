@@ -33,34 +33,19 @@ public final class ToldOneByOne extends PlacesRule<ToldOneByOne.Site> {
     }
   }
 
-  @Override
-  public String id() {
-    return "told-one-by-one";
-  }
+  private static final RuleCard CARD = new RuleCard("told-one-by-one",
+      "whoever has something to say says it once; who listens is not written into the one who speaks",
+      TOLD + " or more statements in a row make the same call on different objects: each one that has to "
+          + "hear is named by hand, and a new one means finding every such place",
+      "the objects told are a group: they register as listeners and are told in one call (an observer), or "
+          + "they are parts of one thing that passes the call on (a composite)",
+      new Diagnosis("a private method holding the same row of calls, or an array literal walked on the spot",
+          new Hypothesis(MissingModel.PROTOCOL_BY_CONVENTION,
+              "the same thing is said to several objects, one statement each",
+              "listeners that register and are told at once, or a composite that passes it on")));
 
-  @Override
-  public String principle() {
-    return "whoever has something to say says it once; who listens is not written into the one who speaks";
-  }
-
-  @Override
-  public String description() {
-    return TOLD + " or more statements in a row make the same call on different objects: each one that has to "
-        + "hear is named by hand, and a new one means finding every such place";
-  }
-
-  @Override
-  public String remedy() {
-    return "the objects told are a group: they register as listeners and are told in one call (an observer), or "
-        + "they are parts of one thing that passes the call on (a composite)";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a private method holding the same row of calls, or an array literal walked on the spot",
-        new Hypothesis(MissingModel.PROTOCOL_BY_CONVENTION,
-            "the same thing is said to several objects, one statement each",
-            "listeners that register and are told at once, or a composite that passes it on"));
+  public ToldOneByOne() {
+    super(CARD);
   }
 
   @Override

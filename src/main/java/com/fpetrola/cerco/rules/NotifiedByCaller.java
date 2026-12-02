@@ -23,35 +23,20 @@ public final class NotifiedByCaller extends FoundInPlaceRule {
   private static final Pattern SETTER = Pattern.compile("set[A-Z]\\w*");
   private static final Pattern ANNOUNCE = Pattern.compile("(?:notify|fire|publish)[A-Z]?\\w*");
 
-  @Override
-  public String id() {
-    return "notified-by-caller";
-  }
+  private static final RuleCard CARD = new RuleCard("notified-by-caller",
+      "a change of state and its announcement are one operation of the object that owns the state",
+      "a setter on another object followed by the caller's own notify/fire/publish: the caller announces a "
+          + "change that is not its own, and every other caller making it stays silent",
+      "let the object whose state changes announce it (listeners on that object, or the setter firing), and "
+          + "subscribe the one that used to announce",
+      new Diagnosis("a private method in the caller that does the pair: every other caller still has to "
+          + "remember it",
+          new Hypothesis(MissingModel.PROTOCOL_BY_CONVENTION,
+              "the change and the notice must always go together",
+              "the owner announces its own changes")));
 
-  @Override
-  public String principle() {
-    return "a change of state and its announcement are one operation of the object that owns the state";
-  }
-
-  @Override
-  public String description() {
-    return "a setter on another object followed by the caller's own notify/fire/publish: the caller announces a "
-        + "change that is not its own, and every other caller making it stays silent";
-  }
-
-  @Override
-  public String remedy() {
-    return "let the object whose state changes announce it (listeners on that object, or the setter firing), and "
-        + "subscribe the one that used to announce";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a private method in the caller that does the pair: every other caller still has to "
-        + "remember it",
-        new Hypothesis(MissingModel.PROTOCOL_BY_CONVENTION,
-            "the change and the notice must always go together",
-            "the owner announces its own changes"));
+  public NotifiedByCaller() {
+    super(CARD);
   }
 
   @Override

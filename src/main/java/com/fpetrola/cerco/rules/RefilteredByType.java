@@ -24,36 +24,21 @@ public final class RefilteredByType extends FoundInPlaceRule {
   private record Picked(String iterable, String type) {
   }
 
-  @Override
-  public String id() {
-    return "refiltered-by-type";
-  }
+  private static final RuleCard CARD = new RuleCard("refiltered-by-type",
+      "a container that needs its parts by kind keeps them by kind",
+      "several loops over the same collection test each element for the same type: which elements are of that "
+          + "kind is a fact the class re-derives every time instead of keeping",
+      "keep the elements of that kind where they are added and removed (a typed list or map) and ask it",
+      new Diagnosis("a static method that filters, called from both loops",
+          new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
+              "the collection is another object's",
+              "its owner keeps the typed subset, or offers the walk"),
+          new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
+              "each loop then does something different per type",
+              "a visitor the elements accept")));
 
-  @Override
-  public String principle() {
-    return "a container that needs its parts by kind keeps them by kind";
-  }
-
-  @Override
-  public String description() {
-    return "several loops over the same collection test each element for the same type: which elements are of that "
-        + "kind is a fact the class re-derives every time instead of keeping";
-  }
-
-  @Override
-  public String remedy() {
-    return "keep the elements of that kind where they are added and removed (a typed list or map) and ask it";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a static method that filters, called from both loops",
-        new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
-            "the collection is another object's",
-            "its owner keeps the typed subset, or offers the walk"),
-        new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
-            "each loop then does something different per type",
-            "a visitor the elements accept"));
+  public RefilteredByType() {
+    super(CARD);
   }
 
   @Override

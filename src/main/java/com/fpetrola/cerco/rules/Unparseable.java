@@ -7,26 +7,15 @@ import com.fpetrola.cerco.project.Project;
 import java.util.List;
 
 /** A file the parser could not read: nothing else can be checked in it, so that is a finding of its own. */
-public final class Unparseable implements Rule {
+public final class Unparseable extends CardedRule {
 
-  @Override
-  public String id() {
-    return "parseable";
-  }
+  private static final RuleCard CARD = new RuleCard("parseable",
+      "the gate sees every file",
+      "a source file the parser rejects cannot be checked, so it fails until it parses",
+      "fix the syntax, or if the file uses a newer Java than the parser knows, report it as a gate limitation");
 
-  @Override
-  public String principle() {
-    return "the gate sees every file";
-  }
-
-  @Override
-  public String description() {
-    return "a source file the parser rejects cannot be checked, so it fails until it parses";
-  }
-
-  @Override
-  public String remedy() {
-    return "fix the syntax, or if the file uses a newer Java than the parser knows, report it as a gate limitation";
+  public Unparseable() {
+    super(CARD);
   }
 
   @Override

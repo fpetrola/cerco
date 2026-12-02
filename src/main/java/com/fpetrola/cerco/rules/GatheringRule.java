@@ -19,15 +19,19 @@ import java.util.Optional;
  *
  * @param <S> what the rule remembers between files
  */
-public abstract class GatheringRule<S> implements Rule {
+public abstract class GatheringRule<S> extends CardedRule {
   protected final Enclosing enclosing = new Enclosing();
   private final SourceLine sourceLine = new SourceLine();
+
+  protected GatheringRule(RuleCard card) {
+    super(card);
+  }
 
   @Override
   public final Inspection inspection(Project project) {
     return new CollectingRun<>(start(), (file, state) -> file.unit().ifPresent(unit -> gather(file, unit, state)),
         (use, state) -> use.unit().ifPresent(unit -> overhear(unit, state)),
-        state -> new FoundHarvest(id(), conclude(state, project).stream().map(diagnosis()::settle).toList()));
+        state -> new FoundHarvest(id(), conclude(state, project).stream().map(card()::settle).toList()));
   }
 
   protected abstract S start();

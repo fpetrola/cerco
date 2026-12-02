@@ -48,38 +48,19 @@ public final class SaidInTwoCalls extends RepeatedRule<SaidInTwoCalls.Site> {
   }
 
   public SaidInTwoCalls() {
-    super(MEMBERS);
+    super(CARD, MEMBERS);
   }
 
-  @Override
-  public String id() {
-    return "said-in-two-calls";
-  }
-
-  @Override
-  public String principle() {
-    return "an object is told what to do in one message: it knows the steps and their order, its callers do not";
-  }
-
-  @Override
-  public String description() {
-    return "the same two methods of the project are called one after the other on one object in " + MEMBERS
-        + " or more members: one thing said in two steps, which every caller has to repeat in order";
-  }
-
-  @Override
-  public String remedy() {
-    return "one method of that object that does both, named for what the pair achieves; the two steps become its "
-        + "own business";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a helper that makes the two calls, kept outside the object",
-        new Hypothesis(MissingModel.PROTOCOL_BY_CONVENTION,
-            "the two calls always go together, in that order",
-            "one operation of the receiver that does both"));
-  }
+  private static final RuleCard CARD = new RuleCard("said-in-two-calls",
+      "an object is told what to do in one message: it knows the steps and their order, its callers do not",
+      "the same two methods of the project are called one after the other on one object in " + MEMBERS
+          + " or more members: one thing said in two steps, which every caller has to repeat in order",
+      "one method of that object that does both, named for what the pair achieves; the two steps become its "
+          + "own business",
+      new Diagnosis("a helper that makes the two calls, kept outside the object",
+          new Hypothesis(MissingModel.PROTOCOL_BY_CONVENTION,
+              "the two calls always go together, in that order",
+              "one operation of the receiver that does both")));
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {

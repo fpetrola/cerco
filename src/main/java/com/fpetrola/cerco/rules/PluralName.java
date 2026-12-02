@@ -27,6 +27,7 @@ public final class PluralName extends FoundInPlaceRule {
 
   /** The rule with what the baseline in this directory (.cerco/baseline) froze of it, if a project has one. */
   public PluralName(java.util.Optional<java.nio.file.Path> baseline) {
+    super(CARD);
     this.frozen = baseline.map(directory -> directory.resolve("plural-name.txt"));
   }
 
@@ -35,14 +36,6 @@ public final class PluralName extends FoundInPlaceRule {
     this(java.util.Optional.empty());
   }
 
-  /**
-   * A frozen plural name is settled by its name, not by its signals: one that lost them (an int, a collection) while
-   * keeping the plural stays owed. That is what an autopsy asked for as frozen-name-kept.
-   */
-  @Override
-  public java.util.Set<String> alsoAnswers() {
-    return java.util.Set.of("frozen-name-kept");
-  }
   private static final Pattern LAST_WORD = Pattern.compile("[A-Z][a-z0-9]*$");
   private static final Pattern MANY = Pattern.compile(
       "(.*\\[\\]|(java\\.util\\.)?(List|Set|Map|Collection|Iterable|Stream|Deque|Queue|SortedMap|SortedSet|"
@@ -51,38 +44,24 @@ public final class PluralName extends FoundInPlaceRule {
       "News", "Series", "Species", "Means", "Physics", "Always", "Its", "Was", "Has", "Does", "Is", "Thus", "Plus",
       "Minus", "Focus", "Corpus", "Radius", "Census", "Chaos", "Gas", "Yes", "Analysis", "Axis", "Basis", "Ellipsis");
 
-  @Override
-  public String id() {
-    return "plural-name";
-  }
-
-  @Override
-  public String principle() {
-    return "each thing of the domain is an object: a name in plural says the one it is made of is missing";
-  }
-
-  @Override
-  public String description() {
-    return "a class, interface, enum or record named in plural that keeps many, hands them out, takes a position, "
-        + "or is an enum: the element in singular has no type, so the collection is run by index from outside it";
-  }
-
-  @Override
-  public String remedy() {
-    return "find the concept in singular (a title on the bar, a window, a key) and make it an object with its own "
-        + "behaviour; the collection walks its elements (a visitor) instead of answering by index; name the whole by "
-        + "its role (bar, stack, group, style) or, for an enum, in singular: each value is one. Renaming without "
-        + "that redesign is not a fix";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("the same type renamed to a role or a singular while its methods still go and come with an "
-        + "int: the name changed, the missing object did not appear",
-        new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
-            "methods take or answer a position, and parallel lists keep the parts of each element",
-            "one object per element, which knows what the index used to look up"));
-  }
+  /**
+   * It also answers frozen-name-kept: a frozen plural name is settled by its name, not by its signals, so one that lost
+   * them (an int, a collection) while keeping the plural stays owed. That is what an autopsy asked for.
+   */
+  private static final RuleCard CARD = new RuleCard("plural-name",
+      "each thing of the domain is an object: a name in plural says the one it is made of is missing",
+      "a class, interface, enum or record named in plural that keeps many, hands them out, takes a position, "
+          + "or is an enum: the element in singular has no type, so the collection is run by index from outside it",
+      "find the concept in singular (a title on the bar, a window, a key) and make it an object with its own "
+          + "behaviour; the collection walks its elements (a visitor) instead of answering by index; name the whole by "
+          + "its role (bar, stack, group, style) or, for an enum, in singular: each value is one. Renaming without "
+          + "that redesign is not a fix",
+      new Diagnosis("the same type renamed to a role or a singular while its methods still go and come with an "
+          + "int: the name changed, the missing object did not appear",
+          new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
+              "methods take or answer a position, and parallel lists keep the parts of each element",
+              "one object per element, which knows what the index used to look up")),
+      java.util.Set.of("frozen-name-kept"));
 
   @Override
   protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {

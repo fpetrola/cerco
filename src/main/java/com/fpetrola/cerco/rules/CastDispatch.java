@@ -16,31 +16,17 @@ import java.util.List;
 public final class CastDispatch extends TypeTestRule {
   private final ObjectProtocol everyObject = new ObjectProtocol();
 
-  @Override
-  public String id() {
-    return "no-cast";
-  }
+  private static final RuleCard CARD = new RuleCard("no-cast",
+      "polymorphism: a value is used through the type it was declared as",
+      "a cast to a reference type, `Type.class.cast(x)` or `Type.class::cast` says the caller knows better than "
+          + "the type system which subtype it holds; it is instanceof with the check left out",
+      "declare the variable, field or parameter with the type you need, let the producer return that type, or "
+          + "move the behaviour into the type so nobody has to narrow it; a cast of a primitive is not a dispatch");
+  private static final String DISGUISES = "a generic method that casts inside, or an instanceof pattern: the cast "
+      + "is still there";
 
-  @Override
-  public String principle() {
-    return "polymorphism: a value is used through the type it was declared as";
-  }
-
-  @Override
-  public String description() {
-    return "a cast to a reference type, `Type.class.cast(x)` or `Type.class::cast` says the caller knows better than "
-        + "the type system which subtype it holds; it is instanceof with the check left out";
-  }
-
-  @Override
-  public String remedy() {
-    return "declare the variable, field or parameter with the type you need, let the producer return that type, or "
-        + "move the behaviour into the type so nobody has to narrow it; a cast of a primitive is not a dispatch";
-  }
-
-  @Override
-  protected String disguises() {
-    return "a generic method that casts inside, or an instanceof pattern: the cast is still there";
+  public CastDispatch() {
+    super(CARD, DISGUISES);
   }
 
   @Override

@@ -25,38 +25,19 @@ public final class NamedByText extends RepeatedRule<NamedByText.Site> {
   }
 
   public NamedByText() {
-    super(MEMBERS);
+    super(CARD, MEMBERS);
   }
 
-  @Override
-  public String id() {
-    return "named-by-text";
-  }
-
-  @Override
-  public String principle() {
-    return "a case of the domain has a type: its name is written once, where it is declared";
-  }
-
-  @Override
-  public String description() {
-    return "the same text is compared (equals, a case) in " + MEMBERS + " or more members: it names a case of the "
-        + "domain that has no type, and a misspelling in one place is a case nobody handles";
-  }
-
-  @Override
-  public String remedy() {
-    return "an enum or a type for what the text names, which owns what the comparisons decide; the text is read "
-        + "into it once, at the edge";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a constant holding the same text, compared in the same places",
-        new Hypothesis(MissingModel.VALUE_WITHOUT_A_TYPE,
-            "a text names a case of the domain in several places",
-            "an enum or a type for it, owning what the comparisons decide"));
-  }
+  private static final RuleCard CARD = new RuleCard("named-by-text",
+      "a case of the domain has a type: its name is written once, where it is declared",
+      "the same text is compared (equals, a case) in " + MEMBERS + " or more members: it names a case of the "
+          + "domain that has no type, and a misspelling in one place is a case nobody handles",
+      "an enum or a type for what the text names, which owns what the comparisons decide; the text is read "
+          + "into it once, at the edge",
+      new Diagnosis("a constant holding the same text, compared in the same places",
+          new Hypothesis(MissingModel.VALUE_WITHOUT_A_TYPE,
+              "a text names a case of the domain in several places",
+              "an enum or a type for it, owning what the comparisons decide")));
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {

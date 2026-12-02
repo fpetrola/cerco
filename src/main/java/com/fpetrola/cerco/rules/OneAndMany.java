@@ -19,35 +19,20 @@ import java.util.Optional;
  */
 public final class OneAndMany extends FoundInPlaceRule {
 
-  @Override
-  public String id() {
-    return "one-and-many";
-  }
+  private static final RuleCard CARD = new RuleCard("one-and-many",
+      "one and many are the same to whoever uses them: a group is a thing of the same kind",
+      "a type has a method taking one thing and another of the same name taking a collection or an array of "
+          + "them: one and many go through separate code, and every caller tells them apart",
+      "a composite: a type for the group that is also one of the things, so that one method serves both and "
+          + "the group does the walking",
+      new Diagnosis("the method for many calling the one for each element, still two entries and a loop outside "
+          + "the things",
+          new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
+              "one thing and a group of them are handled by separate methods",
+              "a composite: the group is one of the things and walks itself")));
 
-  @Override
-  public String principle() {
-    return "one and many are the same to whoever uses them: a group is a thing of the same kind";
-  }
-
-  @Override
-  public String description() {
-    return "a type has a method taking one thing and another of the same name taking a collection or an array of "
-        + "them: one and many go through separate code, and every caller tells them apart";
-  }
-
-  @Override
-  public String remedy() {
-    return "a composite: a type for the group that is also one of the things, so that one method serves both and "
-        + "the group does the walking";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("the method for many calling the one for each element, still two entries and a loop outside "
-        + "the things",
-        new Hypothesis(MissingModel.STRUCTURE_WALKED_FROM_OUTSIDE,
-            "one thing and a group of them are handled by separate methods",
-            "a composite: the group is one of the things and walks itself"));
+  public OneAndMany() {
+    super(CARD);
   }
 
   @Override

@@ -35,33 +35,18 @@ public final class DataWithoutBehaviour extends PlacesRule<DataWithoutBehaviour.
       implements Place {
   }
 
-  @Override
-  public String id() {
-    return "data-without-behaviour";
-  }
+  private static final RuleCard CARD = new RuleCard("data-without-behaviour",
+      "data and what is done with it live together: an object is asked to do, not asked what it has",
+      "a member asks " + ASKED + " or more things of an object of the project that has only fields and "
+          + "accessors: the work on that data is written outside the class that holds it",
+      "move what the member does with those values into the class that holds them, as a method named for it",
+      new Diagnosis("a static helper that takes the data object, or the getters read into locals first",
+          new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+              "one class holds the data and another does the work on it",
+              "the work becomes a method of the class that holds the data")));
 
-  @Override
-  public String principle() {
-    return "data and what is done with it live together: an object is asked to do, not asked what it has";
-  }
-
-  @Override
-  public String description() {
-    return "a member asks " + ASKED + " or more things of an object of the project that has only fields and "
-        + "accessors: the work on that data is written outside the class that holds it";
-  }
-
-  @Override
-  public String remedy() {
-    return "move what the member does with those values into the class that holds them, as a method named for it";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a static helper that takes the data object, or the getters read into locals first",
-        new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
-            "one class holds the data and another does the work on it",
-            "the work becomes a method of the class that holds the data"));
+  public DataWithoutBehaviour() {
+    super(CARD);
   }
 
   @Override

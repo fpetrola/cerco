@@ -37,34 +37,19 @@ public final class UnpackedAtTheCall extends PlacesRule<UnpackedAtTheCall.Site> 
       List<String> parts, String written) implements Place {
   }
 
-  @Override
-  public String id() {
-    return "unpacked-at-the-call";
-  }
+  private static final RuleCard CARD = new RuleCard("unpacked-at-the-call",
+      "tell, don't ask: an object is handed whole, or does the work itself",
+      "a call is handed " + PARTS + " or more parts of one same object of the project (`f(a.x(), a.y(), "
+          + "a.z())`): the caller takes the object apart, and the callee works on what another object is made of",
+      "hand over the object itself; or, when what is done with its parts is one thing, make it a method of "
+          + "that object",
+      new Diagnosis("a record made on the spot from the same getters, or the getters moved into locals first",
+          new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+              "the callee works on the parts of one object",
+              "hand it the object, or make the operation a method of that object")));
 
-  @Override
-  public String principle() {
-    return "tell, don't ask: an object is handed whole, or does the work itself";
-  }
-
-  @Override
-  public String description() {
-    return "a call is handed " + PARTS + " or more parts of one same object of the project (`f(a.x(), a.y(), "
-        + "a.z())`): the caller takes the object apart, and the callee works on what another object is made of";
-  }
-
-  @Override
-  public String remedy() {
-    return "hand over the object itself; or, when what is done with its parts is one thing, make it a method of "
-        + "that object";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a record made on the spot from the same getters, or the getters moved into locals first",
-        new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
-            "the callee works on the parts of one object",
-            "hand it the object, or make the operation a method of that object"));
+  public UnpackedAtTheCall() {
+    super(CARD);
   }
 
   @Override

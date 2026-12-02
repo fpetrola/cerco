@@ -30,35 +30,20 @@ public final class KeptByIndex extends FoundInPlaceRule {
   private static final Pattern MANY = Pattern.compile(".*\\[\\]|(java\\.util\\.)?(List|ArrayList|LinkedList)(<.*>)?");
   private static final Set<String> BY_POSITION = Set.of("get", "set", "remove", "subList", "listIterator");
 
-  @Override
-  public String id() {
-    return "kept-by-index";
-  }
+  private static final RuleCard CARD = new RuleCard("kept-by-index",
+      "tell, don't ask: an element with behaviour of its own is an object the collection hands out or walks, "
+          + "never a position others keep and pass back",
+      "a non-private method that takes an int and indexes with it a collection the type keeps, or that answers "
+          + "a position (OptionalInt, an indexOf) for the caller to hand back",
+      "callers keep a position and hand it back: the element at that position is missing as an object; give it "
+          + "the behaviour and hand it out (or walk the elements with a visitor)",
+      new Diagnosis("the same type renamed, or the index wrapped in a record that only carries the int: the "
+          + "position still travels", new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
+              "callers keep ints and pass them back to the type that gave them",
+              "an object per element, with what the index used to look up")));
 
-  @Override
-  public String principle() {
-    return "tell, don't ask: an element with behaviour of its own is an object the collection hands out or walks, "
-        + "never a position others keep and pass back";
-  }
-
-  @Override
-  public String description() {
-    return "a non-private method that takes an int and indexes with it a collection the type keeps, or that answers "
-        + "a position (OptionalInt, an indexOf) for the caller to hand back";
-  }
-
-  @Override
-  public String remedy() {
-    return "callers keep a position and hand it back: the element at that position is missing as an object; give it "
-        + "the behaviour and hand it out (or walk the elements with a visitor)";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("the same type renamed, or the index wrapped in a record that only carries the int: the "
-        + "position still travels", new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
-            "callers keep ints and pass them back to the type that gave them",
-            "an object per element, with what the index used to look up"));
+  public KeptByIndex() {
+    super(CARD);
   }
 
   @Override

@@ -57,34 +57,19 @@ public final class ConstantArgument extends ProjectRule<ConstantArgument.Seen> {
     }
   }
 
-  @Override
-  public String id() {
-    return "constant-argument";
-  }
+  private static final RuleCard CARD = new RuleCard("constant-argument",
+      "a parameter is a variation somebody uses; one nobody varies is a branch nobody takes",
+      "every call of a method in the project passes the same literal for one of its parameters: the method "
+          + "keeps a variation, and usually a branch, that the model does not have",
+      "delete the parameter and whatever the method did for the other values; not two methods, since nobody "
+          + "calls the second one",
+      new Diagnosis("a constant or a default overload that passes the same literal on",
+          new Hypothesis(MissingModel.VARIATION_AS_DATA,
+              "the variation exists only in the signature: every caller passes the same value",
+              "delete the parameter and the branch nobody takes")));
 
-  @Override
-  public String principle() {
-    return "a parameter is a variation somebody uses; one nobody varies is a branch nobody takes";
-  }
-
-  @Override
-  public String description() {
-    return "every call of a method in the project passes the same literal for one of its parameters: the method "
-        + "keeps a variation, and usually a branch, that the model does not have";
-  }
-
-  @Override
-  public String remedy() {
-    return "delete the parameter and whatever the method did for the other values; not two methods, since nobody "
-        + "calls the second one";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("a constant or a default overload that passes the same literal on",
-        new Hypothesis(MissingModel.VARIATION_AS_DATA,
-            "the variation exists only in the signature: every caller passes the same value",
-            "delete the parameter and the branch nobody takes"));
+  public ConstantArgument() {
+    super(CARD);
   }
 
   @Override

@@ -55,26 +55,15 @@ public final class UnusedMember extends ProjectRule<UnusedMember.Seen> {
     }
   }
 
-  @Override
-  public String id() {
-    return "unused-member";
-  }
+  private static final RuleCard CARD = new RuleCard("unused-member",
+      "what the code keeps, it uses: a member nobody uses says something the model does not do",
+      "a private field that is written and never read, a private method nobody calls, or a method that is not "
+          + "private and that neither main nor a test of the project calls",
+      "delete it, with the code that only fed it; when a consumer outside the project uses it, a test that "
+          + "uses it the same way keeps it alive and says why it is there");
 
-  @Override
-  public String principle() {
-    return "what the code keeps, it uses: a member nobody uses says something the model does not do";
-  }
-
-  @Override
-  public String description() {
-    return "a private field that is written and never read, a private method nobody calls, or a method that is not "
-        + "private and that neither main nor a test of the project calls";
-  }
-
-  @Override
-  public String remedy() {
-    return "delete it, with the code that only fed it; when a consumer outside the project uses it, a test that "
-        + "uses it the same way keeps it alive and says why it is there";
+  public UnusedMember() {
+    super(CARD);
   }
 
   @Override

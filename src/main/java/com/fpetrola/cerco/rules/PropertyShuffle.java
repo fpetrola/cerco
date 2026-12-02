@@ -19,39 +19,24 @@ public final class PropertyShuffle extends FoundInPlaceRule {
   private static final Pattern SETTER = Pattern.compile("set([A-Z]\\w*)");
   private static final Pattern GETTER = Pattern.compile("(?:is|get)([A-Z]\\w*)");
 
-  @Override
-  public String id() {
-    return "property-shuffle";
-  }
+  private static final RuleCard CARD = new RuleCard("property-shuffle",
+      "tell, don't ask: a transition between two parts of an object's state belongs to that object",
+      "a property of another object is set to a different property of that same object: the caller moves "
+          + "state inside an object it does not own",
+      "give the object a method named for the transition (enterNmi(), leaveNmi(), restore()) and call it",
+      new Diagnosis("an isX() that wraps the getter, or the setter under another name: the caller still decides",
+          new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
+              "what is asked and what is decided belong to the same object",
+              "give the owner the operation and call it"),
+          new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
+              "a flag or a mode of the owner is being driven",
+              "the owner changes its own mode, or the mode becomes an object"),
+          new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
+              "the two properties hold the same fact",
+              "one property, the other derived")));
 
-  @Override
-  public String principle() {
-    return "tell, don't ask: a transition between two parts of an object's state belongs to that object";
-  }
-
-  @Override
-  public String description() {
-    return "a property of another object is set to a different property of that same object: the caller moves "
-        + "state inside an object it does not own";
-  }
-
-  @Override
-  public String remedy() {
-    return "give the object a method named for the transition (enterNmi(), leaveNmi(), restore()) and call it";
-  }
-
-  @Override
-  public Diagnosis diagnosis() {
-    return new Diagnosis("an isX() that wraps the getter, or the setter under another name: the caller still decides",
-        new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
-            "what is asked and what is decided belong to the same object",
-            "give the owner the operation and call it"),
-        new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
-            "a flag or a mode of the owner is being driven",
-            "the owner changes its own mode, or the mode becomes an object"),
-        new Hypothesis(MissingModel.KNOWLEDGE_WITHOUT_ONE_OWNER,
-            "the two properties hold the same fact",
-            "one property, the other derived"));
+  public PropertyShuffle() {
+    super(CARD);
   }
 
   @Override

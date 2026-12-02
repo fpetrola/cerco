@@ -34,26 +34,15 @@ public final class IgnoredResult extends ProjectRule<IgnoredResult.Seen> {
   public record Call(Where where, String name, int arity, String text) implements Place {
   }
 
-  @Override
-  public String id() {
-    return "no-ignored-result";
-  }
+  private static final RuleCard CARD = new RuleCard("no-ignored-result",
+      "honesty: a method that reports failure is heard",
+      "a statement that calls one of this project's methods returning boolean or Optional and drops the result "
+          + "turns a reported failure into silence; the bug shows up later, somewhere else, with no message",
+      "act on the answer (branch, throw, log at least), or change the method: one that cannot fail returns void, "
+          + "one that must fail throws");
 
-  @Override
-  public String principle() {
-    return "honesty: a method that reports failure is heard";
-  }
-
-  @Override
-  public String description() {
-    return "a statement that calls one of this project's methods returning boolean or Optional and drops the result "
-        + "turns a reported failure into silence; the bug shows up later, somewhere else, with no message";
-  }
-
-  @Override
-  public String remedy() {
-    return "act on the answer (branch, throw, log at least), or change the method: one that cannot fail returns void, "
-        + "one that must fail throws";
+  public IgnoredResult() {
+    super(CARD);
   }
 
   @Override

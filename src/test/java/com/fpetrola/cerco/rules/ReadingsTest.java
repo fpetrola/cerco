@@ -418,11 +418,11 @@ class ReadingsTest {
         + " class Square implements Shape { int sides() { return 0; } }"
         + " class Dot implements Shape { int sides() { return 0; } }";
     assertEquals("shape-repeated: the 3 copies sit in types of one family, `Shape`",
-        read(found(new ClonedMethods(), shapes).get(0)));
+        read(found(new ClonedMethod(), shapes).get(0)));
     String strangers = "package p; class A { int sides() { return 0; } } class B { int sides() { return 0; } }"
         + " class C { int sides() { return 0; } }";
     assertEquals("concept-without-a-class: the 3 copies sit in types with nothing of the project in common",
-        read(found(new ClonedMethods(), strangers).get(0)));
+        read(found(new ClonedMethod(), strangers).get(0)));
   }
 
   @Test
