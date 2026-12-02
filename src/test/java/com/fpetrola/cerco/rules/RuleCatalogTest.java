@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fpetrola.cerco.model.FrozenCount;
+import com.fpetrola.cerco.baseline.BaselineStore;
 import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.surface.Reach;
@@ -24,8 +24,9 @@ class RuleCatalogTest {
         List.of(), 10, false, List.of(), true, List.of(), Optional.of(Reach.PROMISES.word()));
     RuleCatalog project = new RuleCatalog(sealed, new Layout(root));
     assertTrue(project.ids().contains(SealedSurface.ID));
-    assertFalse(project.baselined().stream().map(Rule::id).toList().contains(SealedSurface.ID));
-    assertEquals(project.all().size() - 1, project.baselined().size());
+    BaselineStore store = new BaselineStore(root.resolve("baseline"));
+    assertFalse(project.baselined(store).stream().map(Rule::id).toList().contains(SealedSurface.ID));
+    assertEquals(project.all().size() - 1, project.baselined(store).size());
   }
 
   @Test
@@ -35,19 +36,8 @@ class RuleCatalogTest {
   }
 
   @Test
-  void explainedItListsEveryActiveRuleInReportOrderWithWhatTheBaselineFroze() {
-    FrozenCount none = new FrozenCount() {
-      @Override
-      public int counted(String rule) {
-        return 0;
-      }
-
-      @Override
-      public int ceilinged(String rule) {
-        return 0;
-      }
-    };
-    String explained = catalog.explained(none);
+  void explainedItListsEveryActiveRuleInReportOrderWithWhatTheBaselineFroze(@TempDir Path root) {
+    String explained = catalog.explained(new BaselineStore(root));
     assertTrue(explained.startsWith("\nparseable  (frozen: 0)\n"));
     assertTrue(explained.indexOf("\nfile-length  (frozen: 0)") < explained.indexOf("\nflag-argument  (frozen: 0)"));
   }

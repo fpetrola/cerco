@@ -12,6 +12,7 @@ import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Layout;
+import com.fpetrola.cerco.model.Narrowing;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.surface.Member;
@@ -48,16 +49,17 @@ class DiskFormatsGoldenTest {
     BaselineStore store = new BaselineStore(new Layout(root).baseline());
     StringBuilder out = new StringBuilder();
     store.markFrozen(DAY, List.of("no-switch", "file-length", "no-cast"));
-    store.write("no-switch", Multiset.of(List.of("src/main/java/p/B.java|p.B.f(int)|switch(x)",
-        "src/main/java/p/A.java|p.A.f(int)|switch(x)", "src/main/java/p/A.java|p.A.f(int)|switch(x)",
-        "src/main/java/p/A.java|p.A.g()|switch(y) with spaces")));
-    store.write("no-cast", Multiset.of(List.of("src/main/java/p/A.java|p.A.f(Object)|(String) o")));
-    store.writeCeilings("file-length", Map.of("src/main/java/p/Z.java", 512, "src/main/java/p/A.java", 401));
-    store.writeCeilings("method-length", Map.of("src/main/java/p/A.java|p.A.f(int)", 41));
+    store.counted("no-switch", Narrowing.NEVER).write(Multiset.of(List.of(
+        "src/main/java/p/B.java|p.B.f(int)|switch(x)", "src/main/java/p/A.java|p.A.f(int)|switch(x)",
+        "src/main/java/p/A.java|p.A.f(int)|switch(x)", "src/main/java/p/A.java|p.A.g()|switch(y) with spaces")));
+    store.counted("no-cast", Narrowing.NEVER)
+        .write(Multiset.of(List.of("src/main/java/p/A.java|p.A.f(Object)|(String) o")));
+    store.ceilinged("file-length", 400).write(Map.of("src/main/java/p/Z.java", 512, "src/main/java/p/A.java", 401));
+    store.ceilinged("method-length", 40).write(Map.of("src/main/java/p/A.java|p.A.f(int)", 41));
     out.append("--- written\n").append(new TreeText(root).text());
     store.extendFrozen(List.of("method-length", "a-first-rule"));
-    store.write("no-cast", new Multiset());
-    store.writeCeilings("method-length", Map.of());
+    store.counted("no-cast", Narrowing.NEVER).write(new Multiset());
+    store.ceilinged("method-length", 40).write(Map.of());
     store.writeLines("loosened", List.of("no-switch\tsrc/main/java/p/A.java|x", "no-cast\tsrc/main/java/p/B.java|y"));
     out.append("--- extended, two emptied, a list written\n").append(new TreeText(root).text());
     store.unfreeze(List.of("no-switch"));

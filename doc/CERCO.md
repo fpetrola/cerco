@@ -82,8 +82,10 @@ dice qué hacer. Hay tres formas:
 `Rule.perFile()` vale `true` por defecto; `ProjectRule` lo fija en `false`. La regla no recibe la lista de archivos:
 recibe una `Inspection` con estado que el motor alimenta un archivo por vez, en orden de nombre (todas son una
 `CollectingRun`), y que al final entrega un `Harvest`: `FoundHarvest` (hallazgos que la baseline cuenta) o
-`MeasuredHarvest` (medidas que la baseline acota con techos). El motor no pregunta de qué clase es la regla: el
-`Harvest` se reconcilia o se congela con el `Bookkeeper` de su clase. Eso es lo que permite que un proyecto de 52 MB
+`MeasuredHarvest` (medidas que la baseline acota con techos). El motor no pregunta de qué clase es la regla: cada
+regla dice su `Bookkeeping` (`Counted`, `Ceilinged` o `SignedOnly`), que elige su `Ledger` en la baseline
+(`CountedLedger`, `CeilingLedger` o `SignatureLedger`), y ese `Ledger` congela, reconcilia y cuenta el `Harvest`.
+Eso es lo que permite que un proyecto de 52 MB
 entre en 768 MB de heap (§5.3).
 
 El catálogo es `rules/Rules`, en el orden en que se reportan, menos las que el proyecto apagó (`disabledRules`).
@@ -160,7 +162,7 @@ nada = rojo: sólo serviría para esconder la próxima violación. `explain` imp
 
 Una excepción cubre sólo hallazgos **nuevos**… y desde `ee5db5e`, también lo congelado: en corrida completa y con
 firma válida, las entradas de la baseline que una excepción cubre **salen** de la baseline y vuelven como hallazgos
-cubiertos por ella (`engine/Signed.releases`, `Engine.Kept`). La deuda tolerada en silencio pasa a ser decisión
+cubiertos por ella (`engine/Signed.releases`, `model/Retention`). La deuda tolerada en silencio pasa a ser decisión
 explícita con motivo y vencimiento. Ojo: si después la excepción vence, la corrida es roja por el *problema*
 "exemption … expired", pero los hallazgos siguen listados como exceptuados (`Exempting` los cubre igual) y no vuelven
 a la baseline; como no hay hallazgos *nuevos*, el hook lo trata como rojo humano (§3.8) y deja pasar, y sólo el
@@ -358,11 +360,11 @@ de "arreglar" todo.
 
 | paquete | qué tiene |
 |---|---|
-| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Bookkeeper`, `Settled`, `FrozenCount`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Digest` (SHA-256) |
+| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Ledger`, `LedgerShelf`, `Bookkeeping` (`Counted`, `Ceilinged`, `SignedOnly`), `Narrowing`, `Retention`, `Settled`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Digest` (SHA-256) |
 | `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`Imports` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
 | `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Enclosing` (nombres de miembros para las claves), `SourceLine`, `Place`, `PackageGraph`, las 23 reglas, `RuleCard` (lo que una regla dice de sí misma), `CardedRule`, `RuleCatalog`, `CandidateCatalog` |
 | `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope`, `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
-| `baseline` | `BaselineStore`, `Multiset`, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
+| `baseline` | `BaselineStore` (el `LedgerShelf`), `CountedLedger`, `CeilingLedger`, `SignatureLedger`, `Multiset`; por dentro, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
 | `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Applied`, `Loaded`, `Approval` |
 | `report` | `ConsoleReport` (lo que lee el agente), `JsonReport` (`target/cerco/<label>.json`), `ExplainText` (lo que imprime `cerco:explain`) |
 | `hooks` | `HookMain` y sus `HookGoal`, `HookInput`/`ToolUse`, `Guard`, `Decision`, `ShellCommand`/`ShellLexer`/`SimpleCommand`/`Writer`, `MavenRun`, `MavenOutput` |
@@ -378,9 +380,9 @@ Dependencias de runtime: JavaParser, Jackson, SnakeYAML. Maven es `provided`; `g
 2. Si hay baseline, `adopt`: reglas sin congelar se adoptan (completo) o se saltan con nota (parcial).
 3. `Feed` parsea y entrega cada archivo a cada `Inspection` (`Pass`); al final cada regla entrega su `Harvest`.
 4. Carga excepciones y firma (`Signed`): problemas de YAML, firma ausente o vieja, configuración sin firmar.
-5. Por regla: `Kept` decide qué entradas de la baseline siguen (fuera de alcance, o en alcance y no liberadas),
-   cuáles son de archivos desaparecidos (sólo en completo); `Reconciler`/`CeilingReconciler` cruzan con los
-   hallazgos y la baseline se reescribe si cambió.
+5. Por regla, su `Ledger`: `Retention` decide qué entradas de la baseline siguen (fuera de alcance, o en alcance y
+   no liberadas), cuáles son de archivos desaparecidos (sólo en completo); `CountedLedger`/`CeilingLedger` cruzan
+   con los hallazgos y reescriben su archivo si cambió; `SignatureLedger` deja los hallazgos esperando firma.
 6. Si la firma es válida, `Exempting` aplica las excepciones a lo nuevo y las juzga (vencida, vacía).
 7. `Outcome`: nuevos, exceptuados, resueltos, congelados, notas, problemas, milisegundos. Verde = sin nuevos y sin
    problemas.

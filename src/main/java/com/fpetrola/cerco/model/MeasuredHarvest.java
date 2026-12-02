@@ -18,14 +18,4 @@ public record MeasuredHarvest(String rule, int ceiling, List<Measure> measures) 
     return measures.stream().filter(measure -> measure.value() > ceiling).map(measure -> measure.over(ceiling, rule))
         .toList();
   }
-
-  @Override
-  public Settled settleWith(Bookkeeper keeper) {
-    return keeper.ceilinged(this);
-  }
-
-  @Override
-  public int freezeWith(Bookkeeper keeper) {
-    return keeper.freezeCeilinged(this);
-  }
 }

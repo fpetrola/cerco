@@ -1,6 +1,10 @@
 package com.fpetrola.cerco.rules;
 
-import com.fpetrola.cerco.model.FrozenCount;
+import com.fpetrola.cerco.model.Bookkeeping;
+import com.fpetrola.cerco.model.Counted;
+import com.fpetrola.cerco.model.Ledger;
+import com.fpetrola.cerco.model.LedgerShelf;
+import com.fpetrola.cerco.model.Narrowing;
 import com.fpetrola.cerco.project.Project;
 
 /** A design rule: what it protects, how to satisfy it, and the findings it raises on a project's files. */
@@ -28,23 +32,15 @@ public interface Rule {
   Inspection inspection(Project project);
 
   /**
-   * Whether the findings this rule has when it arrives are frozen into the baseline, and its new ones may be
-   * exempted. A rule whose way out is a person's signature, not a baseline, says no.
+   * How the baseline keeps this rule: its findings counted by key, unless the rule says otherwise (a budget rule keeps
+   * ceilings, a rule whose way out is a person's signature keeps nothing).
    */
-  default boolean baselined() {
-    return true;
+  default Bookkeeping bookkeeping() {
+    return new Counted(Narrowing.NEVER);
   }
 
-  /**
-   * Whether a finding at this spot is a frozen one at that spot grown smaller, so it stays frozen: what a rule whose
-   * finding names a whole group (a package cycle) says when the group lost members. Plain findings never narrow.
-   */
-  default boolean narrows(String frozenSpot, String spot) {
-    return false;
-  }
-
-  /** How much of this rule the baseline froze: the keys it counts. */
-  default int frozenIn(FrozenCount count) {
-    return count.counted(id());
+  /** This rule's ledger on that shelf: the one its bookkeeping picks, for this rule. */
+  default Ledger ledgerIn(LedgerShelf shelf) {
+    return bookkeeping().ledgerIn(shelf, id());
   }
 }

@@ -2,13 +2,13 @@ package com.fpetrola.cerco.baseline;
 
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Key;
+import com.fpetrola.cerco.model.Narrowing;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 
 /**
@@ -17,10 +17,10 @@ import java.util.stream.Collectors;
  * goes with a finding that is new only because its file moved: same spot, another path. A finding the rule says
  * narrows a frozen one that went away (a package cycle that lost packages) stays frozen in its place.
  */
-public final class Reconciler {
+final class Reconciler {
 
-  public Reconciliation reconcile(Multiset baseline, Set<String> scopeFiles, List<Finding> current,
-      Multiset departed, BiPredicate<String, String> narrows) {
+  Reconciliation reconcile(Multiset baseline, Set<String> scopeFiles, List<Finding> current, Multiset departed,
+      Narrowing narrowing) {
     Multiset inScope = baseline.where(key -> scopeFiles.contains(Key.parse(key).file()));
     Map<String, Integer> left = new TreeMap<>(departed.view());
     Map<String, List<Finding>> byKey = current.stream()
@@ -39,7 +39,7 @@ public final class Reconciler {
     List<String> vacated = inScope.keys().stream().filter(key -> kept.count(key) < inScope.count(key)).toList();
     for (Finding finding : List.copyOf(fresh)) {
       String spot = finding.key().spot();
-      vacated.stream().filter(key -> narrows.test(Key.parse(key).spot(), spot)).findFirst().ifPresent(key -> {
+      vacated.stream().filter(key -> narrowing.narrows(Key.parse(key).spot(), spot)).findFirst().ifPresent(key -> {
         fresh.remove(finding);
         kept.add(finding.key().text());
         carried.add(key, inScope.count(key) - kept.count(key) - carried.count(key));

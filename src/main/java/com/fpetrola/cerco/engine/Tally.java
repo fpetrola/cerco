@@ -16,6 +16,11 @@ final class Tally {
     return total.fresh().stream().sorted().toList();
   }
 
+  /** What awaits a person's signature, in the order the rules found it. */
+  List<Finding> unsigned() {
+    return total.unsigned();
+  }
+
   int solved() {
     return total.solved();
   }

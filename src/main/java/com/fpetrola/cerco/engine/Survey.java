@@ -47,7 +47,7 @@ public final class Survey {
       pass.hear(test);
     });
     Map<String, Map<String, List<Finding>>> found = new HashMap<>();
-    rules.forEach(rule -> pass.harvest(rule).findings().forEach(finding ->
+    rules.forEach(rule -> pass.tell(rule, finding ->
         found.computeIfAbsent(moduleOf.getOrDefault(finding.file(), ""), k -> new HashMap<>())
             .computeIfAbsent(rule.id(), k -> new ArrayList<>()).add(finding)));
     return modules.keySet().stream().map(module -> new Surveyed(module, lines.getOrDefault(module, 0),

@@ -1,7 +1,11 @@
 package com.fpetrola.cerco.engine;
 
+import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Harvest;
+import com.fpetrola.cerco.model.Ledger;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Retention;
+import com.fpetrola.cerco.model.Settled;
 import com.fpetrola.cerco.project.Project;
 import com.fpetrola.cerco.project.Recall;
 import com.fpetrola.cerco.rules.Inspection;
@@ -10,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * One pass over the project: a run of every rule, each fed the same file in turn right after the project learnt it,
@@ -60,8 +66,36 @@ final class Pass {
     return digests;
   }
 
-  /** What the rule's run produced: asked once per rule, after every file went through. */
-  Harvest harvest(Rule rule) {
-    return byRule.get(rule.id()).harvest();
+  /** The rule's harvest reconciled by its ledger with what was frozen. */
+  Settled settle(Rule rule, Ledger ledger, Retention retention, BiConsumer<String, List<String>> solved) {
+    return ledger.reconcile(harvest(rule), retention, solved);
+  }
+
+  /** The rule's harvest frozen by its ledger; answers how many entries it froze. */
+  int freeze(Rule rule, Ledger ledger) {
+    return ledger.freeze(harvest(rule));
+  }
+
+  /** Each finding the rule's run made, as it sees them with no baseline. */
+  void tell(Rule rule, Consumer<Finding> told) {
+    harvest(rule).findings().forEach(told);
+  }
+
+  /**
+   * What the rule's run produced, after every file went through. It is made once: a rule may write when it makes it
+   * (the sealed surface adopts what was never sealed), and a second making would see what the first wrote.
+   */
+  private Harvest harvest(Rule rule) {
+    Harvest harvest = byRule.get(rule.id()).harvest();
+    byRule.put(rule.id(), new Made(harvest));
+    return harvest;
+  }
+
+  /** A run whose harvest was made: asked again, it answers the same one; no file comes after it. */
+  private record Made(Harvest harvest) implements Inspection {
+
+    @Override
+    public void visit(ParsedFile file) {
+    }
   }
 }

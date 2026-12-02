@@ -2,6 +2,119 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F5 — `Ledger` polimórfico
+
+**Olor quitado**: cómo se lleva la baseline de una regla no tenía tipo, así que vivía repartido en pares de métodos
+paralelos de `Engine` (`reconcile(Rule, FoundHarvest…)`/`reconcile(MeasuredHarvest…)`, `freeze(FoundHarvest)`/
+`freeze(MeasuredHarvest)`), en pares de `BaselineStore` (`read`/`write` y `readCeilings`/`writeCeilings`, más
+`counted`/`ceilinged` de `FrozenCount`), en el `Engine.Keeper` puente de F4 con su `Kept` de usar y tirar, y en un
+código de tipo por id para la única regla sin baseline.
+
+```java
+// Engine.run, antes: la superficie sellada separada por su id, teniendo ya Rule.baselined()
+List<Finding> unbaselined = unbaselined(active, pass);              // !rule.baselined()
+for (Rule rule : active.stream().filter(Rule::baselined).toList()) {
+  Kept kept = new Kept(inScope, scope.full(), file -> signed.releases(rule.id(), file), root);
+  tally.add(pass.harvest(rule).settleWith(new Keeper(rule, kept, solved)));
+}
+List<Finding> awaiting = proposed(unbaselined.stream()
+    .filter(finding -> finding.rule().equals(SealedSurface.ID)).toList(), …);
+```
+
+Ahora cada regla dice su `model.Bookkeeping` (`Counted(Narrowing)`, `Ceilinged(int)`, `SignedOnly`), que elige su
+`model.Ledger` del `model.LedgerShelf` que es `BaselineStore` (doble despacho de un método: `ledgerIn(shelf, rule)`).
+El `Ledger` congela, reconcilia, cuenta y dice si la congelación lo cubre: `baseline.CountedLedger` (su archivo
+`<regla>.txt`, `Reconciler`, `Narrowing`), `baseline.CeilingLedger` (`<regla>.ceilings`, `CeilingReconciler`, los
+cuatro pasos de `Engine.reconcile(MeasuredHarvest…)` con el `plusSolved(gone)` y el `carried` de 0.34.2) y
+`baseline.SignatureLedger` (Null Object: no congela, siempre adoptado, y su `Settled` trae los hallazgos en
+`unsigned`). `Engine.run` recorre **todas** las reglas activas igual; el `Tally` junta `fresh` y `unsigned`, y
+`SealedSurface.ID` ya no aparece en `engine`. `Kept` es `model.Retention`, una por corrida (la regla la pone el
+`Ledger` al preguntar `entry(rule, key)`). `Pass` hace cada `Harvest` una sola vez (`Made`), y entrega lo que la
+regla encontró a quien lo pida (`settle`, `freeze`, `tell`) en vez de devolver el `Harvest` para que lo recorran.
+Se borran `Rule.baselined()`, `Rule.narrows()`, `Rule.frozenIn()`, `model.Bookkeeper`, `model.FrozenCount`,
+`FoundHarvest.rule` y `Engine.Keeper`/`Kept`/`reconcile`×2/`freeze(Harvest)`×2/`adopting`.
+
+**Por qué cerco no lo vio**:
+- `cloned-methods` compara cuerpos iguales; los dos `reconcile` de `Engine` eran **paralelos**: la misma secuencia
+  (adoptar si hace falta → leer → filtrar por `Kept` → reconciliar → escribir si cambió → anotar lo resuelto) con
+  tipos distintos (`Multiset` y `Map<String,Integer>`) y una línea de más en el de techos.
+- `type-code-dispatch` mira `switch` o cadenas de `if` sobre un campo; `finding.rule().equals(SealedSurface.ID)` es un
+  `equals` contra la constante `ID` de **otra** clase del proyecto, dentro de un `filter`: código de tipo sin
+  ninguna de las dos formas.
+- `flag-argument` mira parámetros `boolean`; `Rule.baselined()` es un booleano **devuelto** por un método
+  sobreescribible, que los llamadores usaban para filtrar en dos sentidos (`filter(Rule::baselined)` y
+  `filter(rule -> !rule.baselined())`): el despacho lo hacía cada llamador.
+- `package-cycles` sólo ve dependencias que cierran un ciclo. Que `baseline` dependiera de `rules` hasta F4 (y que
+  `Engine` tuviera que conocer a la vez `SealedSurface`, `Multiset`, `Reconciler`, `CeilingReconciler` y
+  `Reconciliation`) no cerraba ninguno.
+
+**Reglas candidatas**:
+- `parallel-overloads`: dos sobrecargas (o dos métodos privados de nombre igual salvo sufijo) en una clase cuyos
+  cuerpos hacen la misma secuencia de llamadas a los mismos receptores salvo los tipos de los argumentos. Umbral: 4+
+  llamadas en el mismo orden. Falso positivo más probable: sobrecargas de conveniencia que delegan una en la otra
+  (`write(String)` → `write(Path)`): excluir cuando una llama a la otra.
+- `id-compared`: `equals` entre un valor de texto y una constante `ID` (o `static final String` de nombre `*ID`) de
+  otra clase del proyecto. Umbral: 1. Falso positivo: un registro que busca por id (`Rules.byId`), donde el id viene
+  de afuera; excluir cuando el valor comparado es un parámetro del método.
+- `boolean-kind`: un método sin parámetros que devuelve `boolean`, sobreescrito en 1+ subtipos, cuyo resultado los
+  llamadores usan para elegir camino (`filter`, `if`) en 2+ sitios. Falso positivo: preguntas de verdad sobre el
+  estado (`isEmpty()`), que no se sobreescriben por tipo; pedir que la sobreescritura devuelva una constante.
+- `layer-order`: un orden de paquetes declarado en la configuración; una dependencia contra el orden es hallazgo aunque
+  no cierre ciclo.
+
+**Medición rápida** (en `3905c82`): 2 pares paralelos en `Engine` (`reconcile`, `freeze`) más el par de 4 métodos del
+`Keeper`; 2 pares read/write en `BaselineStore`; 1 `equals` contra `SealedSurface.ID` en `engine`; 5 usos de
+`baselined()` en `Engine` (más 1 en tests). Después: 0 en todo.
+
+**Desvíos y notas**:
+
+Desvíos aceptados en la revisión (quedan así; los que dicen "F6" se revisan ahí):
+- `Retention` está en `model`, no en `baseline`: el `Ledger` (en `model`, porque las reglas lo eligen y `rules` no
+  puede depender de `baseline`) la recibe. Es una clase y no un record, para no ofrecer sus campos. Hace IO
+  (`Files.exists` en `departed`, para una corrida sobre pocos archivos): `model` con disco, **a revisar en F6**
+  (cuando el alcance se vuelva polimórfico, ese `departed` es del alcance parcial). Recibe la regla en
+  `entry(rule, key)` (y un `BiPredicate<regla, archivo>` de liberación, `Signed::releases`): así hay una sola por
+  corrida y la identidad de la regla la pone el `Ledger`. Las claves siguen siendo texto, no `Key`, como en `Kept`.
+- Sin `CeilingTable`: los techos siguen siendo `Map<String, Integer>` dentro de `CeilingLedger`/`CeilingReconciler`.
+  `Reconciler`, `Reconciliation` y `CeilingReconciler` no se absorbieron: quedan como el algoritmo de cruce de cada
+  `Ledger`, ahora **privados al paquete** (sus tests siguen en `baseline` con todos los casos). Los `Ledger`
+  absorben lo que estaba en `Engine` y el formato de su archivo (`BaselineStore` sólo tiene `eachRow`/`writeRows`
+  genéricos, privados al paquete, y la lectura con conflictos de git). Los constructores de `CountedLedger` y
+  `CeilingLedger` son privados al paquete: se piden al `BaselineStore`.
+- Lo resuelto va por un callback: el `Ledger` se lo dice a un `BiConsumer<regla, claves>` en vez de viajar en
+  `Settled`, porque `Solved` es de `autopsy` y moverla a `model` tocaba `autopsy` (F10 en paralelo). Sólo se llama
+  cuando la baseline existe y cambió, como antes.
+- `Harvest.measures()` es vacío en `FoundHarvest`: el `CeilingLedger` lee las medidas sin preguntar la clase del
+  `Harvest`, y el `Bookkeeper` de doble despacho se va entero. El techo por defecto queda **guardado dos veces**: en
+  `Ceilinged(ceiling)` (lo usa el `CeilingLedger`) y en `MeasuredHarvest` (para sus propios `findings()` sin
+  baseline, que usan `Survey` y los tests); los dos salen de `BudgetRule.ceiling()`. `FoundHarvest` pierde `rule`.
+- Deuda que sigue: `Survey` sigue calculando los digests del `Pass`, que no usa (el digest de cada archivo se calcula
+  al parsear y guardarlo es un `put`, así que no se tocó).
+
+Otras notas:
+- "¿La baseline guarda algo de esta regla?" es `Ledger.keeps()` (falso sólo en `SignatureLedger`): lo usan
+  `RuleCatalog.baselined(LedgerShelf)` (lo que corre una congelación) y `RuleCardGoldenTest` (`baselined:`, mismo
+  texto). `Engine.adopt` decide con `Ledger.adopted(frozenRules)`; la superficie sellada nunca entra al `Pass` de
+  `freeze` (su `Harvest` escribe el sello).
+- Al rebasar sobre F7/F10: `RuleCatalog.explained(FrozenCount)` pasa a `explained(LedgerShelf)` (cuenta con
+  `ledgerIn(shelf).frozenCount()`), `RuleCatalog.baselined()` pasa a `baselined(LedgerShelf)`, y
+  `autopsy.Evidence.marked` pregunta `counted(id, Narrowing.NEVER).holdsAnyIn(files)`: lee el `.txt` como antes
+  (también para una regla de techos, que así sigue sin "marcar" el código; arreglarlo cambia el resultado de un
+  formulario).
+- El orden en que se pide cada `Harvest` cambió: antes la superficie sellada se pedía antes que las demás; ahora en
+  el orden del catálogo (al final, antes de `unpromised-member`, que lee el sello). Ninguna otra regla lee el sello;
+  `RuleCatalog.surface` lo dice en un comentario. Los goldens no cambiaron.
+- `cerco:explain` cuenta 0 congelados para `sealed-surface` siempre (antes leía `sealed-surface.txt`, que nunca
+  existe).
+- Prueba de campo en zx-lift/cerco-demo-2: no se hizo (queda para el usuario).
+- Tests: 314 en `cfa20d8` (main con F7 y F10) → 323 (+9: `LedgerTest` 5, `BookkeepingTest` 2, `RetentionTest` 2,
+  `PassTest.eachRuleIsHarvestedOnce` 1; `HarvestTest` pierde el de `Bookkeeper`).
+- Métrica estricta: 1.260 en `cfa20d8` → 1.279. `walked-from-outside` 19 → 18 (se van `Engine`/`Survey` sobre
+  `findings()`, `Evidence.marked`, los de `PassTest`; entran `CountedLedger.freeze`, `Pass.tell` y los recorridos de
+  `Multiset.keys()` en `Reconciler`/`Reconciliation`, que existían pero ahora se cuentan); `method-length` 50 → 49
+  (`Engine.reconcile`); `unpromised-member` 1.164 → 1.185 (+21: miembros públicos de los `Ledger`, `Retention`,
+  `Settled.unsigned`, `Pass`, y los métodos de los tests nuevos).
+
 ## F7 — Metadata de reglas como dato (`RuleCard`) y catálogos
 
 **Olor quitado**: lo que una regla dice de sí misma estaba escrito como comportamiento: 292 métodos en 62 clases de

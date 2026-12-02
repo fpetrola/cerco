@@ -22,6 +22,6 @@ public final class Unparseable extends CardedRule {
   public Inspection inspection(Project project) {
     return CollectingRun.of(file -> file.problem()
             .map(problem -> List.of(Key.of(file.name(), "parse").finding(id(), 1, problem))).orElse(List.of()),
-        found -> new FoundHarvest(id(), found));
+        found -> new FoundHarvest(found));
   }
 }

@@ -1,5 +1,7 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.model.Bookkeeping;
+import com.fpetrola.cerco.model.Counted;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.MissingModel;
@@ -95,8 +97,13 @@ public final class PackageCycles extends ProjectRule<PackageCycles.Graph> {
     }
   }
 
+  /** A frozen cycle that lost packages stays frozen as the smaller cycle it became. */
   @Override
-  public boolean narrows(String frozenSpot, String spot) {
+  public Bookkeeping bookkeeping() {
+    return new Counted(this::narrows);
+  }
+
+  private boolean narrows(String frozenSpot, String spot) {
     return frozenSpot.startsWith("cycle:") && spot.startsWith("cycle:")
         && List.of(frozenSpot.substring(6).split(",")).containsAll(List.of(spot.substring(6).split(",")));
   }

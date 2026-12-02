@@ -4,17 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Measure;
-import com.fpetrola.cerco.model.MeasuredHarvest;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class CeilingReconcilerTest {
-  private final CeilingReconciler reconciler = new CeilingReconciler();
+  private final CeilingReconciler reconciler = new CeilingReconciler("file-length", 400);
 
-  private MeasuredHarvest harvest(Measure... measures) {
-    return new MeasuredHarvest("file-length", 400, List.of(measures));
+  private List<Measure> harvest(Measure... measures) {
+    return List.of(measures);
   }
 
   private Measure measure(String file, int value) {

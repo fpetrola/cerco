@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fpetrola.cerco.baseline.Multiset;
 import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.model.Digest;
+import com.fpetrola.cerco.model.Narrowing;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import java.io.IOException;
@@ -93,7 +94,7 @@ class EngineTest {
     assertTrue(better.fresh().isEmpty() && better.problems().isEmpty(), better.toString());
     assertEquals(1, better.solved());
     assertEquals(1, better.owed().size(), "a fix owes an autopsy");
-    assertEquals(0, engine.store().read("no-switch").total());
+    assertEquals(0, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
   }
 
   @Test
@@ -101,10 +102,11 @@ class EngineTest {
     Path a = write(root, "A.java", SWITCHY);
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
     engine.freeze(scope(root, true));
-    Multiset switches = engine.store().read("no-switch");
+    Multiset switches = engine.store().counted("no-switch", Narrowing.NEVER).frozen();
     switches.add("src/main/java/p/A.java|p.A.g(int)|switch(y)", 1);
-    engine.store().write("no-switch", switches);
-    engine.store().write("no-package-cycles", Multiset.of(List.of("src/main/java/p/A.java|p|p -> q -> p")));
+    engine.store().counted("no-switch", Narrowing.NEVER).write(switches);
+    engine.store().counted("no-package-cycles", Narrowing.NEVER)
+        .write(Multiset.of(List.of("src/main/java/p/A.java|p|p -> q -> p")));
 
     Outcome loosened = engine.run(scope(root, true));
     assertTrue(loosened.fresh().isEmpty() && loosened.owed().isEmpty(), "a rule change owes no autopsy");
@@ -125,7 +127,7 @@ class EngineTest {
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
     engine.freeze(scope(root, true));
     engine.store().extendFrozen(List.of("no-goto"));
-    engine.store().write("no-goto", Multiset.of(List.of("src/main/java/p/A.java|p.A|goto")));
+    engine.store().counted("no-goto", Narrowing.NEVER).write(Multiset.of(List.of("src/main/java/p/A.java|p.A|goto")));
     Path self = root.resolve(".cerco/sealed/baseline/self");
     Files.writeString(self, Files.readString(self).replaceFirst("[0-9a-f]{64}\tdefaults", "0\tdefaults"));
 
@@ -138,7 +140,7 @@ class EngineTest {
     engine.witness().accept();
     assertTrue(engine.run(scope(root, true)).green());
     assertFalse(engine.store().frozenRules().contains("no-goto"));
-    assertEquals(0, engine.store().read("no-goto").total());
+    assertEquals(0, engine.store().counted("no-goto", Narrowing.NEVER).frozen().total());
   }
 
   @Test
@@ -149,7 +151,7 @@ class EngineTest {
     engine.freeze(scope(root, true));
     Outcome partial = engine.run(new Scope("quick", List.of(new SourceFile(root, a)), false));
     assertTrue(partial.green());
-    assertEquals(2, engine.store().read("no-switch").total());
+    assertEquals(2, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
   }
 
   @Test
@@ -210,7 +212,7 @@ class EngineTest {
     Outcome full = engine.run(scope(root, true));
     assertTrue(full.green(), full.toString());
     assertTrue(full.notes().stream().anyMatch(note -> note.contains("rule no-cast is new to this project")));
-    assertEquals(1, engine.store().read("no-cast").total());
+    assertEquals(1, engine.store().counted("no-cast", Narrowing.NEVER).frozen().total());
     assertTrue(engine.store().frozenRules().contains("no-cast"));
     assertEquals(Optional.of("2026-11-01"), engine.store().frozenOn());
 
@@ -227,21 +229,22 @@ class EngineTest {
     Path b = write(root, "B.java", SWITCHY.replace("class A", "class B"));
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
     engine.freeze(scope(root, true));
-    assertEquals(2, engine.store().read("no-switch").total());
+    assertEquals(2, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
 
     Files.delete(b);
     Outcome partial = engine.run(new Scope("quick", List.of(new SourceFile(root, a)), false));
     assertTrue(partial.green());
     assertEquals(0, partial.solved());
-    assertEquals(2, engine.store().read("no-switch").total());
+    assertEquals(2, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
 
     Outcome full = engine.run(scope(root, true));
     assertTrue(full.fresh().isEmpty() && full.problems().isEmpty(), full.toString());
     assertEquals(1, full.solved());
     assertEquals(0, full.owed().size(), "code that left the project owes no autopsy: nothing was fixed");
     assertEquals(1, full.frozen());
-    assertEquals(1, engine.store().read("no-switch").total());
-    assertTrue(engine.store().read("no-switch").keys().iterator().next().startsWith("src/main/java/p/A.java"));
+    assertEquals(1, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
+    assertTrue(engine.store().counted("no-switch", Narrowing.NEVER).frozen().keys().iterator().next()
+        .startsWith("src/main/java/p/A.java"));
   }
 
   @Test
@@ -267,7 +270,7 @@ class EngineTest {
     Path c = write(root, "C.java", "package p; class C { int sides() { return 0; } }");
     Engine engine = new Engine(Settings.DEFAULTS, root, "1.0", clock);
     engine.freeze(scope(root, true));
-    assertTrue(engine.store().read("no-cloned-methods").total() > 0);
+    assertTrue(engine.store().counted("no-cloned-methods", Narrowing.NEVER).frozen().total() > 0);
     Files.delete(c);
     Outcome left = engine.run(scope(root, true));
     assertTrue(left.fresh().isEmpty() && left.owed().isEmpty(), left.toString());
@@ -295,7 +298,7 @@ class EngineTest {
     assertTrue(full.green(), full.toString());
     assertEquals(1, full.exempted().size());
     assertEquals(0, full.frozen());
-    assertEquals(0, engine.store().read("no-switch").total());
+    assertEquals(0, engine.store().counted("no-switch", Narrowing.NEVER).frozen().total());
 
     Outcome again = engine.run(scope(root, true));
     assertTrue(again.green(), again.toString());

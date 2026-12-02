@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fpetrola.cerco.model.Narrowing;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -22,14 +23,14 @@ class BaselineStoreTest {
     store.markFrozen(LocalDate.of(2026, 11, 9), java.util.List.of("no-switch"));
     assertTrue(store.exists());
     assertEquals(Optional.of("2026-11-09"), store.frozenOn());
-    store.write("rule", Multiset.of(List.of("a|k", "a|k", "b|k with spaces")));
-    assertEquals(2, store.read("rule").count("a|k"));
-    assertEquals(3, store.read("rule").total());
-    store.writeCeilings("sizes", Map.of("a|file", 500));
-    assertEquals(Map.of("a|file", 500), store.readCeilings("sizes"));
-    store.write("rule", new Multiset());
+    store.counted("rule", Narrowing.NEVER).write(Multiset.of(List.of("a|k", "a|k", "b|k with spaces")));
+    assertEquals(2, store.counted("rule", Narrowing.NEVER).frozen().count("a|k"));
+    assertEquals(3, store.counted("rule", Narrowing.NEVER).frozen().total());
+    store.ceilinged("sizes", 400).write(Map.of("a|file", 500));
+    assertEquals(Map.of("a|file", 500), store.ceilinged("sizes", 400).frozen());
+    store.counted("rule", Narrowing.NEVER).write(new Multiset());
     assertFalse(Files.exists(dir.resolve("baseline/rule.txt")));
-    assertEquals(0, store.read("rule").total());
+    assertEquals(0, store.counted("rule", Narrowing.NEVER).frozen().total());
   }
 
   @Test

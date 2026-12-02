@@ -1,7 +1,7 @@
 package com.fpetrola.cerco.autopsy;
 
 import com.fpetrola.cerco.baseline.BaselineStore;
-import com.fpetrola.cerco.model.Key;
+import com.fpetrola.cerco.model.Narrowing;
 import java.util.Set;
 
 /**
@@ -33,8 +33,7 @@ public final class Evidence {
 
   /** Whether the rule lost the findings of this autopsy, or has some frozen in the files that were fixed. */
   boolean marked(String ruleId, Solved solved) {
-    return ruleId.equals(solved.ruleId()) || frozen.read(ruleId).keys().stream()
-        .anyMatch(key -> solved.files().contains(Key.parse(key).file()));
+    return ruleId.equals(solved.ruleId()) || frozen.counted(ruleId, Narrowing.NEVER).holdsAnyIn(solved.files());
   }
 
   /** Whether an autopsy with this id is filed. */

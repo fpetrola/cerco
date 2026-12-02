@@ -1,8 +1,10 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.model.Bookkeeping;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.FoundHarvest;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.SignedOnly;
 import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Location;
 import com.fpetrola.cerco.project.Project;
@@ -42,9 +44,10 @@ public final class SealedSurface extends CardedRule {
             + "that; if the design really lacks it, stop and propose it: a person signs it with cerco:approve");
   }
 
+  /** Its way out is a person's signature, not a baseline: nothing of it is frozen or exempted. */
   @Override
-  public boolean baselined() {
-    return false;
+  public Bookkeeping bookkeeping() {
+    return new SignedOnly();
   }
 
   @Override
@@ -52,7 +55,7 @@ public final class SealedSurface extends CardedRule {
     return new CollectingRun<Map<String, List<Member>>>(new LinkedHashMap<>(), (file, offered) ->
         offered.computeIfAbsent(new Location(file.name()).module(), k -> new ArrayList<>()).addAll(
             new Offered(file).members().stream().filter(member -> member.within(reach)).toList()),
-        (use, offered) -> { }, offered -> new FoundHarvest(id(), unsigned(offered, project)));
+        (use, offered) -> { }, offered -> new FoundHarvest(unsigned(offered, project)));
   }
 
   /**

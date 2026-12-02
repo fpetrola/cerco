@@ -23,7 +23,7 @@ class CollectingRunTest {
 
   @Test
   void aListRunKeepsWhatEachFileYieldsInOrderAndHearsNothing() {
-    Inspection run = CollectingRun.of(file -> List.of(at(file)), found -> new FoundHarvest("r", found));
+    Inspection run = CollectingRun.of(file -> List.of(at(file)), found -> new FoundHarvest(found));
     run.visit(a);
     run.hear(test);
     run.visit(b);
@@ -33,7 +33,7 @@ class CollectingRunTest {
   @Test
   void aStateRunIsToldTheFilesItSeesAndTheTestsItHears() {
     Inspection run = new CollectingRun<List<String>>(new ArrayList<>(), (file, told) -> told.add("saw " + file.name()),
-        (use, told) -> told.add("heard " + use.name()), told -> new FoundHarvest("r", told.stream()
+        (use, told) -> told.add("heard " + use.name()), told -> new FoundHarvest(told.stream()
             .map(line -> Key.of(line).finding("r", 1, line)).toList()));
     run.visit(a);
     run.hear(test);

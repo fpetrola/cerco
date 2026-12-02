@@ -2,7 +2,9 @@ package com.fpetrola.cerco.baseline;
 
 import com.fpetrola.cerco.io.Attempt;
 import com.fpetrola.cerco.io.TextFile;
-import com.fpetrola.cerco.model.FrozenCount;
+import com.fpetrola.cerco.model.Ledger;
+import com.fpetrola.cerco.model.LedgerShelf;
+import com.fpetrola.cerco.model.Narrowing;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,13 +17,15 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 /**
  * The frozen state of the project on the day the gate arrived, one text file per rule under .cerco/baseline, written
- * to be read in a diff: a count, a tab, the key. The store only ever loses entries.
+ * to be read in a diff: a number, a tab, the key. The store only ever loses entries. It keeps a ledger of each kind,
+ * and each ledger owns its rule's file.
  */
-public final class BaselineStore implements FrozenCount {
+public final class BaselineStore implements LedgerShelf {
   /**
    * What cerco records of its own runs (the digest of each file, of the project and of itself): a git conflict in them
    * has nothing for a person to decide, and is resolved to the committed side.
@@ -68,8 +72,8 @@ public final class BaselineStore implements FrozenCount {
     Set<String> kept = new TreeSet<>(frozenRules());
     kept.removeAll(ruleIds);
     ruleIds.forEach(id -> {
-      write(id, new Multiset());
-      writeCeilings(id, Map.of());
+      counted(id, Narrowing.NEVER).write(new Multiset());
+      ceilinged(id, 0).write(Map.of());
     });
     markFrozen(LocalDate.parse(frozenLines().get(0)), kept);
   }
@@ -90,44 +94,43 @@ public final class BaselineStore implements FrozenCount {
     writeOrRemove(dir.resolve(name), String.join("\n", lines) + "\n", lines.isEmpty());
   }
 
-  public Multiset read(String ruleId) {
-    Multiset set = new Multiset();
-    for (String[] fields : rows(dir.resolve(ruleId + ".txt"))) {
-      set.add(fields[1], Integer.parseInt(fields[0]));
-    }
-    return set;
-  }
-
-  public void write(String ruleId, Multiset set) {
-    StringBuilder out = new StringBuilder("# cerco baseline v1 " + ruleId + ": count, key\n");
-    set.view().forEach((key, times) -> out.append(times).append('\t').append(key).append('\n'));
-    writeOrRemove(dir.resolve(ruleId + ".txt"), out.toString(), set.view().isEmpty());
-  }
-
-  /** How many findings of the rule the baseline froze. */
   @Override
-  public int counted(String rule) {
-    return read(rule).total();
+  public CountedLedger counted(String rule, Narrowing narrowing) {
+    return new CountedLedger(this, rule, narrowing);
   }
 
-  /** How many ceilings of the rule the baseline froze. */
   @Override
-  public int ceilinged(String rule) {
-    return readCeilings(rule).size();
+  public CeilingLedger ceilinged(String rule, int ceiling) {
+    return new CeilingLedger(this, rule, ceiling);
   }
 
-  public Map<String, Integer> readCeilings(String ruleId) {
-    Map<String, Integer> ceilings = new TreeMap<>();
-    for (String[] fields : rows(dir.resolve(ruleId + ".ceilings"))) {
-      ceilings.put(fields[1], Integer.parseInt(fields[0]));
+  @Override
+  public Ledger signed() {
+    return new SignatureLedger();
+  }
+
+  /**
+   * A rule the freeze never saw joins it now, keeping its date; answers whether it did, so that its ledger freezes
+   * its findings as they stand. Only once a baseline exists: before that, nothing is frozen.
+   */
+  boolean enlists(String rule) {
+    if (!exists() || frozenRules().contains(rule)) {
+      return false;
     }
-    return ceilings;
+    extendFrozen(List.of(rule));
+    return true;
   }
 
-  public void writeCeilings(String ruleId, Map<String, Integer> ceilings) {
-    StringBuilder out = new StringBuilder("# cerco baseline v1 " + ruleId + ": ceiling, key\n");
-    new TreeMap<>(ceilings).forEach((key, ceiling) -> out.append(ceiling).append('\t').append(key).append('\n'));
-    writeOrRemove(dir.resolve(ruleId + ".ceilings"), out.toString(), ceilings.isEmpty());
+  /** Each row of a rule's file: its key and its number, a count or a ceiling. */
+  void eachRow(String name, BiConsumer<String, Integer> row) {
+    rows(dir.resolve(name)).forEach(fields -> row.accept(fields[1], Integer.parseInt(fields[0])));
+  }
+
+  /** Writes a rule's file, a number and a key per row in key order, under its header; with no rows, removes it. */
+  void writeRows(String name, String header, Map<String, Integer> rows) {
+    StringBuilder out = new StringBuilder("# cerco baseline v1 " + header + "\n");
+    new TreeMap<>(rows).forEach((key, number) -> out.append(number).append('\t').append(key).append('\n'));
+    writeOrRemove(dir.resolve(name), out.toString(), rows.isEmpty());
   }
 
   private List<String[]> rows(Path file) {

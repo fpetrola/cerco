@@ -1,7 +1,7 @@
 package com.fpetrola.cerco.rules;
 
-import com.fpetrola.cerco.model.FrozenCount;
 import com.fpetrola.cerco.model.Layout;
+import com.fpetrola.cerco.model.LedgerShelf;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.surface.Reach;
 import com.fpetrola.cerco.surface.Seal;
@@ -38,6 +38,9 @@ public final class RuleCatalog {
   /** With the surface sealed, what a module offers is signed, and what a class offers is promised by interfaces. */
   private List<Rule> surface(Layout layout, Reach reach) {
     Seal seal = new Seal(layout.seal());
+    // The order matters: SealedSurface adopts what was never sealed when its harvest is made (a run that read every
+    // file), and UnpromisedMember reads the seal; the engine asks for the harvests in this order, so the second sees
+    // what the first adopted. No other rule reads the seal, so their place before these two is free.
     return List.of(new SealedSurface(seal, reach), new UnpromisedMember(seal, reach));
   }
 
@@ -55,9 +58,9 @@ public final class RuleCatalog {
     return all().stream().filter(rule -> !rule.perFile()).map(Rule::id).collect(Collectors.toSet());
   }
 
-  /** The rules whose findings the baseline freezes: what a freeze runs. */
-  public List<Rule> baselined() {
-    return all().stream().filter(Rule::baselined).toList();
+  /** The rules whose findings the baseline on that shelf keeps: what a freeze runs. */
+  public List<Rule> baselined(LedgerShelf shelf) {
+    return all().stream().filter(rule -> rule.ledgerIn(shelf).keeps()).toList();
   }
 
   /** What each active rule says of itself, by its id. */
@@ -66,8 +69,9 @@ public final class RuleCatalog {
   }
 
   /** Every active rule as `cerco:explain` lists it, in report order, with how much of each the baseline froze. */
-  public String explained(FrozenCount count) {
-    return all().stream().map(rule -> rule.card().explained(rule.frozenIn(count))).collect(Collectors.joining());
+  public String explained(LedgerShelf shelf) {
+    return all().stream().map(rule -> rule.card().explained(rule.ledgerIn(shelf).frozenCount()))
+        .collect(Collectors.joining());
   }
 
   /** The rules to measure: those named, every one when `all` is named, the candidates when none is. */

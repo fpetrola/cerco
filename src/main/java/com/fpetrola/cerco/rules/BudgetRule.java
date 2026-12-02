@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.rules;
 
-import com.fpetrola.cerco.model.FrozenCount;
+import com.fpetrola.cerco.model.Bookkeeping;
+import com.fpetrola.cerco.model.Ceilinged;
 import com.fpetrola.cerco.model.Measure;
 import com.fpetrola.cerco.model.MeasuredHarvest;
 import com.fpetrola.cerco.model.ParsedFile;
@@ -23,9 +24,9 @@ public interface BudgetRule extends Rule {
     return CollectingRun.of(this::measured, measures -> new MeasuredHarvest(id(), ceiling(), measures));
   }
 
-  /** Its baseline keeps a ceiling per thing it froze. */
+  /** Its baseline keeps a ceiling per thing it froze over the default one. */
   @Override
-  default int frozenIn(FrozenCount count) {
-    return count.ceilinged(id());
+  default Bookkeeping bookkeeping() {
+    return new Ceilinged(ceiling());
   }
 }
