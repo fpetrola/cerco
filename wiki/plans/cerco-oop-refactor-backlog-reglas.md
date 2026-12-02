@@ -92,13 +92,14 @@ Sin baseline `.cerco/` en el repo: lo que no está en verde no se congela.
 
 ## Bugs y huecos encontrados
 
-Hallados durante el refactor, fijados por tests o goldens y **no arreglados** (cambiar cualquiera es decisión
+Hallados durante el refactor, fijados por tests o goldens y **no arreglados** salvo que se indique (cambiar cualquiera es decisión
 explícita y va en un commit propio):
 
-1. **Guard: `sed -i.bak` pasa** (F13). `sed -i.bak s/a/b/ .cerco/sealed/approved` (sufijo pegado a `-i`) no se lee
-   como edición en el lugar, así que el guard lo deja pasar sobre archivos protegidos. Fijado tal cual en
-   `GuardTest.eachWayOfWritingIsToldApart`. Arreglarlo cambia decisiones del guard. (Las demás murallas, anti-borrado
-   y firma, siguen cubriendo baseline y excepciones.)
+1. ~~**Guard: `sed -i.bak` pasa** (F13).~~ **Arreglado.** `sed -i.bak s/a/b/ .cerco/sealed/approved` (sufijo pegado
+   a `-i`) no se leía como edición en el lugar. `InPlaceWriter` ahora toma todo lo que sigue a la `i` de un grupo de
+   opciones cortas como sufijo (`sed -i.bak`, `sed -ni.bak`, `perl -pi.bak`; `--in-place=SUF` ya se leía). Cubierto
+   por `GuardTest.sedWithABackupSuffixStillEditsInPlace` (mismo rechazo que `sed -i`; `sed` sin `-i` sigue pasando) y
+   `GuardTest.eachWayOfWritingIsToldApart`.
 2. **`approve` en un proyecto nunca congelado revienta** (F12): `Witness.accept()` llega a `BaselineStore.unfreeze`,
    que hace `frozenLines().get(0)` sobre una lista vacía. Debería decir que no hay nada que aprobar o congelar primero.
 3. **`absence-as-state` lanza `IllegalStateException: Duplicate key`** con dos campos del mismo nombre en un tipo

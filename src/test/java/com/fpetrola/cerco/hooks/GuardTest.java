@@ -51,6 +51,20 @@ class GuardTest {
   }
 
   @Test
+  void sedWithABackupSuffixStillEditsInPlace() {
+    Decision plain = decide("sed -i 's/x/y/' .cerco/sealed/baseline/foo.txt");
+    assertTrue(plain.denied());
+    for (String command : List.of("sed -i.bak 's/x/y/' .cerco/sealed/baseline/foo.txt",
+        "sed -i'' 's/x/y/' .cerco/sealed/baseline/foo.txt", "sed -ni.bak 's/x/y/' .cerco/sealed/baseline/foo.txt",
+        "sed --in-place=.bak 's/x/y/' .cerco/sealed/baseline/foo.txt",
+        "perl -pi.bak -e 's/x/y/' .cerco/sealed/baseline/foo.txt")) {
+      assertEquals(plain, decide(command), command);
+    }
+    assertFalse(decide("sed 's/x/y/' .cerco/sealed/baseline/foo.txt").denied());
+    assertFalse(decide("sed -n 's/x/y/p' .cerco/sealed/baseline/foo.txt").denied());
+  }
+
+  @Test
   void theAgentWritesItsAutopsiesAndProposalBesideTheSealedPart() {
     assertFalse(decide("rm .cerco/autopsies/pending/2026-11-17-no-switch.md").denied());
     assertFalse(decide("echo x > .cerco/surface/pending/proposal.md").denied());
@@ -87,7 +101,7 @@ class GuardTest {
         "rmdir d", "mkdir d", "patch -p1", "python fix.py", "python3 fix.py", "ruby x.rb", "node x.js",
         "perl x.pl", "php x.php", "sh x.sh", "bash x.sh", "zsh x.sh", "eval x", "jq . a", "yq . a", "sqlite3 db",
         "sed -i s/a/b/ x", "sed -ni s/a/b/ x", "sed --in-place s/a/b/ x",
-        "sed --in-place=.bak s/a/b/ x", "perl -pi -e s/a/b/ x", "git checkout x", "git restore x", "git rm x",
+        "sed --in-place=.bak s/a/b/ x", "sed -i.bak s/a/b/ x", "sed -ni.bak s/a/b/ x", "perl -pi -e s/a/b/ x", "git checkout x", "git restore x", "git rm x",
         "git clean -fd", "git stash", "git reset --hard", "git update-index x", "git mv a b", "git apply p",
         "git revert h", "git switch b", "git --no-pager checkout x", "find . -delete", "find . -exec rm {} ;",
         "find . -execdir rm {} ;", "find . -ok rm {} ;", "find . -okdir rm {} ;", "xargs rm", "xargs -0 mv -t d",
@@ -95,9 +109,7 @@ class GuardTest {
         "echo x > y", "cat a 2> b");
     List<String> reading = List.of("sed s/a/b/ x", "sed -n p x", "git status", "git log -i", "git diff",
         "git -C dir checkout x", "find . -name x", "xargs grep x", "xargs echo", "cat x", "ls", "echo rm",
-        "grep -i x y", "A=1", "sudo", "", "mvn -q verify 2>&1", "cat a 2>&1",
-        // a known hole, kept as it was: a backup suffix glued to -i is not read as editing in place
-        "sed -i.bak s/a/b/ x");
+        "grep -i x y", "A=1", "sudo", "", "mvn -q verify 2>&1", "cat a 2>&1");
     assertEquals(List.of(), writing.stream().filter(line -> !new ShellCommand(line).writesAnything()).toList());
     assertEquals(List.of(), reading.stream().filter(line -> new ShellCommand(line).writesAnything()).toList());
   }
