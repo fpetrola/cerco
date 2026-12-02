@@ -3,16 +3,12 @@ package com.fpetrola.cerco.hooks;
 import com.fpetrola.cerco.io.StdinText;
 import com.fpetrola.cerco.io.Terminal;
 import com.fpetrola.cerco.json.JsonException;
-import com.fpetrola.cerco.json.JsonQuote;
 import com.fpetrola.cerco.model.Layout;
-import java.io.ByteArrayOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
  * The entry point Claude Code's hooks call: {@code guard} answers a PreToolUse in this JVM, {@code quick} and
@@ -44,72 +40,29 @@ public final class HookMain {
       return 1;
     }
     String input = new Terminal().interactive() ? "" : new StdinText(in).text();
-    Map<String, Supplier<Integer>> goals = Map.of(
-        "guard", () -> guard(input),
-        "quick", () -> quick(input),
-        "audit", () -> stop(input));
-    Supplier<Integer> action = goals.get(args.get(0));
-    if (action == null) {
-      err.println("cerco: unknown hook goal " + args.get(0));
-      return 1;
-    }
+    String wanted = args.get(0);
+    return goals().stream().filter(goal -> goal.name().equals(wanted)).findFirst()
+        .map(goal -> answered(goal, input)).orElseGet(() -> unknown(wanted));
+  }
+
+  private List<HookGoal> goals() {
+    MavenRun maven = new MavenRun(mavenPath(), root());
+    return List.of(new GuardGoal(out), new QuickGoal(maven, err),
+        new AuditGoal(maven, new LastStop(new Layout(root()).stopReport()), out, err));
+  }
+
+  private int answered(HookGoal goal, String input) {
     try {
-      return action.get();
+      return goal.answer(input);
     } catch (JsonException e) {
       err.println("cerco: unreadable hook input, letting the call through: " + e.getMessage());
       return 0;
     }
   }
 
-  private int guard(String input) {
-    Decision decision = new Guard().decide(HookInput.parse(input));
-    if (decision.denied()) {
-      out.println(decision.toHookJson());
-    }
-    return 0;
-  }
-
-  /**
-   * After an edit of a .java file, or after a shell command that wrote something (a heredoc, an interpreter, an
-   * in-place sed): the files git sees as changed are then the scope, so the gate sees what the editor did not.
-   */
-  private int quick(String input) {
-    HookInput hook = HookInput.parse(input);
-    if (hook.blank()) {
-      return maven("quick", input);
-    }
-    if (hook.tool().equals("Bash")) {
-      return new ShellCommand(hook.command()).writesAnything() ? maven("quick", input) : 0;
-    }
-    return hook.filePath().endsWith(".java") ? maven("quick", input) : 0;
-  }
-
-  /**
-   * The audit at the end of a turn blocks while the agent has something to do. Coming back from a block with the
-   * same red means it had nothing: then the session ends and the person sees the report, instead of a loop.
-   */
-  private int stop(String input) {
-    ByteArrayOutputStream report = new ByteArrayOutputStream();
-    int code = new MavenRun(mavenPath(), root(), "audit", input).run(new PrintStream(report, true, StandardCharsets.UTF_8));
-    String text = report.toString(StandardCharsets.UTF_8);
-    LastStop last = new LastStop(new Layout(root()).stopReport());
-    if (code == 0) {
-      last.clear();
-      return 0;
-    }
-    if (HookInput.parse(input).stopHookActive() && last.repeats(text)) {
-      out.println("{\"systemMessage\":" + new JsonQuote("cerco is still red, with the same report the agent was "
-          + "stopped with; it had nothing left to do, so the session ends here for a person to read it:\n" + text)
-          .quoted() + "}");
-      return 0;
-    }
-    last.blockedWith(text);
-    err.print(text);
-    return code;
-  }
-
-  private int maven(String goal, String input) {
-    return new MavenRun(mavenPath(), root(), goal, input).run(err);
+  private int unknown(String goal) {
+    err.println("cerco: unknown hook goal " + goal);
+    return 1;
   }
 
   private String mavenPath() {

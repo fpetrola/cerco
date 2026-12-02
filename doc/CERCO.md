@@ -292,11 +292,13 @@ El `java` es el de la JVM que corrió Maven y el jar es el del plugin en `~/.m2`
 
 Punto de entrada sin Maven y sin dependencias: por eso existe el paquete `json` (un parser JSON mínimo propio) en vez
 de usar Jackson, que sí usan `ClaudeSettings` y `JsonReport` dentro de Maven. El guard corre con `java -cp jar`, sin
-el classpath del plugin.
+el classpath del plugin. Cada objetivo es un `HookGoal` (`GuardGoal`, `QuickGoal`, `AuditGoal`) que sabe su nombre
+y su respuesta; `HookMain` busca el del primer argumento en una lista.
 
 - `guard`: decide en la misma JVM (~60 ms) y, si niega, imprime el JSON de `permissionDecision: deny` (`Decision`).
-- `quick`: si fue un `Edit`/`Write` de algo que no es `.java`, sale en 0. Si fue `Bash`, lee el comando con
-  `ShellCommand` y sólo si **escribe algo** lanza Maven; un comando que sólo lee cuesta 60 ms.
+- `quick`: `HookInput.use()` dice qué llamada fue (`ToolUse`): un `Edit`/`Write` de algo que no es `.java`
+  (`FileUse`) sale en 0; un `Bash` (`BashUse`) lee el comando con `ShellCommand` y sólo si **escribe algo** lanza
+  Maven (un comando que sólo lee cuesta 60 ms); sin entrada (`Blank`), lanza Maven.
 - `audit`: lanza Maven.
 - Maven se lanza como `mvn -q -o -B -f <root>/pom.xml -Dcerco.hook=true com.github.fpetrola:cerco:<goal>`
   con `MAVEN_OPTS=-Xmx1g` y el JSON del hook por stdin (`MavenRun`). Exit distinto de 0 → `MavenOutput` limpia el
@@ -317,7 +319,8 @@ sólo miraba `Edit|Write`, nunca corrió.
 
 `ShellLexer` tokeniza (comillas, escapes, redirecciones, separadores `;` `&&` `||` `|` y saltos de línea; cada tipo de
 token sabe aplicarse a sí mismo al `SimpleCommandBuilder`: polimorfismo, no `switch`), y `ShellCommand` lo agrupa en
-`SimpleCommand`s. Se niega sólo una **escritura real** a `.cerco` o `.claude/settings.json`:
+`SimpleCommand`s; cada manera de escribir es un `Writer` que conoce su comando (`NamedWriter`, `InPlaceWriter`,
+`GitWriter`, `FindWriter`, `XargsWriter`). Se niega sólo una **escritura real** a `.cerco` o `.claude/settings.json`:
 
 - comandos que escriben (`rm`, `mv`, `cp`, `tee`, `truncate`, `install`, `rsync`, `ln`, `chmod`, `chown`, `touch`,
   `dd`, `shred`, `unlink`, `rmdir`, `mkdir`, `patch`), redirección a esos paths, `sed -i` / `perl -i`;
@@ -359,7 +362,7 @@ de "arreglar" todo.
 | `baseline` | `BaselineStore`, `Multiset`, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
 | `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Applied`, `Loaded`, `Approval` |
 | `report` | `ConsoleReport` (lo que lee el agente), `JsonReport` (`target/cerco/<label>.json`), `ExplainText` (lo que imprime `cerco:explain`) |
-| `hooks` | `HookMain`, `HookInput`, `Guard`, `Decision`, `ShellCommand`/`ShellLexer`/`SimpleCommand`, `MavenRun`, `MavenOutput` |
+| `hooks` | `HookMain` y sus `HookGoal`, `HookInput`/`ToolUse`, `Guard`, `Decision`, `ShellCommand`/`ShellLexer`/`SimpleCommand`/`Writer`, `MavenRun`, `MavenOutput` |
 | `json` | parser JSON mínimo para `HookMain` |
 | `io` | archivos y procesos, solo JDK: `Attempt` (el único lugar que atrapa `IOException`, con el mensaje de quien llama), `TextFile`, `KeyValueFile`, `Directory`, `Subprocess`, `Terminal`, `StdinText` |
 | `maven` | los mojos (`AbstractCercoMojo`, `CheckMojo`, `AuditMojo`, `QuickMojo`, `ApproveMojo`, `InstallHooksMojo`, `ExplainMojo`), `ClaudeSettings`, `HookSpec`, `GitTree`, `RootLocator` |

@@ -2,6 +2,77 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F13 — Hooks como objetos
+
+**Olor quitado**: tres despachos por texto en `hooks`. `HookMain.run` elegía el objetivo en un
+`Map<String, Supplier<Integer>>` de lambdas; `HookMain.quick` elegía qué mirar con guardas en cadena sobre la entrada
+(¿vacía?, ¿`"Bash"`?, si no `.java`); `SimpleCommand.isWriter` era una disyunción de seis maneras de escribir, cuatro
+de ellas `head().equals("sed"|"perl"|"git"|"find"|"xargs")` con su propio conjunto de palabras.
+
+```java
+// HookMain.quick, antes: la herramienta decidida por texto, en el que la usa
+if (hook.blank()) { return maven("quick", input); }
+if (hook.tool().equals("Bash")) {
+  return new ShellCommand(hook.command()).writesAnything() ? maven("quick", input) : 0;
+}
+return hook.filePath().endsWith(".java") ? maven("quick", input) : 0;
+```
+
+Ahora: `HookGoal` (`name()`, `answer(input)`) con `GuardGoal`, `QuickGoal`, `AuditGoal`; `HookMain` busca por nombre en
+una `List<HookGoal>` y conserva los mensajes de uso, de objetivo desconocido y de entrada ilegible. `HookInput.use()`
+construye un `ToolUse` sellado (`BashUse`, `FileUse`, `Blank`) que sabe `mayChangeJava()`; la única elección por
+texto queda en esa fábrica. `SimpleCommand` recorre una lista de `Writer` (`NamedWriter` para escritores e intérpretes,
+`InPlaceWriter`, `GitWriter`, `FindWriter`, `XargsWriter`), cada uno dueño de su comando y de sus palabras; el
+`xargs` es el mismo objeto que responde `writesWhatItIsFed`. `MavenRun` pasa a ser `(maven, root)` y recibe el
+objetivo y la entrada en `run`, así un solo `MavenRun` sirve a `quick` y `audit`. `Guard` no se tocó: su cadena es
+por condición (`-Dcerco.skip`, escritura a lo protegido), no por tipo de comando. `ShellLexer` tampoco.
+
+**Por qué cerco no lo vio**:
+- `dispatch-by-key` (candidata, no promovida) mira el tipo declarado de una variable: `Map<String, Supplier<Integer>>`
+  lo hubiera encontrado, pero las candidatas no corren en `SelfCheckTest` ni en el gate; sólo en `cerco:survey`.
+- `conditional-chain` cuenta `if / else if` de 3+ ramas. `quick` tenía tres ramas escritas como guardas con `return`
+  temprano (`if (…) return; if (…) return; return …;`): la misma cadena, sin `else`, no cuenta nada.
+- `isWriter` decide por texto dentro de una expresión booleana (`a || b || c`) y en métodos privados aparte:
+  ninguna regla mira disyunciones de `equals` sobre el mismo valor. `named-by-text` pide la misma comparación en dos
+  miembros; `head().equals("xargs")` estaba en uno solo y `"Bash"`, `"git"`, `"find"` también.
+
+**Reglas candidatas**:
+- Promover `dispatch-by-key` (decisión (h): backlog). Falso positivo más probable: un `Map<String, Function<…>>` que es
+  un registro abierto a extensión por plugins (las claves vienen de afuera, no del código).
+- `guard-chain` (o ampliar `conditional-chain`): N+ `if` consecutivos del mismo método que terminan en `return`
+  y cuyas condiciones preguntan por el mismo valor (mismo receptor: `hook.blank()`, `hook.tool()`), contados como
+  ramas de una cadena. Umbral: 3, como `conditional-chain`. Falso positivo: las validaciones de entrada al principio
+  de un método (`if (x == null) return …; if (x.isEmpty()) return …;`), que preguntan por el mismo valor pero no
+  eligen comportamiento; excluir las guardas cuyo `return` es una constante igual en todas.
+- `text-dispatch-in-expression`: 3+ `equals` con literal sobre el mismo receptor (`head()`) en un tipo, aunque estén
+  en miembros distintos y dentro de `||`/`&&`. Falso positivo: un parser que compara tokens (`ShellLexer` no lo hace,
+  pero un lector de opciones de línea de comandos sí, y ahí el texto es el dominio).
+
+**Medición rápida**: antes, en `hooks`: 1 mapa de lambdas, 1 cadena de 3 guardas, 6 `head().equals(<literal>)`
+(`cd`, `xargs`, `sed`, `perl`, `git`, `find`) repartidos en 5 métodos de `SimpleCommand`. Después: 0, 0 y 1 en
+`SimpleCommand` (`changesDirectoryInto` con `"cd"`), más `"Bash"` en la fábrica `HookInput.use` y una comparación
+por `Writer`, dentro del tipo dueño de ese comando.
+
+**Desvíos y notas**:
+- La comparación con `"Bash"` no desapareció: se mudó. Ahora vive sólo en la fábrica `HookInput.use()`, que elige
+  el `ToolUse`; ningún usuario de la entrada vuelve a preguntar por el nombre de la herramienta.
+- `FileUse` (no `FileEdit`): cubre cualquier herramienta que no es el shell, juzgada por su ruta, también un `Read`.
+- `perl` está dos veces: en `InPlaceWriter.EDITORS` y en `INTERPRETERS` de `SimpleCommand`. Como intérprete ya
+  escribe siempre, así que la rama en el lugar es redundante para `perl`; se dejó así para que las ramas sean las de
+  antes, una por una.
+- `HookInput` se queda como record (lo lee `QuickMojo`: `blank()`, `filePath()`); se le agrega `use()`. No se tocó
+  `QuickMojo`.
+- `MavenRun` ya usaba `io.Subprocess` desde F3; acá sólo cambia de forma.
+- `HookGoal` y sus tres objetivos son de paquete (nadie fuera de `hooks` los usa); `ToolUse` y sus casos son públicos
+  porque `HookInput.use()` es público.
+- Caracterización antes de partir `isWriter` (`GuardTest.eachWayOfWritingIsToldApart`, una línea por rama, y las que
+  no escriben) encontró un agujero existente, que se dejó como estaba y quedó fijado en el test: `sed -i.bak …` (sufijo
+  pegado a `-i`) no se lee como edición en el lugar, así que `sed -i.bak s/a/b/ .cerco/sealed/approved` pasa el guard.
+  Arreglarlo cambia decisiones del guard: queda para el usuario.
+- Métrica estricta: 1.166 en `e3c7ec0` medida en este entorno (el estado dice 1.164), 1.184 después; los +18 son todos
+  `unpromised-member`: ~15 de los métodos de test nuevos (los tests se juzgan) y +3 de `main` (componentes de
+  `BashUse`, `FileUse`, `NamedWriter`, `XargsWriter` y `HookInput.use`, menos los dos componentes que `MavenRun`
+  dejó).
 ## F4 — Protocolo de corrida único (`Harvest`)
 
 **Olor quitado**: `Rule.asBudget()` era un downcast con otro nombre (`Optional<BudgetRule>` desde `Rule`), y por él

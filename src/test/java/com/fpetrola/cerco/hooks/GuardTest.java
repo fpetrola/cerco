@@ -79,4 +79,39 @@ class GuardTest {
     assertTrue(new ShellCommand("cat > X.java <<'EOF'\nclass X {}\nEOF").writesAnything());
     assertTrue(new ShellCommand("python3 fix.py").writesAnything());
   }
+
+  @Test
+  void eachWayOfWritingIsToldApart() {
+    List<String> writing = List.of("rm x", "mv a b", "cp a b", "tee x", "truncate -s0 x", "install a b",
+        "rsync a b", "ln -s a b", "chmod +x a", "chown u a", "touch a", "dd if=a of=b", "shred a", "unlink a",
+        "rmdir d", "mkdir d", "patch -p1", "python fix.py", "python3 fix.py", "ruby x.rb", "node x.js",
+        "perl x.pl", "php x.php", "sh x.sh", "bash x.sh", "zsh x.sh", "eval x", "jq . a", "yq . a", "sqlite3 db",
+        "sed -i s/a/b/ x", "sed -ni s/a/b/ x", "sed --in-place s/a/b/ x",
+        "sed --in-place=.bak s/a/b/ x", "perl -pi -e s/a/b/ x", "git checkout x", "git restore x", "git rm x",
+        "git clean -fd", "git stash", "git reset --hard", "git update-index x", "git mv a b", "git apply p",
+        "git revert h", "git switch b", "git --no-pager checkout x", "find . -delete", "find . -exec rm {} ;",
+        "find . -execdir rm {} ;", "find . -ok rm {} ;", "find . -okdir rm {} ;", "xargs rm", "xargs -0 mv -t d",
+        "sudo rm x", "command rm x", "exec rm x", "nohup rm x", "time rm x", "A=1 B=2 rm x", "sudo A=1 rm x",
+        "echo x > y", "cat a 2> b");
+    List<String> reading = List.of("sed s/a/b/ x", "sed -n p x", "git status", "git log -i", "git diff",
+        "git -C dir checkout x", "find . -name x", "xargs grep x", "xargs echo", "cat x", "ls", "echo rm",
+        "grep -i x y", "A=1", "sudo", "", "mvn -q verify 2>&1", "cat a 2>&1",
+        // a known hole, kept as it was: a backup suffix glued to -i is not read as editing in place
+        "sed -i.bak s/a/b/ x");
+    assertEquals(List.of(), writing.stream().filter(line -> !new ShellCommand(line).writesAnything()).toList());
+    assertEquals(List.of(), reading.stream().filter(line -> new ShellCommand(line).writesAnything()).toList());
+  }
+
+  @Test
+  void onlyAnXargsWithAWriterWritesWhatItIsFed() {
+    assertTrue(decide("find .cerco | xargs -n1 mv -t /tmp").denied());
+    assertFalse(decide("find .cerco | xargs grep x").denied());
+    assertTrue(decide("ls .cerco/sealed | xargs chmod +w").denied());
+  }
+
+  @Test
+  void anEditIsNotTheGuardsToStop() {
+    assertFalse(guard.decide(new HookInput("PreToolUse", "Edit", "", ".cerco/sealed/approved", false)).denied());
+    assertFalse(guard.decide(HookInput.parse("")).denied());
+  }
 }

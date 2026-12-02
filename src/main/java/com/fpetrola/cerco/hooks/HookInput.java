@@ -25,4 +25,12 @@ public record HookInput(String event, String tool, String command, String filePa
   public boolean blank() {
     return event.isEmpty() && tool.isEmpty() && command.isEmpty() && filePath.isEmpty();
   }
+
+  /** The tool call this input reports: a shell command, an edit of some file, or nothing at all. */
+  public ToolUse use() {
+    if (blank()) {
+      return new Blank();
+    }
+    return tool.equals("Bash") ? new BashUse(command) : new FileUse(filePath);
+  }
 }

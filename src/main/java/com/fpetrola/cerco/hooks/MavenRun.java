@@ -6,12 +6,12 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * One Maven run of a gate goal, offline and quiet, fed the hook's input. A red gate comes back as exit code 2 with
- * the report on stderr, which is how a hook tells Claude Code to stop and show the agent why.
+ * Maven running a gate goal of the project at the root, offline and quiet, fed the hook's input. A red gate comes
+ * back as exit code 2 with the report on stderr, which is how a hook tells Claude Code to stop and show the agent why.
  */
-public record MavenRun(String maven, Path root, String goal, String stdin) {
+public record MavenRun(String maven, Path root) {
 
-  public int run(PrintStream err) {
+  public int run(String goal, String stdin, PrintStream err) {
     List<String> command = List.of(maven, "-q", "-o", "-B", "-f", root.resolve("pom.xml").toString(),
         "-Dcerco.hook=true", "com.github.fpetrola:cerco:" + goal);
     ProcessBuilder builder = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true);

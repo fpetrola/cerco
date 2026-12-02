@@ -9,9 +9,9 @@ public record SimpleCommand(List<String> words, List<String> redirectTargets) {
       "chmod", "chown", "touch", "dd", "shred", "unlink", "rmdir", "mkdir", "patch");
   private static final Set<String> INTERPRETERS = Set.of("python", "python3", "ruby", "node", "perl", "php", "sh",
       "bash", "zsh", "eval", "jq", "yq", "sqlite3");
-  private static final Set<String> GIT_WRITERS = Set.of("checkout", "restore", "rm", "clean", "stash", "reset",
-      "update-index", "mv", "apply", "revert", "switch");
-  private static final Set<String> FIND_WRITERS = Set.of("-delete", "-exec", "-execdir", "-ok", "-okdir");
+  private static final Writer FED = new XargsWriter(WRITERS);
+  private static final List<Writer> WAYS = List.of(new NamedWriter(WRITERS), new InPlaceWriter(),
+      new NamedWriter(INTERPRETERS), new GitWriter(), new FindWriter(), FED);
   private static final Set<String> PREFIXES = Set.of("sudo", "command", "exec", "nohup", "time");
 
   /** The command's name, past any {@code VAR=value} assignments and prefixes like {@code sudo}. */
@@ -48,25 +48,11 @@ public record SimpleCommand(List<String> words, List<String> redirectTargets) {
 
   /** An {@code xargs} that runs a writing command over whatever the pipe feeds it. */
   public boolean writesWhatItIsFed() {
-    return head().equals("xargs") && words.stream().anyMatch(WRITERS::contains);
+    return FED.writes(head(), words);
   }
 
   private boolean isWriter() {
-    return WRITERS.contains(head()) || editsInPlace() || INTERPRETERS.contains(head()) || gitWrites()
-        || findWrites() || writesWhatItIsFed();
-  }
-
-  private boolean editsInPlace() {
-    return (head().equals("sed") || head().equals("perl"))
-        && words.stream().anyMatch(word -> word.matches("-[a-zA-Z]*i[a-zA-Z]*(=.*)?|--in-place(=.*)?"));
-  }
-
-  private boolean gitWrites() {
-    return head().equals("git") && words.stream().skip(1).filter(word -> !word.startsWith("-")).findFirst()
-        .map(GIT_WRITERS::contains).orElse(false);
-  }
-
-  private boolean findWrites() {
-    return head().equals("find") && words.stream().anyMatch(FIND_WRITERS::contains);
+    String head = head();
+    return WAYS.stream().anyMatch(way -> way.writes(head, words));
   }
 }
