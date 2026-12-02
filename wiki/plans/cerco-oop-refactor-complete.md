@@ -80,7 +80,7 @@ prometida (tipos nuevos) y por los tests, que la métrica juzga.
 - Prueba de campo con 0.35.0 instalado en `zx-lift` y `cerco-demo-2` (`mvn verify` / `cerco:audit`): verificar que
   `git status .cerco/` no muestra diff (ni baseline, ni seal, ni digests, ni `approved`).
 - Publicar 0.35.0 (tag y jitpack): decisión del usuario; el pom ya dice 0.35.0 y no hay tag.
-- Arreglar en commits aparte, con la decisión a la vista, los bugs del backlog: el agujero `sed -i.bak` del guard,
+- Arreglar en commits aparte, con la decisión a la vista, los bugs del backlog (el agujero `sed -i.bak` del guard ya se arregló en 9de18b8):
   `approve` en un proyecto nunca congelado, `absence-as-state` con campos homónimos, `Evidence.marked` con techos.
 - Backlog de reglas (`cerco-oop-refactor-backlog-reglas.md`): medir con `cerco:survey` las de prioridad alta
   (`text-built-format`, `ambient-dependency`, `repeated-catch`, `layer-order`, `constructed-everywhere`,
