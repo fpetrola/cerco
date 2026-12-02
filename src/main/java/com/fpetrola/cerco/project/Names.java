@@ -29,9 +29,9 @@ import java.util.Optional;
 public final class Names {
   private final Typed typed = new Typed();
   private final Reached reached = new Reached();
-  private final Imports imports;
+  private final ImportTable imports;
 
-  public Names(Imports imports) {
+  public Names(ImportTable imports) {
     this.imports = imports;
   }
 

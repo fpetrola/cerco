@@ -38,7 +38,7 @@ public final class TypeKeyedMap extends FoundInPlaceRule {
     return unit.findAll(ClassOrInterfaceType.class).stream()
         .filter(this::isMapKeyedByClass)
         .map(type -> finding(file, type,
-            "`" + clipped(type.toString()) + "` in " + enclosing.of(type), enclosing.of(type),
+            "`" + clipped(type.toString()) + "` in " + new Spot(type).member(), new Spot(type).member(),
                 clipped(type.toString())))
         .toList();
   }

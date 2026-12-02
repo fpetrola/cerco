@@ -17,7 +17,6 @@ import java.util.regex.Pattern;
  * {@code getKind()}, {@code getTagName()}, a class name) compared against a constant.
  */
 public final class TypeCodeDispatch extends DecisionRule {
-  private final ObjectProtocol everyObject = new ObjectProtocol();
   private static final Pattern TYPE_CODE = Pattern.compile(
       "get(\\w*Type|\\w*Kind|TagName|NodeName|SimpleName|TypeName|CanonicalName)|kind|typeName");
   private static final Set<String> NAMING = Set.of("getSimpleName", "getName", "getCanonicalName", "getTypeName",
@@ -36,7 +35,7 @@ public final class TypeCodeDispatch extends DecisionRule {
   }
 
   @Override
-  protected List<Decision> decisions(ParsedFile file, CompilationUnit unit, Decisions reader) {
+  protected List<Decision> decisions(ParsedFile file, CompilationUnit unit, DecisionReader reader) {
     List<MethodCallExpr> suspects = new ArrayList<>();
     for (MethodCallExpr call : unit.findAll(MethodCallExpr.class)) {
       if (inspectsClass(call) || comparesTypeCode(call)) {
@@ -47,17 +46,17 @@ public final class TypeCodeDispatch extends DecisionRule {
   }
 
   /** A type code is read with the comparison it sits in; a class that is only inspected has nothing to read. */
-  private Decision decision(ParsedFile file, MethodCallExpr call, Decisions reader) {
+  private Decision decision(ParsedFile file, MethodCallExpr call, DecisionReader reader) {
     Finding finding = finding(file, call);
-    return enclosing.parentOf(call, Expression.class).filter(comparison -> comparesTypeCode(call))
+    return new Spot(call).parent(Expression.class).filter(comparison -> comparesTypeCode(call))
         .map(comparison -> reader.ofTest(finding, comparison)).orElseGet(() -> reader.unread(finding, call));
   }
 
   private boolean inspectsClass(MethodCallExpr call) {
-    if (!everyObject.asksItsClass(call)) {
+    if (!new Call(call).asksItsClass()) {
       return false;
     }
-    return enclosing.parentOf(call, MethodCallExpr.class)
+    return new Spot(call).parent(MethodCallExpr.class)
         .map(parent -> !NAMING.contains(parent.getNameAsString()))
         .orElse(true);
   }
@@ -70,15 +69,15 @@ public final class TypeCodeDispatch extends DecisionRule {
   }
 
   private boolean comparedWithOperator(MethodCallExpr call) {
-    return enclosing.parentOf(call, BinaryExpr.class)
+    return new Spot(call).parent(BinaryExpr.class)
         .map(binary -> binary.getOperator() == BinaryExpr.Operator.EQUALS
             || binary.getOperator() == BinaryExpr.Operator.NOT_EQUALS)
         .orElse(false);
   }
 
   private boolean comparedWithEquals(MethodCallExpr call) {
-    return enclosing.parentOf(call, MethodCallExpr.class)
-        .filter(everyObject::compares)
+    return new Spot(call).parent(MethodCallExpr.class)
+        .filter(parent -> new Call(parent).compares())
         .map(parent -> parent.getScope().filter(scope -> scope == call).isPresent()
             || parent.getArgument(0) == call || isStringConstant(parent.getArgument(0)))
         .orElse(false);
@@ -89,7 +88,7 @@ public final class TypeCodeDispatch extends DecisionRule {
   }
 
   private Finding finding(ParsedFile file, Node node) {
-    String where = enclosing.of(node);
+    String where = new Spot(node).member();
     String text = clipped(node.getParentNode().orElse(node).toString());
     return finding(file, node, "`" + text + "` in " + where, where, text);
   }

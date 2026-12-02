@@ -30,7 +30,8 @@ public final class SwallowedException extends FoundInPlaceRule {
         .filter(this::swallows)
         .map(clause -> finding(file, clause,
             "catch (" + clause.getParameter() + ") neither rethrows nor uses the exception in "
-                + enclosing.of(clause), enclosing.of(clause), "catch(" + clause.getParameter().getTypeAsString() + ")"))
+                + new Spot(clause).member(), new Spot(clause).member(),
+            "catch(" + clause.getParameter().getTypeAsString() + ")"))
         .toList();
   }
 

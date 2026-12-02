@@ -36,7 +36,7 @@ public final class ConstantHolder extends FoundInPlaceRule {
         .filter(this::isConstantHolder)
         .map(type -> finding(file, type,
             "type `" + type.getNameAsString() + "` holds " + type.getFields().size() + " constant(s) and no behaviour",
-                enclosing.nameOf(type)))
+                new DeclaredType(type).name()))
         .toList();
   }
 

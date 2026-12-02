@@ -17,7 +17,6 @@ import com.github.javaparser.ast.nodeTypes.SwitchNode;
 import com.github.javaparser.ast.stmt.SwitchEntry;
 import com.github.javaparser.ast.stmt.SwitchStmt;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,15 +81,15 @@ public final class EnumDecidedAcross extends IndexingRule<Set<String>, EnumDecid
       gathered.declared().computeIfAbsent(declared.getNameAsString(), k -> new TreeSet<>()).addAll(declared.getEntries()
           .stream().map(EnumConstantDeclaration::getNameAsString).toList());
     }
-    Decisions reader = new Decisions(unit);
+    DecisionReader reader = new DecisionReader(unit);
     unit.findAll(SwitchStmt.class).forEach(decision -> labels(decision).ifPresent(names -> gathered.sites().add(
-        new Site(where(file, decision, enclosing.of(decision)), names, Optional.empty(),
+        new Site(where(file, decision, new Spot(decision).member()), names, Optional.empty(),
             reader.effectOf(decision, decision, false)))));
     unit.findAll(SwitchExpr.class).forEach(decision -> labels(decision).ifPresent(names -> gathered.sites().add(
-        new Site(where(file, decision, enclosing.of(decision)), names, Optional.empty(),
+        new Site(where(file, decision, new Spot(decision).member()), names, Optional.empty(),
             reader.effectOf(decision, decision, true)))));
     unit.findAll(BinaryExpr.class, this::comparesWithAConstant).forEach(test -> qualified(test).ifPresent(constant ->
-        gathered.sites().add(new Site(where(file, test, enclosing.of(test)),
+        gathered.sites().add(new Site(where(file, test, new Spot(test).member()),
             Set.of(constant.getNameAsString()), Optional.of(constant.getScope().toString()), Effect.UNKNOWN))));
   }
 

@@ -84,7 +84,7 @@ public final class ReachedThrough extends ProjectRule<ReachedThrough.Gathered> {
       for (MethodCallExpr call : top.findAll(MethodCallExpr.class)) {
         call.getScope().filter(Expression::isFieldAccessExpr).map(Expression::asFieldAccessExpr)
             .filter(this::throughAnotherObject)
-            .ifPresent(access -> gathered.sites().add(new Site(where(file, call, enclosing.of(call)),
+            .ifPresent(access -> gathered.sites().add(new Site(where(file, call, new Spot(call).member()),
                 access.toString(), access.getNameAsString(), ownFields(access).contains(access.getNameAsString()),
                 top.getNameAsString(), onlyThePart(access))));
       }
@@ -122,7 +122,7 @@ public final class ReachedThrough extends ProjectRule<ReachedThrough.Gathered> {
     return access.findAncestor(BodyDeclaration.class).map(member -> {
       Node scope = member;
       return scope.findAll(NameExpr.class, name -> name.getNameAsString().equals(whole)).stream()
-          .allMatch(name -> enclosing.parentOf(name, FieldAccessExpr.class)
+          .allMatch(name -> new Spot(name).parent(FieldAccessExpr.class)
               .filter(through -> through.getNameAsString().equals(access.getNameAsString())).isPresent());
     }).orElse(false);
   }

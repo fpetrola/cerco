@@ -5,7 +5,7 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
-import com.fpetrola.cerco.project.Imports;
+import com.fpetrola.cerco.project.ImportTable;
 import com.fpetrola.cerco.project.Names;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -39,7 +39,7 @@ public final class SaidInTwoCalls extends RepeatedRule<SaidInTwoCalls.Site> {
 
     /** Two setters in a row: an object being assembled from outside, which another rule looks at. */
     boolean setsTwice() {
-      return Stream.of(first, second).allMatch(said -> said.name().matches("set[A-Z].*"));
+      return Stream.of(first, second).allMatch(said -> Accessor.SETTER.names(said.name()));
     }
   }
 
@@ -64,14 +64,14 @@ public final class SaidInTwoCalls extends RepeatedRule<SaidInTwoCalls.Site> {
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
-    Names names = new Names(new Imports(unit));
+    Names names = new Names(new ImportTable(unit));
     for (BlockStmt block : unit.findAll(BlockStmt.class)) {
       List<Statement> statements = block.getStatements();
       for (int at = 0; at + 1 < statements.size(); at++) {
         Optional<MethodCallExpr> first = told(statements.get(at));
         Optional<MethodCallExpr> second = told(statements.get(at + 1));
         first.flatMap(one -> second.filter(other -> sameReceiver(one, other)).map(other -> new Site(where(file, one,
-            enclosing.of(one)), one.getScope().map(Expression::toString).orElse(""),
+            new Spot(one).member()), one.getScope().map(Expression::toString).orElse(""),
             one.getScope().flatMap(names::chainOf), said(one), said(other)))).ifPresent(sites::add);
       }
     }

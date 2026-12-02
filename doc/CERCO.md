@@ -103,7 +103,7 @@ agente; **la clave no lleva línea**. Su forma es
 ruta/relativa/Archivo.java|com.paquete.Tipo.metodo(Tipos)|qué
 ```
 
-(la arma `model/Key.of(archivo, ...)`, el único lugar que conoce la barra; el miembro lo nombra `Enclosing.of` y lo
+(la arma `model/Key.of(archivo, ...)`, el único lugar que conoce la barra; el miembro lo nombra `Spot.member` y lo
 lleva `model/Where`; el `qué` lo pone cada regla, p.ej. `switch(kind)`). Así, un refactor que mueve líneas no genera
 hallazgos nuevos falsos. `Key.file()` recupera
 el archivo de una clave: de eso dependen el alcance, la poda de archivos borrados y la liberación por excepción.
@@ -362,8 +362,8 @@ de "arreglar" todo.
 | paquete | qué tiene |
 |---|---|
 | `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Ledger`, `LedgerShelf`, `Bookkeeping` (`Counted`, `Ceilinged`, `SignedOnly`), `Narrowing`, `Retention` (interfaz; `FullRetention`/`PartialRetention` en `baseline`), `Settled`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Digest` (SHA-256) |
-| `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`Imports` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
-| `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Enclosing` (nombres de miembros para las claves), `SourceLine`, `Place`, `PackageGraph`, las 23 reglas, `RuleCard` (lo que una regla dice de sí misma), `CardedRule`, `RuleCatalog`, `CandidateCatalog` |
+| `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`ImportTable` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
+| `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Spot` (línea y miembro de un nodo, como lo nombran las claves), `Call`, `Method`, `FieldRef`, `DeclaredType`, `Overload`, `Accessor` (las variantes con nombre de setter y getter): el vocabulario AST de las reglas, `Place`, `PackageGraph`, las 23 reglas, `RuleCard` (lo que una regla dice de sí misma), `CardedRule`, `RuleCatalog`, `CandidateCatalog` |
 | `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope` (`FullScope`, `PartialScope`), `Signed`, `Witness` (digests de código y de cerco, §3.11), `Outcome`, `Engine` |
 | `baseline` | `BaselineStore` (el `LedgerShelf`), `CountedLedger`, `CeilingLedger`, `SignatureLedger`, `FullRetention`, `PartialRetention`, `Multiset`; por dentro, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
 | `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Unused` (qué es una excepción que no cubrió nada), `Applied`, `Loaded`, `Approval` |
@@ -567,7 +567,7 @@ configurar `<generated>` y firmar.
   1. una clase en `rules/` que extienda `FoundInPlaceRule` (si un cambio en un archivo sólo puede mover hallazgos de ese
      archivo) o `ProjectRule<S>`; su `RuleCard` (id, `principle`, `description`, `remedy`, `Diagnosis`) en un
      `private static final RuleCard CARD` que el constructor pasa a `super`, escrita para que el agente sepa qué hacer;
-  2. una clave estable y sin línea: `Enclosing.of(nodo)` + `|` + qué;
+  2. una clave estable y sin línea: `new Spot(nodo).member()` + `|` + qué;
   3. registrarla en `RuleCatalog` en su lugar (o en `CandidateCatalog` mientras se mide);
   4. tests en `rules/` con `Snippets` (casos que deben dar rojo y, sobre todo, los que no);
   5. `SelfCheckTest` tiene que seguir verde: si cerco no puede vivir con la regla, la regla está mal o cerco tiene

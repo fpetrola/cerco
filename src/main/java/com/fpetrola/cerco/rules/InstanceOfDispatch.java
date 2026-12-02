@@ -18,7 +18,6 @@ import java.util.stream.Stream;
 
 /** Asking a value what type it is, with instanceof or by comparing classes, instead of letting the type answer. */
 public final class InstanceOfDispatch extends TypeTestRule {
-  private final ObjectProtocol everyObject = new ObjectProtocol();
 
   private static final RuleCard CARD = new RuleCard("no-instanceof",
       "polymorphism: the object decides, the caller does not inspect it",
@@ -47,7 +46,7 @@ public final class InstanceOfDispatch extends TypeTestRule {
 
   /** The comparison a `getClass()` call sits in, when it is one side of an == or a !=. */
   private Optional<BinaryExpr> comparison(MethodCallExpr call) {
-    if (!everyObject.asksItsClass(call)) {
+    if (!new Call(call).asksItsClass()) {
       return Optional.empty();
     }
     return call.findAncestor(BinaryExpr.class, binary -> binary.getLeft() == call || binary.getRight() == call)
@@ -60,7 +59,7 @@ public final class InstanceOfDispatch extends TypeTestRule {
 
     @Override
     public TypeTest visit(InstanceOfExpr test, In in) {
-      String where = enclosing.of(test);
+      String where = new Spot(test).member();
       return in.reader().of(finding(in.file(), test,
           "`" + clipped(test.toString()) + "` in " + where, where, "instanceof " + test.getTypeAsString()), test,
               test.getType(), test.getExpression());
@@ -68,7 +67,7 @@ public final class InstanceOfDispatch extends TypeTestRule {
 
     @Override
     public TypeTest visit(MethodCallExpr call, In in) {
-      String where = enclosing.of(call);
+      String where = new Spot(call).member();
       Finding finding = finding(in.file(), call, "`" + clipped(call.toString()) + "` in "
           + where, where, "getClass()==");
       Expression subject = call.getScope().orElseGet(ThisExpr::new);

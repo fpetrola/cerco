@@ -63,8 +63,8 @@ public final class StaticFilledByInstance extends FoundInPlaceRule {
       ofInstances
           .forEach(member -> changedBy(member, type.getNameAsString()).filter(shared::contains).distinct()
               .forEach(field -> findings.add(finding(file, member,
-                  "`" + field + "` is static and " + enclosing.signatureOf(member) + " changes it: every instance "
-                      + "writes into what all of them share", enclosing.signatureOf(member), field))));
+                  "`" + field + "` is static and " + new Method(member).member() + " changes it: every instance "
+                      + "writes into what all of them share", new Method(member).member(), field))));
     }
     return findings;
   }

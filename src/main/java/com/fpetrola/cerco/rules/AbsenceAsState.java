@@ -72,9 +72,10 @@ public final class AbsenceAsState extends FoundInPlaceRule {
       }
       asked.forEach((field, methods) -> {
         if (methods.size() >= METHODS) {
-          String where = enclosing.nameOf(type) + "." + field.getNameAsString();
+          String where = new DeclaredType(type).name() + "." + field.getNameAsString();
           Finding finding = finding(file, field, "`" + field.getNameAsString() + "` is compared with null "
-              + "in " + methods.size() + " methods of " + enclosing.nameOf(type) + ": " + String.join(", ", methods),
+              + "in " + methods.size() + " methods of " + new DeclaredType(type).name() + ": "
+              + String.join(", ", methods),
                   where);
           findings.add(arrival(type, field.getNameAsString()).map(finding::read).orElse(finding));
         }
@@ -91,9 +92,9 @@ public final class AbsenceAsState extends FoundInPlaceRule {
     List<AssignExpr> given = type.findAll(AssignExpr.class, assignment -> assignment.getTarget().toString()
         .replaceFirst("^this\\.", "").equals(field));
     List<String> clearing = given.stream().filter(assignment -> assignment.getValue().isNullLiteralExpr())
-        .map(enclosing::of).toList();
+        .map(node -> new Spot(node).member()).toList();
     List<String> later = given.stream().filter(assignment -> assignment.findAncestor(MethodDeclaration.class)
-        .isPresent()).map(enclosing::of).toList();
+        .isPresent()).map(node -> new Spot(node).member()).toList();
     if (!clearing.isEmpty()) {
       return Optional.of(PHASES.because("`" + field + "` is given and taken away again (set to null in "
           + clearing.get(0) + ")"));
@@ -127,10 +128,6 @@ public final class AbsenceAsState extends FoundInPlaceRule {
 
   /** `field` or `this.field`; a bare name is only a field when the method declares nothing by that name. */
   private Optional<String> fieldName(Expression expression, Set<String> own) {
-    if (expression.isFieldAccessExpr() && expression.asFieldAccessExpr().getScope().isThisExpr()) {
-      return Optional.of(expression.asFieldAccessExpr().getNameAsString());
-    }
-    return Optional.of(expression).filter(Expression::isNameExpr).map(name -> name.asNameExpr().getNameAsString())
-        .filter(name -> !own.contains(name));
+    return new FieldRef(expression).nameNotShadowedBy(own);
   }
 }

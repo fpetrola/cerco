@@ -45,7 +45,7 @@ public final class KeyHoldsValue extends FoundInPlaceRule {
         .flatMap(local -> block.findAll(MethodCallExpr.class).stream().filter(call -> keeps(call, local))))
         .distinct().map(call -> finding(file, call,
             "`" + clipped(call.toString()) + "` keeps a key with the value it was built from, in "
-                + enclosing.of(call), enclosing.of(call), clipped(call.toString()))).toList();
+                + new Spot(call).member(), new Spot(call).member(), clipped(call.toString()))).toList();
   }
 
   private boolean keeps(MethodCallExpr call, VariableDeclarator local) {

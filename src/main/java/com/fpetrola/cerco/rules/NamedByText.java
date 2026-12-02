@@ -42,14 +42,14 @@ public final class NamedByText extends RepeatedRule<NamedByText.Site> {
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
     unit.findAll(StringLiteralExpr.class, this::compared).stream().filter(text -> named(text.getValue()))
-        .forEach(text -> sites.add(new Site(where(file, text, enclosing.of(text)), text.getValue())));
+        .forEach(text -> sites.add(new Site(where(file, text, new Spot(text).member()), text.getValue())));
   }
 
   /** A literal that is an operand of equals, or the label of a case. */
   private boolean compared(StringLiteralExpr text) {
-    boolean operand = enclosing.parentOf(text, MethodCallExpr.class)
+    boolean operand = new Spot(text).parent(MethodCallExpr.class)
         .filter(call -> COMPARISONS.contains(call.getNameAsString()) && call.getArguments().size() == 1).isPresent();
-    return operand || enclosing.parentOf(text, SwitchEntry.class).isPresent();
+    return operand || new Spot(text).parent(SwitchEntry.class).isPresent();
   }
 
   /** A text long enough to be a name and made of letters: not a separator, a blank or a digit. */

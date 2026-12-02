@@ -44,9 +44,9 @@ public final class MapsKeyedAlike extends FoundInPlaceRule {
           .ifPresent(key -> byKey.computeIfAbsent(key, k -> new ArrayList<>()).add(variable.getNameAsString()))));
       byKey.forEach((key, maps) -> {
         if (maps.size() >= MAPS) {
-          findings.add(finding(file, type, enclosing.nameOf(type)
+          findings.add(finding(file, type, new DeclaredType(type).name()
               + " keeps " + maps.size() + " maps keyed by `" + key + "`: " + String.join(", ", maps),
-                  enclosing.nameOf(type), "maps keyed by " + key));
+                  new DeclaredType(type).name(), "maps keyed by " + key));
         }
       });
     }

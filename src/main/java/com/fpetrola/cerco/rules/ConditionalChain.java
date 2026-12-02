@@ -22,17 +22,17 @@ public final class ConditionalChain extends DecisionRule {
   }
 
   @Override
-  protected List<Decision> decisions(ParsedFile file, CompilationUnit unit, Decisions reader) {
+  protected List<Decision> decisions(ParsedFile file, CompilationUnit unit, DecisionReader reader) {
     return unit.findAll(IfStmt.class).stream()
         .filter(this::isChainHead)
         .filter(head -> branches(head) >= BRANCHES)
         .map(head -> reader.ofChain(finding(file, head,
-            branches(head) + " branches in " + enclosing.of(head), enclosing.of(head), "if-chain"), head))
+            branches(head) + " branches in " + new Spot(head).member(), new Spot(head).member(), "if-chain"), head))
         .toList();
   }
 
   private boolean isChainHead(IfStmt statement) {
-    return enclosing.parentOf(statement, IfStmt.class)
+    return new Spot(statement).parent(IfStmt.class)
         .map(parent -> parent.getElseStmt().filter(otherwise -> otherwise == statement).isEmpty())
         .orElse(true);
   }

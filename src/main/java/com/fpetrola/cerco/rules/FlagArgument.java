@@ -41,15 +41,15 @@ public final class FlagArgument extends FoundInPlaceRule {
       method.getParameters().stream().filter(this::isAFlag).map(Parameter::getNameAsString)
           .filter(flag -> branchesOn(method, flag))
           .forEach(flag -> findings.add(finding(file, method,
-              "`" + flag + "` picks which of two things " + enclosing.signatureOf(method) + " does",
-                  enclosing.signatureOf(method), flag)));
+              "`" + flag + "` picks which of two things " + new Method(method).member() + " does",
+                  new Method(method).member(), flag)));
     }
     return findings;
   }
 
   /** `setX(boolean)` sets a property, which a rule of its own looks at when it is driven from outside. */
   private boolean isAPropertySetter(MethodDeclaration method) {
-    return method.getNameAsString().matches("set[A-Z].*") && method.getParameters().size() == 1;
+    return new Method(method).sets(Accessor.SETTER);
   }
 
   private boolean isAFlag(Parameter parameter) {

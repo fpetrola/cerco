@@ -8,10 +8,7 @@ import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
-import com.github.javaparser.ast.expr.Expression;
-import com.github.javaparser.ast.expr.MethodCallExpr;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * A rule that keeps what it saw in each file and answers at the end, when the project is whole and can say whose a
@@ -20,9 +17,6 @@ import java.util.Optional;
  * @param <S> what the rule remembers between files
  */
 public abstract class GatheringRule<S> extends CardedRule {
-  protected final Enclosing enclosing = new Enclosing();
-  private final SourceLine sourceLine = new SourceLine();
-
   protected GatheringRule(RuleCard card) {
     super(card);
   }
@@ -46,21 +40,12 @@ public abstract class GatheringRule<S> extends CardedRule {
 
   /** A finding at a node, keyed under its file as the baseline remembers it. */
   protected Finding finding(ParsedFile file, Node node, String detail, String... spot) {
-    return Key.of(file.name(), spot).finding(id(), line(node), detail);
-  }
-
-  protected int line(Node node) {
-    return sourceLine.of(node);
+    return Key.of(file.name(), spot).finding(id(), new Spot(node).line(), detail);
   }
 
   /** Where a node sits in a file, under the member the baseline names it by. */
   protected Where where(ParsedFile file, Node node, String member) {
-    return new Where(file.name(), line(node), member);
-  }
-
-  /** Who the call is made on; empty for a type calling itself (no receiver, this or super). */
-  protected Optional<String> receiver(MethodCallExpr call) {
-    return call.getScope().filter(scope -> !scope.isThisExpr() && !scope.isSuperExpr()).map(Expression::toString);
+    return new Where(file.name(), new Spot(node).line(), member);
   }
 
   protected String clipped(String text) {

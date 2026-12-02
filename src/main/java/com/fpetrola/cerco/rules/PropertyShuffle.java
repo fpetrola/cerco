@@ -6,8 +6,7 @@ import com.fpetrola.cerco.model.ParsedFile;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Optional;
 
 /**
  * A call that sets one property of another object to what a different property of that same object holds,
@@ -16,8 +15,6 @@ import java.util.regex.Pattern;
  * `state.setIff2(state.isIff1())`, the interrupt flip-flops' protocol written by their callers.
  */
 public final class PropertyShuffle extends FoundInPlaceRule {
-  private static final Pattern SETTER = Pattern.compile("set([A-Z]\\w*)");
-  private static final Pattern GETTER = Pattern.compile("(?:is|get)([A-Z]\\w*)");
 
   private static final RuleCard CARD = new RuleCard("property-shuffle",
       "tell, don't ask: a transition between two parts of an object's state belongs to that object",
@@ -44,18 +41,19 @@ public final class PropertyShuffle extends FoundInPlaceRule {
     return unit.findAll(MethodCallExpr.class).stream().filter(this::shuffles)
         .map(call -> finding(file, call,
             "`" + clipped(call.toString()) + "` moves one property of an object into another, in "
-                + enclosing.of(call), enclosing.of(call), clipped(call.toString()))).toList();
+                + new Spot(call).member(), new Spot(call).member(), clipped(call.toString()))).toList();
   }
 
   private boolean shuffles(MethodCallExpr set) {
-    Matcher setter = SETTER.matcher(set.getNameAsString());
-    if (!setter.matches() || set.getArguments().size() != 1 || receiver(set).isEmpty()
+    Optional<String> setter = Accessor.WORD_SETTER.property(set.getNameAsString());
+    if (setter.isEmpty() || set.getArguments().size() != 1 || new Call(set).receiver().isEmpty()
         || !set.getArgument(0).isMethodCallExpr()) {
       return false;
     }
     MethodCallExpr get = set.getArgument(0).asMethodCallExpr();
-    Matcher getter = GETTER.matcher(get.getNameAsString());
-    return getter.matches() && get.getArguments().isEmpty() && receiver(get).equals(receiver(set))
-        && !getter.group(1).equals(setter.group(1));
+    Optional<String> getter = Accessor.GETTER.property(get.getNameAsString());
+    return getter.isPresent() && get.getArguments().isEmpty()
+        && new Call(get).receiver().equals(new Call(set).receiver())
+        && !getter.equals(setter);
   }
 }

@@ -10,7 +10,6 @@ import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.Statement;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 /**
@@ -20,7 +19,6 @@ import java.util.stream.IntStream;
  * half.write(v); half.setListening(was);`.
  */
 public final class BorrowedMode extends FoundInPlaceRule {
-  private static final Pattern GETTER = Pattern.compile("(?:is|get)([A-Z]\\w*)");
 
   private static final RuleCard CARD = new RuleCard("borrowed-mode",
       "tell, don't ask: what a caller does with another object's mode switched for a moment is an operation of "
@@ -51,7 +49,7 @@ public final class BorrowedMode extends FoundInPlaceRule {
     }).map(save -> {
       MethodCallExpr get = save.getInitializer().orElseThrow().asMethodCallExpr();
       return finding(file, save, "`" + clipped(get.toString())
-          + "` is saved, switched and set back by the caller, in " + enclosing.of(save), enclosing.of(save),
+          + "` is saved, switched and set back by the caller, in " + new Spot(save).member(), new Spot(save).member(),
               clipped(get.toString()));
     }).toList();
   }
@@ -62,19 +60,19 @@ public final class BorrowedMode extends FoundInPlaceRule {
         .map(s -> s.asExpressionStmt().getExpression()).filter(e -> e.isVariableDeclarationExpr())
         .map(e -> e.asVariableDeclarationExpr().getVariables()).filter(vars -> vars.size() == 1).map(vars -> vars.get(0))
         .filter(var -> var.getInitializer().filter(init -> init.isMethodCallExpr()
-            && GETTER.matcher(init.asMethodCallExpr().getNameAsString()).matches()
+            && Accessor.GETTER.names(init.asMethodCallExpr().getNameAsString())
             && init.asMethodCallExpr().getArguments().isEmpty()
-            && receiver(init.asMethodCallExpr()).isPresent()).isPresent());
+            && new Call(init.asMethodCallExpr()).receiver().isPresent()).isPresent());
   }
 
   /** Whether the statements after it switch that property to something else and then set it back from the local. */
   private boolean restored(VariableDeclarator save, List<Statement> after) {
     MethodCallExpr get = save.getInitializer().orElseThrow().asMethodCallExpr();
-    String setter = GETTER.matcher(get.getNameAsString()).replaceFirst("set$1");
+    String setter = Accessor.GETTER.setterFor(get.getNameAsString()).orElseThrow();
     String local = save.getNameAsString();
     List<MethodCallExpr> sets = after.stream().flatMap(s -> s.findAll(MethodCallExpr.class).stream())
         .filter(call -> call.getNameAsString().equals(setter) && call.getArguments().size() == 1
-            && receiver(call).equals(receiver(get))).toList();
+            && new Call(call).receiver().equals(new Call(get).receiver())).toList();
     int back = IntStream.range(0, sets.size()).filter(i -> isLocal(sets.get(i), local)).findFirst().orElse(-1);
     return back > 0 && sets.subList(0, back).stream().anyMatch(set -> !isLocal(set, local));
   }

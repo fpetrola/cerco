@@ -36,7 +36,6 @@ import java.util.stream.Stream;
  */
 public final class StateAskedAcrossMethods extends FoundInPlaceRule {
   private static final int METHODS = 3;
-  private final Compared compared = new Compared();
   private final Flags flags = new Flags();
   private static final Hypothesis STATE = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "the field changes while the object lives, and methods behave by it",
@@ -73,8 +72,9 @@ public final class StateAskedAcrossMethods extends FoundInPlaceRule {
       asking.forEach((field, methods) -> {
         if (methods.size() >= METHODS) {
           findings.add(finding(file, type, "`" + field + "` is tested in "
-              + methods.size() + " methods of " + enclosing.nameOf(type) + ": " + clipped(String.join(", ", methods)),
-                  enclosing.nameOf(type) + "." + field)
+              + methods.size() + " methods of " + new DeclaredType(type).name() + ": "
+              + clipped(String.join(", ", methods)),
+                  new DeclaredType(type).name() + "." + field)
               .read(read(type, field, methods.size())));
         }
       });
@@ -103,7 +103,7 @@ public final class StateAskedAcrossMethods extends FoundInPlaceRule {
         body.findAll(WhileStmt.class).stream().map(WhileStmt::getCondition),
         body.findAll(ConditionalExpr.class).stream().map(ConditionalExpr::getCondition)).flatMap(found -> found);
     return conditions.flatMap(condition -> Stream.concat(condition.accept(flags, null).stream(),
-            condition.findAll(BinaryExpr.class).stream().flatMap(test -> compared.in(test).stream())
+            condition.findAll(BinaryExpr.class).stream().flatMap(test -> new Compared(test).terms().stream())
                 .filter(term -> term.what() == Decision.Case.NAMED).map(Compared.Term::subject)
                 .flatMap(Optional::stream).map(this::named).flatMap(Optional::stream)))
         .filter(name -> !own.contains(name)).collect(Collectors.toSet());
@@ -111,9 +111,7 @@ public final class StateAskedAcrossMethods extends FoundInPlaceRule {
 
   /** `field` or `this.field` as a name. */
   private Optional<String> named(Expression expression) {
-    return expression.toNameExpr().map(NameExpr::getNameAsString)
-        .or(() -> expression.toFieldAccessExpr().filter(access -> access.getScope().isThisExpr())
-            .map(FieldAccessExpr::getNameAsString));
+    return new FieldRef(expression).anyName();
   }
 
   /** The names a condition uses as flags: alone, negated, or joined by `&&` and `||`. */

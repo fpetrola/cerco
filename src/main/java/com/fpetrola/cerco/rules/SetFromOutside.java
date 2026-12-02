@@ -73,14 +73,15 @@ public final class SetFromOutside extends ProjectRule<SetFromOutside.Gathered> {
     for (CallableDeclaration<?> callable : unit.findAll(CallableDeclaration.class)) {
       Map<String, List<MethodCallExpr>> byReceiver = callable.findAll(MethodCallExpr.class, this::isSetter).stream()
           .filter(call -> call.findAncestor(CallableDeclaration.class).orElse(null) == callable)
-          .collect(Collectors.groupingBy(call -> receiver(call).orElse(""), TreeMap::new, Collectors.toList()));
+          .collect(Collectors.groupingBy(call -> new Call(call).receiver().orElse(""), TreeMap::new,
+              Collectors.toList()));
       byReceiver.forEach((receiver, calls) -> {
         Map<String, Long> sources = calls.stream().map(call -> call.getArgument(0)).filter(this::isGetterCall)
             .collect(Collectors.groupingBy(argument -> argument.asMethodCallExpr().getScope().orElseThrow()
                 .toString(), Collectors.counting()));
         Map.Entry<String, Long> source = sources.entrySet().stream().max(Map.Entry.comparingByValue())
             .orElse(Map.entry("", 0L));
-        gathered.sites().add(new Site(where(file, calls.get(0), enclosing.signatureOf(callable)), receiver,
+        gathered.sites().add(new Site(where(file, calls.get(0), new Method(callable).member()), receiver,
             calls.stream().map(MethodCallExpr::getNameAsString).collect(Collectors.toCollection(TreeSet::new)),
             source.getValue().intValue(), source.getKey()));
       });
@@ -112,13 +113,12 @@ public final class SetFromOutside extends ProjectRule<SetFromOutside.Gathered> {
   }
 
   private boolean isSetter(MethodCallExpr call) {
-    return call.getNameAsString().matches("set[A-Z].*") && call.getArguments().size() == 1
-        && receiver(call).isPresent();
+    return new Call(call).sets(Accessor.SETTER) && new Call(call).receiver().isPresent();
   }
 
   private boolean isGetterCall(Expression expression) {
     return expression.isMethodCallExpr() && expression.asMethodCallExpr().getArguments().isEmpty()
-        && expression.asMethodCallExpr().getNameAsString().matches("(get|is)[A-Z].*")
+        && Accessor.LOOSE_GETTER.names(expression.asMethodCallExpr().getNameAsString())
         && expression.asMethodCallExpr().getScope().filter(scope -> !scope.isThisExpr()).isPresent();
   }
 }

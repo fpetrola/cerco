@@ -26,14 +26,14 @@ import java.util.Set;
 public final class FlagDrivenFromOutside extends ProjectRule<FlagDrivenFromOutside.Seen> {
 
   /** The files that declare each bare boolean setter (by name), and every call that hands one a literal. */
-  public record Seen(Map<String, Set<String>> setters, List<Call> calls) {
+  public record Seen(Map<String, Set<String>> setters, List<CallSite> calls) {
     Seen() {
       this(new HashMap<>(), new ArrayList<>());
     }
   }
 
   /** A call such as {@code state.setPendingEI(false)}: receiver given, argument a literal. */
-  public record Call(Where where, String name, String text) implements Place {
+  public record CallSite(Where where, String name, String text) implements Place {
   }
 
   private static final Hypothesis ASKED = new Hypothesis(MissingModel.BEHAVIOUR_NOT_ON_OWNER,
@@ -65,13 +65,13 @@ public final class FlagDrivenFromOutside extends ProjectRule<FlagDrivenFromOutsi
   protected void gather(ParsedFile file, CompilationUnit unit, Seen seen) {
     unit.findAll(MethodDeclaration.class, this::isBareBooleanSetter).forEach(setter -> seen.setters()
         .computeIfAbsent(setter.getNameAsString(), name -> new HashSet<>()).add(file.name()));
-    unit.findAll(MethodCallExpr.class, this::handsALiteralToASetter).forEach(call -> seen.calls().add(new Call(
-        where(file, call, enclosing.of(call)), call.getNameAsString(), clipped(call.toString()))));
+    unit.findAll(MethodCallExpr.class, this::handsALiteralToASetter).forEach(call -> seen.calls().add(new CallSite(
+        where(file, call, new Spot(call).member()), call.getNameAsString(), clipped(call.toString()))));
   }
 
   /** {@code void setX(boolean x) { this.x = x; }} and nothing else: a switch with no behaviour of its own. */
   private boolean isBareBooleanSetter(MethodDeclaration method) {
-    boolean shape = method.getNameAsString().matches("set[A-Z]\\w*") && method.getParameters().size() == 1
+    boolean shape = new Method(method).sets(Accessor.WORD_SETTER)
         && method.getParameter(0).getType().asString().matches("boolean|Boolean");
     List<Statement> body = method.getBody().map(block -> block.getStatements().stream().toList()).orElse(List.of());
     return shape && body.size() == 1 && body.get(0).isExpressionStmt()
@@ -83,7 +83,7 @@ public final class FlagDrivenFromOutside extends ProjectRule<FlagDrivenFromOutsi
 
   /** Calls on the setter of someone else ({@code x.setY(true)}); a type setting its own flag is left alone. */
   private boolean handsALiteralToASetter(MethodCallExpr call) {
-    return call.getScope().isPresent() && call.getNameAsString().startsWith("set") && call.getArguments().size() == 1
+    return call.getScope().isPresent() && new Call(call).sets(Accessor.SET_PREFIXED)
         && call.getArgument(0).isBooleanLiteralExpr();
   }
 

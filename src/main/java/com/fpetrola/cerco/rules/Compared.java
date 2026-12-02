@@ -25,55 +25,54 @@ import java.util.Set;
  * What a condition compares and with what: `x == Kind.A`, `"a".equals(x)`, `x instanceof T`, `x == null`, alone or
  * joined by `||`. Each kind of expression says it in its own way; whatever is no such comparison is not one.
  */
-final class Compared {
+record Compared(Expression condition) {
   private static final Set<BinaryExpr.Operator> EQUALITY = Set.of(BinaryExpr.Operator.EQUALS,
       BinaryExpr.Operator.NOT_EQUALS);
-  private final ObjectProtocol everyObject = new ObjectProtocol();
-  private final Kinds kinds = new Kinds();
-  private final Terms terms = new Terms();
+  private static final Kinds KINDS = new Kinds();
 
   /** One comparison: what is compared, when the condition shows it, with what kind of thing, and its name. */
   record Term(Optional<Expression> subject, Case what, Optional<String> name) {
+
+    /** A switch label, which is what the selector is compared with. */
+    static Term ofLabel(Expression label) {
+      return new Term(Optional.empty(), label.accept(KINDS, null), constantIn(label));
+    }
+
+    /** No comparison, or one the condition does not show. */
+    static Term ofNothing() {
+      return new Term(Optional.empty(), Case.OTHER, Optional.empty());
+    }
   }
 
-  /** The comparisons a condition makes. */
-  List<Term> in(Expression condition) {
-    return condition.accept(terms, null);
-  }
-
-  /** A switch label, which is what the selector is compared with. */
-  Term label(Expression label) {
-    return new Term(Optional.empty(), label.accept(kinds, null), name(label));
-  }
-
-  Term unknown() {
-    return new Term(Optional.empty(), Case.OTHER, Optional.empty());
+  /** The comparisons the condition makes. */
+  List<Term> terms() {
+    return condition.accept(new Terms(), null);
   }
 
   /** The constant a label or an operand names: `A` in `A` and in `Kind.A`. */
-  private Optional<String> name(Expression constant) {
+  private static Optional<String> constantIn(Expression constant) {
     return constant.toNameExpr().map(NameExpr::getNameAsString)
         .or(() -> constant.toFieldAccessExpr().map(FieldAccessExpr::getNameAsString));
   }
 
   /** Of two operands, the one that is a constant is what the other is compared with. */
   private List<Term> between(Expression left, Expression right) {
-    Case ofLeft = left.accept(kinds, null);
-    Case ofRight = right.accept(kinds, null);
+    Case ofLeft = left.accept(KINDS, null);
+    Case ofRight = right.accept(KINDS, null);
     if (ofRight.compares()) {
-      return List.of(new Term(Optional.of(left), ofRight, name(right)));
+      return List.of(new Term(Optional.of(left), ofRight, constantIn(right)));
     }
-    return List.of(ofLeft.compares() ? new Term(Optional.of(right), ofLeft, name(left)) : unknown());
+    return List.of(ofLeft.compares() ? new Term(Optional.of(right), ofLeft, constantIn(left)) : Term.ofNothing());
   }
 
   /** A comparison joined by `&&` to something else is still that comparison, under a guard. */
   private List<Term> guarded(List<Term> both) {
     List<Term> comparisons = both.stream().filter(term -> term.what().compares()).toList();
-    return comparisons.isEmpty() ? List.of(unknown()) : comparisons;
+    return comparisons.isEmpty() ? List.of(Term.ofNothing()) : comparisons;
   }
 
   /** What kind of constant an expression is; a name counts when it is written as constants are. */
-  private final class Kinds extends ThroughParentheses<Case> {
+  private static final class Kinds extends ThroughParentheses<Case> {
 
     @Override
     public Case defaultAction(Node node, Void none) {
@@ -136,13 +135,13 @@ final class Compared {
 
     @Override
     public List<Term> defaultAction(Node node, Void none) {
-      return List.of(unknown());
+      return List.of(Term.ofNothing());
     }
 
     @Override
     public List<Term> visit(UnaryExpr negated, Void none) {
       return negated.getOperator() == UnaryExpr.Operator.LOGICAL_COMPLEMENT
-          ? negated.getExpression().accept(this, none) : List.of(unknown());
+          ? negated.getExpression().accept(this, none) : List.of(Term.ofNothing());
     }
 
     @Override
@@ -156,14 +155,14 @@ final class Compared {
         return guarded(both);
       }
       return EQUALITY.contains(binary.getOperator()) ? between(binary.getLeft(), binary.getRight())
-          : List.of(unknown());
+          : List.of(Term.ofNothing());
     }
 
     @Override
     public List<Term> visit(MethodCallExpr call, Void none) {
-      return call.getScope().filter(scope -> everyObject.compares(call))
+      return call.getScope().filter(scope -> new Call(call).compares())
           .map(scope -> between(scope, call.getArgument(0)))
-          .orElseGet(() -> List.of(unknown()));
+          .orElseGet(() -> List.of(Term.ofNothing()));
     }
 
     @Override

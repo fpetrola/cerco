@@ -11,7 +11,6 @@ import com.fpetrola.cerco.surface.Offered;
 import com.fpetrola.cerco.surface.Reach;
 import com.fpetrola.cerco.surface.Seal;
 import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
@@ -44,11 +43,11 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
   }
 
   /** An operation of a class that some interface has to declare: by name and how many it takes. */
-  public record Owed(String file, int line, String type, String name, int arity) {
+  public record Owed(String file, int line, String type, Overload operation) {
 
     /** Whether an interface the type reaches, through every supertype the project declares, declares it. */
     boolean keptIn(Project project) {
-      if (OBJECT.contains(name + "/" + arity)) {
+      if (OBJECT.contains(operation.key())) {
         return true;
       }
       Set<String> seen = new HashSet<>();
@@ -64,13 +63,13 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
     }
 
     private boolean declaredBy(Declared declared) {
-      return declared.isInterface() && declared.operations().stream().anyMatch(operation ->
-          operation.name().equals(name) && operation.parameters().size() == arity);
+      return declared.isInterface() && declared.operations().stream().anyMatch(one ->
+          one.name().equals(operation.name()) && one.parameters().size() == operation.arity());
     }
 
     Finding finding(String rule) {
-      return Key.of(file, type + "." + name + "/" + arity).finding(rule, line, type + "." + name + " (" + arity
-          + " parameters) is promised by no interface " + type + " implements");
+      return Key.of(file, type + "." + operation.key()).finding(rule, line, type + "." + operation.name() + " ("
+          + operation.arity() + " parameters) is promised by no interface " + type + " implements");
     }
   }
 
@@ -121,7 +120,8 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
       }
       type.toRecordDeclaration().ifPresent(record -> record.getParameters().stream()
           .filter(part -> record.getMethodsBySignature(part.getNameAsString()).isEmpty())
-          .forEach(part -> owed.add(new Owed(file.name(), line(part), name, part.getNameAsString(), 0))));
+          .forEach(part -> owed.add(new Owed(file.name(), new Spot(part).line(), name,
+              new Overload(part.getNameAsString(), 0)))));
     }
   }
 
@@ -137,7 +137,8 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
       }
       return;
     }
-    (method.isAnnotationPresent("Override") ? overriding : owed).add(new Owed(file.name(), line(method), type, method.getNameAsString(), method.getParameters().size()));
+    (new Method(method).overrides() ? overriding : owed).add(new Owed(file.name(), new Spot(method).line(), type,
+        new Method(method).overload()));
   }
 
   /**
@@ -174,19 +175,19 @@ public final class UnpromisedMember extends ProjectRule<UnpromisedMember.Seen> {
   /** Whether the seal has this entrance, as the surface writes it at the same line. */
   private boolean signed(List<Member> offered, ModulePath module, CallableDeclaration<?> callable) {
     List<Member> same = offered.stream().filter(member -> member.declaredAs(callable.getNameAsString(),
-        line(callable)) && member.within(reach)).toList();
+        new Spot(callable).line()) && member.within(reach)).toList();
     return !same.isEmpty() && seal.unsigned(module, same).isEmpty();
   }
 
   private Finding field(ParsedFile file, String type, FieldDeclaration field) {
     String names = field.getVariables().stream().map(variable -> variable.getNameAsString()).toList().toString();
-    return Key.of(file.name(), type + ".field" + names).finding(id(), line(field),
+    return Key.of(file.name(), type + ".field" + names).finding(id(), new Spot(field).line(),
         "field " + type + "." + names + " is not private: a class shows what it does, not what it holds");
   }
 
   private Finding entrance(ParsedFile file, String type, CallableDeclaration<?> callable) {
     String what = type + "." + callable.getDeclarationAsString(false, false, false);
-    return Key.of(file.name(), what).finding(id(), line(callable), what + " is an entrance to the "
+    return Key.of(file.name(), what).finding(id(), new Spot(callable).line(), what + " is an entrance to the "
         + "module the seal does not have: propose it, or keep it out of reach");
   }
 }

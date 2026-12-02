@@ -98,11 +98,11 @@ public final class RepeatedStatements extends ProjectRule<RepeatedStatements.See
       if (statements.size() < WINDOW) {
         continue;
       }
-      String member = enclosing.of(block);
-      String type = enclosing.typeOf(block).replaceAll(".*\\.", "");
+      String member = new Spot(block).member();
+      String type = new Spot(block).type().replaceAll(".*\\.", "");
       for (int i = 0; i + WINDOW <= statements.size(); i++) {
         long digest = digest(statements.subList(i, i + WINDOW));
-        int line = line(statements.get(i));
+        int line = new Spot(statements.get(i)).line();
         Site here = new Site(name, type, member, line);
         Site first = seen.putIfAbsent(digest, here);
         if (first != null) {

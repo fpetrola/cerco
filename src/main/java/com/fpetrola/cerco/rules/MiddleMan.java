@@ -45,8 +45,8 @@ public final class MiddleMan extends FoundInPlaceRule {
       List<Optional<String>> passed = type.getMethods().stream().map(this::passedOnTo).toList();
       Set<String> to = passed.stream().flatMap(Optional::stream).collect(Collectors.toSet());
       if (passed.size() >= METHODS && passed.stream().allMatch(Optional::isPresent) && to.size() == 1) {
-        findings.add(finding(file, type, enclosing.nameOf(type) + " only passes its "
-            + passed.size() + " methods on to `" + to.iterator().next() + "`", enclosing.nameOf(type)));
+        findings.add(finding(file, type, new DeclaredType(type).name() + " only passes its "
+            + passed.size() + " methods on to `" + to.iterator().next() + "`", new DeclaredType(type).name()));
       }
     }
     return findings;

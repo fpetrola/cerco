@@ -4,15 +4,12 @@ import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.stmt.IfStmt;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -22,7 +19,6 @@ import java.util.stream.Stream;
  * both interrupt paths as `if (state.isHalted()) { state.setHalted(false); ... }`.
  */
 public final class AskThenTell extends FoundInPlaceRule {
-  private static final Pattern GETTER = Pattern.compile("(?:is|get)([A-Z]\\w*)");
 
   private static final RuleCard CARD = new RuleCard("ask-then-tell",
       "tell, don't ask: an object that holds a state owns its transitions",
@@ -48,20 +44,20 @@ public final class AskThenTell extends FoundInPlaceRule {
     unit.findAll(IfStmt.class).forEach(test -> test.getCondition().findAll(MethodCallExpr.class).stream()
         .flatMap(asked -> setters(test, asked)).forEach(told::add));
     return told.stream().map(setter -> finding(file, setter,
-        "`" + clipped(setter.toString()) + "` sets what the if just asked, in " + enclosing.of(setter),
-            enclosing.of(setter), clipped(setter.toString()))).toList();
+        "`" + clipped(setter.toString()) + "` sets what the if just asked, in " + new Spot(setter).member(),
+            new Spot(setter).member(), clipped(setter.toString()))).toList();
   }
 
   /** The calls in the branches of the if that set, on the same receiver, the property this getter read. */
   private Stream<MethodCallExpr> setters(IfStmt test, MethodCallExpr asked) {
-    Matcher getter = GETTER.matcher(asked.getNameAsString());
-    Optional<String> receiver = receiver(asked);
-    if (!getter.matches() || receiver.isEmpty() || !asked.getArguments().isEmpty()) {
+    Optional<String> named = Accessor.GETTER.setterFor(asked.getNameAsString());
+    Optional<String> receiver = new Call(asked).receiver();
+    if (named.isEmpty() || receiver.isEmpty() || !asked.getArguments().isEmpty()) {
       return Stream.empty();
     }
-    String setter = "set" + getter.group(1);
+    String setter = named.get();
     return Stream.of(Optional.of(test.getThenStmt()), test.getElseStmt()).flatMap(Optional::stream)
         .flatMap(branch -> branch.findAll(MethodCallExpr.class).stream())
-        .filter(call -> call.getNameAsString().equals(setter) && receiver(call).equals(receiver));
+        .filter(call -> call.getNameAsString().equals(setter) && new Call(call).receiver().equals(receiver));
   }
 }

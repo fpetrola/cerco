@@ -49,8 +49,8 @@ public final class HandedOutWhole extends FoundInPlaceRule {
       for (MethodDeclaration method : type.getMethods()) {
         handedOut(method).filter(kept::containsKey).filter(field -> !method.isPrivate())
             .ifPresent(field -> findings.add(finding(file, method,
-                enclosing.signatureOf(method) + " hands out `" + field + "`, the " + clipped(kept.get(field))
-                    + " its object keeps", enclosing.signatureOf(method), field)));
+                new Method(method).member() + " hands out `" + field + "`, the " + clipped(kept.get(field))
+                    + " its object keeps", new Method(method).member(), field)));
       }
     }
     return findings;

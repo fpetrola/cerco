@@ -4,7 +4,7 @@ import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
-import com.fpetrola.cerco.project.Imports;
+import com.fpetrola.cerco.project.ImportTable;
 import com.fpetrola.cerco.project.Names;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
@@ -22,8 +22,6 @@ import java.util.Optional;
 /** Returning null: an absence the caller has to remember to check for, and forgets. */
 public final class NullReturn extends FoundInPlaceRule {
 
-  private final Clues clues = new Clues();
-  private final Compared compared = new Compared();
   private static final Hypothesis NOTHING = new Hypothesis(MissingModel.VARIATION_AS_DATA,
       "absence is a case of the domain (nothing found, nothing plugged)",
       "a null object or a special case that does the empty thing");
@@ -45,12 +43,12 @@ public final class NullReturn extends FoundInPlaceRule {
 
   @Override
   protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
-    Names names = new Names(new Imports(unit));
+    Names names = new Names(new ImportTable(unit));
     return unit.findAll(ReturnStmt.class).stream()
         .filter(statement -> statement.getExpression().filter(value -> value.isNullLiteralExpr()).isPresent())
         .map(statement -> {
           Finding finding = finding(file, statement,
-              "`return null` in " + enclosing.of(statement), enclosing.of(statement), "return null");
+              "`return null` in " + new Spot(statement).member(), new Spot(statement).member(), "return null");
           return read(statement, names).map(finding::read).orElse(finding);
         })
         .toList();
@@ -58,8 +56,8 @@ public final class NullReturn extends FoundInPlaceRule {
 
   /** A failure turned into null inside a catch is another matter, and is not read here. */
   private Optional<Reading> read(ReturnStmt statement, Names names) {
-    return clues.first(() -> awaited(statement, names), () -> looked(statement), () -> elsewhere(statement),
-        () -> alone(statement)).filter(reading -> statement.findAncestor(CatchClause.class).isEmpty());
+    return new Inquiry(() -> awaited(statement, names), () -> looked(statement), () -> elsewhere(statement),
+        () -> alone(statement)).first().filter(reading -> statement.findAncestor(CatchClause.class).isEmpty());
   }
 
   /** The returns of the member a statement sits in that give a value. */
@@ -98,7 +96,8 @@ public final class NullReturn extends FoundInPlaceRule {
 
   /** The null is returned because a field is null: the object is in the phase before that field arrives. */
   private Optional<Reading> awaited(ReturnStmt statement, Names names) {
-    return statement.findAncestor(IfStmt.class).stream().flatMap(guard -> compared.in(guard.getCondition()).stream())
+    return statement.findAncestor(IfStmt.class).stream()
+        .flatMap(guard -> new Compared(guard.getCondition()).terms().stream())
         .filter(term -> term.what() == Decision.Case.ABSENT).map(Compared.Term::subject).flatMap(Optional::stream)
         .filter(names::isField).findFirst()
         .map(field -> NOT_YET.because("it is returned while `" + field + "` is not there yet"));

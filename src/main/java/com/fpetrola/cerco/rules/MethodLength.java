@@ -22,15 +22,12 @@ public final class MethodLength extends CardedRule implements BudgetRule {
   private static final int SETTERS = 3;
   private static final int ASKS = 8;
   private final int ceiling;
-  private final Enclosing enclosing = new Enclosing();
-  private final SourceLine sourceLine = new SourceLine();
 
   public MethodLength(int ceiling) {
     super(said(ceiling));
     this.ceiling = ceiling;
   }
 
-  private final Clues clues = new Clues();
   private static final Hypothesis NARRATED = new Hypothesis(MissingModel.PROCEDURE_INSTEAD_OF_MODEL,
       "the method narrates steps (comments, paragraphs, many locals)",
       "a method per step named by what it does; an object named by the concept when the steps share three "
@@ -71,9 +68,10 @@ public final class MethodLength extends CardedRule implements BudgetRule {
   }
 
   private Measure measure(ParsedFile file, CallableDeclaration<?> callable) {
-    int begin = sourceLine.of(callable);
-    int end = callable.getEnd().map(position -> position.line).orElse(begin);
-    String name = enclosing.signatureOf(callable);
+    Method method = new Method(callable);
+    int begin = method.line();
+    int end = method.lastLine();
+    String name = method.member();
     Measure measure = new Measure(Key.of(file.name(), name), file.name(), begin, end - begin + 1,
         (end - begin + 1) + " lines in " + name);
     return measure.value() > ceiling ? measure.read(read(callable, measure.value())) : measure;
@@ -84,13 +82,13 @@ public final class MethodLength extends CardedRule implements BudgetRule {
     List<MethodCallExpr> calls = method.findAll(MethodCallExpr.class, call -> call.getScope()
         .filter(scope -> scope.isNameExpr() && Character.isLowerCase(scope.toString().charAt(0))).isPresent());
     Optional<Map.Entry<String, Long>> filled = most(calls.stream().filter(call ->
-        call.getNameAsString().matches("set[A-Z].*") && call.getArguments().size() == 1), SETTERS);
+        new Call(call).sets(Accessor.SETTER)), SETTERS);
     Optional<Map.Entry<String, Long>> asked = most(calls.stream(), ASKS);
-    return clues.first(
+    return new Inquiry(
         () -> filled.map(one -> ASSEMBLED.because("it calls " + one.getValue() + " setters on `" + one.getKey() + "`")),
         () -> asked.map(one -> ASKING.because("it makes " + one.getValue() + " calls on `" + one.getKey() + "`")))
-        .orElseGet(() -> NARRATED.because(lines + " lines and " + method.findAll(VariableDeclarator.class).size()
-            + " locals in one method"));
+        .first().orElseGet(() -> NARRATED.because(lines + " lines and "
+            + method.findAll(VariableDeclarator.class).size() + " locals in one method"));
   }
 
   /** The receiver most of those calls are made on, when they are at least so many. */

@@ -31,11 +31,11 @@ public abstract class DecisionRule extends SiteRule<Decision> {
   }
 
   /** The decisions of a file this rule catches, each with what will be needed to read it. */
-  protected abstract List<Decision> decisions(ParsedFile file, CompilationUnit unit, Decisions reader);
+  protected abstract List<Decision> decisions(ParsedFile file, CompilationUnit unit, DecisionReader reader);
 
   @Override
   protected final List<Decision> sites(ParsedFile file, CompilationUnit unit) {
-    return decisions(file, unit, new Decisions(unit));
+    return decisions(file, unit, new DecisionReader(unit));
   }
 
   @Override

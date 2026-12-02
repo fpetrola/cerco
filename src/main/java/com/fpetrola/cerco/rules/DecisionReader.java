@@ -1,7 +1,7 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
-import com.fpetrola.cerco.project.Imports;
+import com.fpetrola.cerco.project.ImportTable;
 import com.fpetrola.cerco.project.Names;
 import com.fpetrola.cerco.rules.Decision.Case;
 import com.fpetrola.cerco.rules.Decision.Effect;
@@ -10,7 +10,6 @@ import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.Expression;
-import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.UnaryExpr;
 import com.github.javaparser.ast.nodeTypes.SwitchNode;
 import com.github.javaparser.ast.stmt.IfStmt;
@@ -24,15 +23,14 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /** Reads, around each decision of one file, what will tell its missing model apart at the end of the run. */
-final class Decisions {
+final class DecisionReader {
   private static final Set<UnaryExpr.Operator> STEPS = Set.of(UnaryExpr.Operator.PREFIX_INCREMENT,
       UnaryExpr.Operator.PREFIX_DECREMENT, UnaryExpr.Operator.POSTFIX_INCREMENT, UnaryExpr.Operator.POSTFIX_DECREMENT);
   private final Names names;
-  private final Compared compared = new Compared();
   private final Arms arms = new Arms();
 
-  Decisions(CompilationUnit unit) {
-    this.names = new Names(new Imports(unit));
+  DecisionReader(CompilationUnit unit) {
+    this.names = new Names(new ImportTable(unit));
   }
 
   /**
@@ -41,7 +39,8 @@ final class Decisions {
    */
   Decision ofSwitch(Finding finding, Node place, SwitchNode decision, boolean valued) {
     List<Compared.Term> terms = new ArrayList<>();
-    decision.getEntries().forEach(entry -> entry.getLabels().forEach(label -> terms.add(compared.label(label))));
+    decision.getEntries().forEach(entry -> entry.getLabels().forEach(label -> terms.add(
+        Compared.Term.ofLabel(label))));
     return decision(finding, place, Optional.of(decision.getSelector()), terms,
         effectOf(place, decision, valued));
   }
@@ -60,7 +59,7 @@ final class Decisions {
     Optional<Statement> arm = Optional.of(head);
     while (arm.isPresent()) {
       Optional<IfStmt> test = arm.get().toIfStmt();
-      test.ifPresent(one -> terms.addAll(compared.in(one.getCondition())));
+      test.ifPresent(one -> terms.addAll(new Compared(one.getCondition()).terms()));
       bodies.add(List.of(test.map(IfStmt::getThenStmt).orElse(arm.get())));
       arm = test.flatMap(IfStmt::getElseStmt);
     }
@@ -70,13 +69,13 @@ final class Decisions {
 
   /** One test of a value against constants, where no branches hang from it to be read. */
   Decision ofTest(Finding finding, Expression test) {
-    List<Compared.Term> terms = compared.in(test);
+    List<Compared.Term> terms = new Compared(test).terms();
     return decision(finding, test, common(terms), terms, Effect.UNKNOWN);
   }
 
   /** A place there is nothing to read in. */
   Decision unread(Finding finding, Node place) {
-    return decision(finding, place, Optional.empty(), List.of(compared.unknown()), Effect.UNKNOWN);
+    return decision(finding, place, Optional.empty(), List.of(Compared.Term.ofNothing()), Effect.UNKNOWN);
   }
 
   private Decision decision(Finding finding, Node place, Optional<Expression> subject, List<Compared.Term> terms,

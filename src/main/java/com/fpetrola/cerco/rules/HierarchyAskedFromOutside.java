@@ -27,7 +27,6 @@ import java.util.Set;
 public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAskedFromOutside.Test> {
   private static final int MEMBERS = 2;
   private static final int SUBTYPES = 2;
-  private final ObjectProtocol everyObject = new ObjectProtocol();
 
   /** A test of a type: where, in which member of which type, and how. */
   public record Test(Where where, String enclosingType, String tested, String how)
@@ -69,9 +68,9 @@ public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAsked
   }
 
   private void keep(ParsedFile file, Node test, Type type, String how, List<Test> tests) {
-    boolean inEquals = everyObject.insideEquals(test);
+    boolean inEquals = new Spot(test).insideEquals();
     simpleName(type).filter(tested -> !inEquals).ifPresent(tested -> tests.add(new Test(where(file, test,
-        enclosing.of(test)), test.findAncestor(TypeDeclaration.class)
+        new Spot(test).member()), test.findAncestor(TypeDeclaration.class)
         .map(TypeDeclaration::getNameAsString).orElse(""), tested, how)));
   }
 

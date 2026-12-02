@@ -22,17 +22,17 @@ public final class SwitchDispatch extends DecisionRule {
   }
 
   @Override
-  protected List<Decision> decisions(ParsedFile file, CompilationUnit unit, Decisions reader) {
+  protected List<Decision> decisions(ParsedFile file, CompilationUnit unit, DecisionReader reader) {
     List<Decision> out = new ArrayList<>();
     for (SwitchStmt statement : unit.findAll(SwitchStmt.class)) {
-      String where = enclosing.of(statement);
+      String where = new Spot(statement).member();
       String selector = clipped(statement.getSelector().toString());
       out.add(reader.ofSwitch(finding(file, statement, "switch over `" + selector + "` with "
           + statement.getEntries().size() + " entries in " + where, where, "switch(" + selector + ")"), statement,
           statement, false));
     }
     for (SwitchExpr expression : unit.findAll(SwitchExpr.class)) {
-      String where = enclosing.of(expression);
+      String where = new Spot(expression).member();
       String selector = clipped(expression.getSelector().toString());
       out.add(reader.ofSwitch(finding(file, expression, "switch expression over `" + selector + "` with "
           + expression.getEntries().size() + " entries in " + where, where, "switch(" + selector + ")"), expression,

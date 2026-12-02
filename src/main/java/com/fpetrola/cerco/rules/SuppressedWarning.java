@@ -25,8 +25,8 @@ public final class SuppressedWarning extends FoundInPlaceRule {
     return unit.findAll(AnnotationExpr.class).stream()
         .filter(annotation -> annotation.getNameAsString().equals("SuppressWarnings"))
         .map(annotation -> finding(file, annotation,
-            "`" + clipped(annotation.toString()) + "` on " + enclosing.of(annotation), enclosing.of(annotation),
-                clipped(annotation.toString())))
+            "`" + clipped(annotation.toString()) + "` on " + new Spot(annotation).member(),
+                new Spot(annotation).member(), clipped(annotation.toString())))
         .toList();
   }
 }

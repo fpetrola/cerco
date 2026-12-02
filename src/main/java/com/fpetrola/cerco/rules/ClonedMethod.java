@@ -63,9 +63,9 @@ public final class ClonedMethod extends ProjectRule<Map<String, List<ClonedMetho
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, Map<String, List<Site>> sites) {
     for (MethodDeclaration method : unit.findAll(MethodDeclaration.class, this::hasABody)) {
-      String key = method.getNameAsString() + "/" + method.getParameters().size() + " "
+      String key = new Method(method).overload().key() + " "
           + method.getBody().map(body -> body.toString().replaceAll("\\s+", " ")).orElse("");
-      Site site = new Site(where(file, method, enclosing.signatureOf(method)),
+      Site site = new Site(where(file, method, new Method(method).member()),
           method.findAncestor(TypeDeclaration.class)
           .map(TypeDeclaration::getNameAsString).orElse(""));
       List<Site> copies = sites.computeIfAbsent(key, k -> new ArrayList<>());

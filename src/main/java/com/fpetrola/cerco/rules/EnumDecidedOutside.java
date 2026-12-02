@@ -45,7 +45,7 @@ public final class EnumDecidedOutside extends DecisionRule {
   }
 
   @Override
-  protected List<Decision> decisions(ParsedFile file, CompilationUnit unit, Decisions reader) {
+  protected List<Decision> decisions(ParsedFile file, CompilationUnit unit, DecisionReader reader) {
     List<Place> switches = new ArrayList<>();
     unit.findAll(SwitchStmt.class).forEach(decision -> switches.add(new Place(decision,
         finding -> reader.ofSwitch(finding, decision, decision, false))));
@@ -55,14 +55,16 @@ public final class EnumDecidedOutside extends DecisionRule {
     switches.stream().sorted(Comparator.comparing(Place::node, Node.NODE_BY_BEGIN_POSITION))
         .forEach(place -> cases(place.node()).ifPresent(names -> keep(places, "case " + names, place)));
     List<BinaryExpr> ors = unit.findAll(BinaryExpr.class).stream().filter(this::isOr).toList();
-    Set<Expression> inner = ors.stream().flatMap(or -> Stream.of(or.getLeft(), or.getRight())).map(this::bare)
+    Set<Expression> inner = ors.stream().flatMap(or -> Stream.of(or.getLeft(), or.getRight()))
+        .map(this::withinOneParenthesis)
         .filter(this::isOr).collect(Collectors.toSet());
     ors.stream().filter(or -> !inner.contains(or)).forEach(test -> constants(test).ifPresent(names ->
         keep(places, names, new Place(test, finding -> reader.ofTest(finding, test)))));
     return places.entrySet().stream().filter(entry -> entry.getValue().size() >= 2).map(entry -> {
       Place first = entry.getValue().get(0);
       return first.read().apply(finding(file, first.node(), entry.getValue().size()
-          + " places decide over " + entry.getKey() + ", the first in " + enclosing.of(first.node()), entry.getKey()));
+          + " places decide over " + entry.getKey() + ", the first in " + new Spot(first.node()).member(),
+          entry.getKey()));
     }).toList();
   }
 
@@ -90,7 +92,11 @@ public final class EnumDecidedOutside extends DecisionRule {
     return expression.isBinaryExpr() && expression.asBinaryExpr().getOperator() == BinaryExpr.Operator.OR;
   }
 
-  private Expression bare(Expression expression) {
+  /**
+   * The expression inside one pair of parentheses, as this rule has always read an or-chain: unlike
+   * {@link ThroughParentheses}, which looks through every pair, `((a || b))` stays one term here.
+   */
+  private Expression withinOneParenthesis(Expression expression) {
     return expression.isEnclosedExpr() ? expression.asEnclosedExpr().getInner() : expression;
   }
 
@@ -116,7 +122,7 @@ public final class EnumDecidedOutside extends DecisionRule {
   }
 
   private void flatten(Expression expression, List<Expression> terms) {
-    Expression bare = bare(expression);
+    Expression bare = withinOneParenthesis(expression);
     if (isOr(bare)) {
       flatten(bare.asBinaryExpr().getLeft(), terms);
       flatten(bare.asBinaryExpr().getRight(), terms);

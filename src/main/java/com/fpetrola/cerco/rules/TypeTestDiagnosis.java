@@ -20,7 +20,6 @@ import java.util.TreeSet;
  * is, a role, or a type that is not the project's at all.
  */
 final class TypeTestDiagnosis {
-  private final Clues clues = new Clues();
   private final Hypothesis method = new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
       "the tested type is a kind of a family of the project, asked in one place",
       "a method on the common type, implemented by each subtype");
@@ -84,8 +83,8 @@ final class TypeTestDiagnosis {
         return carried().or(() -> Optional.of(foreign.because("`" + tested + "` is not a type of this project")))
             .filter(reading -> project.isWhole());
       }
-      return clues.first(this::self, this::picked, this::lookedUp, this::wider, this::own, this::played, this::narrowed,
-          this::visited, this::elsewhere, this::around).or(() -> Optional.of(method.because(kind())));
+      return new Inquiry(this::self, this::picked, this::lookedUp, this::wider, this::own, this::played, this::narrowed,
+          this::visited, this::elsewhere, this::around).first().or(() -> Optional.of(method.because(kind())));
     }
 
     private Optional<Reading> carried() {
@@ -124,7 +123,7 @@ final class TypeTestDiagnosis {
 
     /** An interface that is not a kind of what the value is: a role some of them play, or that outsiders play. */
     private Optional<Reading> played() {
-      return clues.first(this::acrossFamilies, this::ofOutsiders)
+      return new Inquiry(this::acrossFamilies, this::ofOutsiders).first()
           .filter(reading -> project.declared(tested).filter(Declared::isInterface).isPresent());
     }
 

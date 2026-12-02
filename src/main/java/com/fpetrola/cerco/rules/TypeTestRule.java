@@ -22,7 +22,7 @@ public abstract class TypeTestRule extends SiteRule<TypeTest> {
   private final TypeTestDiagnosis suspected;
 
   /** The file a test is in, and who reads what surrounds it. */
-  protected record In(ParsedFile file, TypeTests reader) {
+  protected record In(ParsedFile file, TypeTestReader reader) {
   }
 
   /**
@@ -46,7 +46,7 @@ public abstract class TypeTestRule extends SiteRule<TypeTest> {
 
   @Override
   protected final List<TypeTest> sites(ParsedFile file, CompilationUnit unit) {
-    In in = new In(file, new TypeTests(unit, this::clipped));
+    In in = new In(file, new TypeTestReader(unit, this::clipped));
     GenericVisitor<TypeTest, In> asked = asked();
     return suspects(unit).stream().sorted(Node.NODE_BY_BEGIN_POSITION).map(node -> node.accept(asked, in)).toList();
   }

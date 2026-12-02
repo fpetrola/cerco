@@ -4,7 +4,7 @@ import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
-import com.fpetrola.cerco.project.Imports;
+import com.fpetrola.cerco.project.ImportTable;
 import com.fpetrola.cerco.project.Project;
 import com.fpetrola.cerco.project.TypeName;
 import com.github.javaparser.ast.CompilationUnit;
@@ -53,11 +53,11 @@ public final class NonPrivateStaticMethod extends SiteRule<NonPrivateStaticMetho
 
   @Override
   protected List<Procedure> sites(ParsedFile file, CompilationUnit unit) {
-    Imports imports = new Imports(unit);
+    ImportTable imports = new ImportTable(unit);
     return unit.findAll(MethodDeclaration.class).stream()
         .filter(method -> method.isStatic() && !method.isPrivate() && !allowed(method))
         .map(method -> new Procedure(finding(file, method,
-            "non-private static method " + enclosing.signatureOf(method), enclosing.signatureOf(method)),
+            "non-private static method " + new Method(method).member(), new Method(method).member()),
             method.getParameters().stream().map(taken -> new Taken(taken.getType() + " " + taken.getNameAsString(),
                 taken.getType().toClassOrInterfaceType().map(imports::name))).toList())).toList();
   }

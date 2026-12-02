@@ -48,7 +48,7 @@ public final class KeptTogether extends PlacesRule<KeptTogether.Site> {
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
     unit.findAll(TypeDeclaration.class).stream().filter(type -> type.getFields().size() >= FIELDS)
-        .forEach(type -> sites.add(new Site(where(file, type, enclosing.nameOf(type)),
+        .forEach(type -> sites.add(new Site(where(file, type, new DeclaredType(type).name()),
             type.getNameAsString())));
   }
 

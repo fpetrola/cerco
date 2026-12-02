@@ -33,7 +33,7 @@ public final class ConstantArgument extends ProjectRule<ConstantArgument.Seen> {
 
     /** What a finding adds about who may call it: of what is public, only main and the tests of the project are seen. */
     String reach() {
-      return open ? Place.FOR_OUTSIDERS : "";
+      return open ? forOutsiders() : "";
     }
   }
 
@@ -80,10 +80,10 @@ public final class ConstantArgument extends ProjectRule<ConstantArgument.Seen> {
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, Seen seen) {
     unit.findAll(MethodDeclaration.class, method -> method.getBody().isPresent() && !method.getParameters().isEmpty()
-            && method.getAnnotationByName("Override").isEmpty()
+            && !new Method(method).overrides()
             && method.getParameters().stream().noneMatch(Parameter::isVarArgs))
-        .forEach(method -> seen.declared().add(new Site(where(file, method, enclosing.signatureOf(method)),
-            method.getNameAsString() + "/" + method.getParameters().size(),
+        .forEach(method -> seen.declared().add(new Site(where(file, method, new Method(method).member()),
+            new Method(method).overload().key(),
             method.getParameters().stream().map(Parameter::getNameAsString).toList(),
             method.isPublic() || method.isProtected())));
     overhear(unit, seen);
@@ -92,7 +92,7 @@ public final class ConstantArgument extends ProjectRule<ConstantArgument.Seen> {
   @Override
   protected void overhear(CompilationUnit unit, Seen seen) {
     unit.findAll(MethodCallExpr.class).forEach(call -> seen.call(
-        call.getNameAsString() + "/" + call.getArguments().size(), passed(call)));
+        new Call(call).overload().key(), passed(call)));
     unit.findAll(MethodReferenceExpr.class).forEach(reference -> seen.referred().add(reference.getIdentifier()));
   }
 

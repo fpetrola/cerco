@@ -2,7 +2,6 @@ package com.fpetrola.cerco.rules;
 
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
-import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
@@ -80,7 +79,7 @@ final class Cohesion {
     Stream<String> ofThis = method.findAll(FieldAccessExpr.class).stream()
         .filter(access -> access.getScope().isThisExpr()).map(FieldAccessExpr::getNameAsString);
     Stream<String> called = method.findAll(MethodCallExpr.class).stream()
-        .filter(call -> call.getScope().map(Expression::isThisExpr).orElse(true))
+        .filter(call -> new Call(call).onItself())
         .map(call -> call.getNameAsString() + "()");
     return Stream.concat(Stream.concat(named, ofThis).filter(fields::contains), called.filter(methods::contains));
   }

@@ -5,7 +5,7 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
-import com.fpetrola.cerco.project.Imports;
+import com.fpetrola.cerco.project.ImportTable;
 import com.fpetrola.cerco.project.Names;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -15,7 +15,6 @@ import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.stmt.ForEachStmt;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -68,18 +67,18 @@ public final class WalkedFromOutside extends IndexingRule<Set<String>, WalkedFro
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, Index<Set<String>, Site> gathered) {
-    Names names = new Names(new Imports(unit));
+    Names names = new Names(new ImportTable(unit));
     for (TypeDeclaration<?> top : unit.getTypes()) {
       String walker = top.getNameAsString();
       top.findAll(MethodDeclaration.class, method -> method.getParameters().isEmpty()).forEach(method ->
           gathered.declared().computeIfAbsent(method.getNameAsString(), k -> new HashSet<>()).add(walker));
       top.findAll(ForEachStmt.class).stream().map(ForEachStmt::getIterable).map(this::handedOut)
           .flatMap(Optional::stream).forEach(call -> gathered.sites().add(new Site(where(file, call,
-              enclosing.of(call)), call.getNameAsString(), walker, false,
+              new Spot(call).member()), call.getNameAsString(), walker, false,
               call.getScope().flatMap(names::chainOf))));
       top.findAll(MethodCallExpr.class, call -> WALKS.contains(call.getNameAsString())).forEach(walk ->
           walk.getScope().flatMap(this::handedOut).ifPresent(call -> gathered.sites().add(new Site(where(file, call,
-              enclosing.of(call)), call.getNameAsString(), walker,
+              new Spot(call).member()), call.getNameAsString(), walker,
               walk.getNameAsString().equals("stream"), call.getScope().flatMap(names::chainOf)))));
     }
   }
@@ -124,7 +123,7 @@ public final class WalkedFromOutside extends IndexingRule<Set<String>, WalkedFro
     return Optional.of(walked).filter(Expression::isMethodCallExpr).map(Expression::asMethodCallExpr)
         .map(this::pastTheMapView)
         .filter(call -> call.getArguments().isEmpty() && !MAP_VIEWS.contains(call.getNameAsString()))
-        .filter(call -> call.getScope().filter(scope -> !scope.isThisExpr() && !scope.isSuperExpr()).isPresent());
+        .filter(call -> new Call(call).receiver().isPresent());
   }
 
   /** `x.table().values()` walks what table() handed out. */

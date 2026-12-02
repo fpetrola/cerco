@@ -20,7 +20,6 @@ import java.util.stream.IntStream;
  * session and the debugger paused it without telling anyone.
  */
 public final class NotifiedByCaller extends FoundInPlaceRule {
-  private static final Pattern SETTER = Pattern.compile("set[A-Z]\\w*");
   private static final Pattern ANNOUNCE = Pattern.compile("(?:notify|fire|publish)[A-Z]?\\w*");
 
   private static final RuleCard CARD = new RuleCard("notified-by-caller",
@@ -47,18 +46,18 @@ public final class NotifiedByCaller extends FoundInPlaceRule {
           .filter(i -> announces(statements.get(i)))
           .mapToObj(i -> foreignSetter(statements.get(i - 1))).flatMap(Optional::stream);
     }).map(set -> finding(file, set,
-        "`" + clipped(set.toString()) + "` is announced by the caller, in " + enclosing.of(set), enclosing.of(set),
-            clipped(set.toString()))).toList();
+        "`" + clipped(set.toString()) + "` is announced by the caller, in " + new Spot(set).member(),
+            new Spot(set).member(), clipped(set.toString()))).toList();
   }
 
   private Optional<MethodCallExpr> foreignSetter(Statement statement) {
-    return call(statement).filter(call -> SETTER.matcher(call.getNameAsString()).matches()
-        && receiver(call).isPresent());
+    return call(statement).filter(call -> Accessor.WORD_SETTER.names(call.getNameAsString())
+        && new Call(call).receiver().isPresent());
   }
 
   private boolean announces(Statement statement) {
     return call(statement).filter(call -> ANNOUNCE.matcher(call.getNameAsString()).matches()
-        && call.getScope().map(scope -> scope.isThisExpr()).orElse(true)).isPresent();
+        && new Call(call).onItself()).isPresent();
   }
 
   private Optional<MethodCallExpr> call(Statement statement) {

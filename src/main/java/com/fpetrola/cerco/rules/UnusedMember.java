@@ -77,16 +77,16 @@ public final class UnusedMember extends ProjectRule<UnusedMember.Seen> {
         .flatMap(field -> field.getVariables().stream())
         .filter(field -> !isRead(unit, field) && !keepsAnEffect(field))
         .forEach(field -> seen.dead().add(finding(file, field,
-            "nobody reads private field " + enclosing.typeOf(field) + "." + field.getNameAsString(),
-                enclosing.typeOf(field) + "." + field.getNameAsString())));
+            "nobody reads private field " + new Spot(field).type() + "." + field.getNameAsString(),
+                new Spot(field).type() + "." + field.getNameAsString())));
     List<MethodDeclaration> plain = unit.findAll(MethodDeclaration.class, method -> method.getAnnotations().isEmpty()
         && !CALLED_BY_THE_PLATFORM.contains(method.getNameAsString()));
     plain.stream().filter(method -> method.isPrivate() && !isCalled(unit, method))
         .forEach(method -> seen.dead().add(finding(file, method,
-            "nobody calls private method " + enclosing.signatureOf(method), enclosing.signatureOf(method))));
+            "nobody calls private method " + new Method(method).member(), new Method(method).member())));
     plain.stream().filter(method -> !method.isPrivate() && method.getBody().isPresent())
-        .forEach(method -> seen.open().add(new Site(where(file, method, enclosing.signatureOf(method)),
-            method.getNameAsString(), typeOf(method), method.getNameAsString().matches("(get|set|is)[A-Z].*"))));
+        .forEach(method -> seen.open().add(new Site(where(file, method, new Method(method).member()),
+            method.getNameAsString(), typeOf(method), Accessor.LOOSE_ACCESSOR.names(method.getNameAsString()))));
     unit.findAll(TypeDeclaration.class, type -> carriesTheSerializer(type)).forEach(type -> unit.findAll(
         TypeDeclaration.class).stream().filter(inside -> inside == type || inside.isAncestorOf(type) == false
             && type.isAncestorOf(inside)).forEach(inside -> seen.serialized().add(inside.getNameAsString())));
@@ -107,7 +107,7 @@ public final class UnusedMember extends ProjectRule<UnusedMember.Seen> {
   @Override
   protected List<Finding> conclude(Seen seen, Project project) {
     return Stream.concat(seen.dead().stream(), seen.unnamed(readByReflection(seen, project)).map(site -> site
-        .finding(id(), "nothing in main or in the tests calls " + site.member() + Place.FOR_OUTSIDERS))).toList();
+        .finding(id(), "nothing in main or in the tests calls " + site.member() + site.forOutsiders()))).toList();
   }
 
   /** The simple name of the type a method sits in. */
@@ -154,7 +154,7 @@ public final class UnusedMember extends ProjectRule<UnusedMember.Seen> {
 
   /** The left side of a plain `=`: the value goes in and nothing comes out. */
   private boolean isOnlyWritten(Expression use) {
-    return enclosing.parentOf(use, AssignExpr.class)
+    return new Spot(use).parent(AssignExpr.class)
         .filter(assign -> assign.getTarget() == use && assign.getOperator() == AssignExpr.Operator.ASSIGN).isPresent();
   }
 

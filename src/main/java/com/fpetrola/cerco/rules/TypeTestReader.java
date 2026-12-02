@@ -1,7 +1,7 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
-import com.fpetrola.cerco.project.Imports;
+import com.fpetrola.cerco.project.ImportTable;
 import com.fpetrola.cerco.project.Names;
 import com.fpetrola.cerco.project.TypeName;
 import com.github.javaparser.ast.CompilationUnit;
@@ -23,23 +23,21 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /** Reads, around each type test of one file, what will tell its missing model apart at the end of the run. */
-final class TypeTests {
+final class TypeTestReader {
   private static final Set<String> SIEVES = Set.of("filter", "anyMatch", "noneMatch", "allMatch", "map", "flatMap",
       "takeWhile", "dropWhile", "removeIf");
   private static final Set<String> STREAMING = Set.of("stream", "parallelStream", "sorted", "distinct", "peek",
       "limit", "skip");
   private static final Set<String> ANSWER_OBJECT = Set.of("newInstance", "readObject");
-  private final Enclosing enclosing = new Enclosing();
-  private final ObjectProtocol everyObject = new ObjectProtocol();
-  private final Imports imports;
+  private final ImportTable imports;
   private final Names names;
   private final Set<String> typeVariables;
   private final UnaryOperator<String> clipped;
 
   /** The file to read, and how to cut a long expression down to what a report line holds. */
-  TypeTests(CompilationUnit unit, UnaryOperator<String> clipped) {
+  TypeTestReader(CompilationUnit unit, UnaryOperator<String> clipped) {
     this.clipped = clipped;
-    this.imports = new Imports(unit);
+    this.imports = new ImportTable(unit);
     this.names = new Names(imports);
     this.typeVariables = unit.findAll(TypeParameter.class).stream().map(TypeParameter::getNameAsString)
         .collect(Collectors.toSet());
@@ -49,23 +47,24 @@ final class TypeTests {
   TypeTest of(Finding finding, Node test, Type type, Expression subject) {
     Optional<TypeName> tested = type.toClassOrInterfaceType().map(imports::name);
     String text = subject.toString();
-    boolean mute = everyObject.insideEquals(test) || tested.filter(this::namesNoModel).isPresent() || subject.isLambdaExpr()
-        || subject.isMethodReferenceExpr() || subject.isNullLiteralExpr();
+    boolean mute = new Spot(test).insideEquals() || tested.filter(this::namesNoModel).isPresent()
+        || subject.isLambdaExpr() || subject.isMethodReferenceExpr() || subject.isNullLiteralExpr();
     return new TypeTest(finding, tested, new TypeTest.Subject(text, subject.isThisExpr(), declared(subject),
-        lookedUpBy(subject)), enclosing.of(test), inside(test), alongside(test, text), pickedFrom(test, text), mute);
+        lookedUpBy(subject)), new Spot(test).member(), inside(test), alongside(test, text), pickedFrom(test, text),
+        mute);
   }
 
   /** A test that names its type but not what it is applied to, as `Type.class::cast` handed to a stream. */
   TypeTest sifting(Finding finding, Node test, Type type) {
     Optional<TypeName> tested = type.toClassOrInterfaceType().map(imports::name);
-    Optional<String> source = enclosing.parentOf(test, MethodCallExpr.class).filter(this::sifts).map(this::source);
-    return new TypeTest(finding, tested, nobody(), enclosing.of(test), inside(test), Set.of(), source,
+    Optional<String> source = new Spot(test).parent(MethodCallExpr.class).filter(this::sifts).map(this::source);
+    return new TypeTest(finding, tested, nobody(), new Spot(test).member(), inside(test), Set.of(), source,
         tested.filter(this::namesNoModel).isPresent());
   }
 
   /** A test whose type the file does not show: there is nothing to read in it. */
   TypeTest unread(Finding finding, Node test) {
-    return new TypeTest(finding, Optional.empty(), nobody(), enclosing.of(test), inside(test), Set.of(),
+    return new TypeTest(finding, Optional.empty(), nobody(), new Spot(test).member(), inside(test), Set.of(),
         Optional.empty(), true);
   }
 
@@ -114,7 +113,7 @@ final class TypeTests {
   private Optional<String> pickedFrom(Node test, String subject) {
     Optional<String> sifted = test.findAncestor(LambdaExpr.class, lambda -> lambda.getParameters().stream()
             .anyMatch(parameter -> parameter.getNameAsString().equals(subject)))
-        .flatMap(lambda -> enclosing.parentOf(lambda, MethodCallExpr.class)).filter(this::sifts).map(this::source);
+        .flatMap(lambda -> new Spot(lambda).parent(MethodCallExpr.class)).filter(this::sifts).map(this::source);
     return sifted.or(() -> test.findAncestor(ForEachStmt.class, loop -> loop.getVariable().getVariables().stream()
         .anyMatch(variable -> variable.getNameAsString().equals(subject)))
         .map(loop -> clipped.apply(loop.getIterable().toString())));

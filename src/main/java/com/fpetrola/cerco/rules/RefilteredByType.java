@@ -50,8 +50,8 @@ public final class RefilteredByType extends FoundInPlaceRule {
     return loops.entrySet().stream().filter(entry -> entry.getValue().size() >= 2).map(entry -> {
       ForEachStmt first = entry.getValue().get(0);
       return finding(file, first, entry.getValue().size() + " loops over `"
-          + entry.getKey().iterable() + "` pick out " + entry.getKey().type() + ", in " + enclosing.of(first),
-          enclosing.of(first), entry.getKey().iterable(), entry.getKey().type());
+          + entry.getKey().iterable() + "` pick out " + entry.getKey().type() + ", in " + new Spot(first).member(),
+          new Spot(first).member(), entry.getKey().iterable(), entry.getKey().type());
     }).toList();
   }
 

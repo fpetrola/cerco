@@ -22,7 +22,6 @@ import java.util.regex.Pattern;
  * hand them out, take a position (an int), or be an enum, whose every value is one thing.
  */
 public final class PluralName extends FoundInPlaceRule {
-  private final IntType intType = new IntType();
   private final java.util.Optional<java.nio.file.Path> frozen;
 
   /** The rule with what the baseline in this directory (.cerco/baseline) froze of it, if a project has one. */
@@ -113,12 +112,11 @@ public final class PluralName extends FoundInPlaceRule {
       signals.add("keeps a collection");
     }
     List<MethodDeclaration> open = type.getMethods().stream().filter(method -> !method.isPrivate()
-        && !method.isAnnotationPresent("Override")).toList();
+        && !new Method(method).overrides()).toList();
     if (open.stream().anyMatch(method -> many(method.getType()))) {
       signals.add("hands one out");
     }
-    long positions = open.stream().filter(method -> method.getParameters().stream()
-        .anyMatch(parameter -> intType.writes(parameter.getType()))).count();
+    long positions = open.stream().filter(method -> !new Method(method).intParameters().isEmpty()).count();
     if (positions > 0) {
       signals.add(positions + " method(s) take an int");
     }

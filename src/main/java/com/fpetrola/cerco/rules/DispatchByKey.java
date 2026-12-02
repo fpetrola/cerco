@@ -38,8 +38,8 @@ public final class DispatchByKey extends FoundInPlaceRule {
   protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     return unit.findAll(VariableDeclarator.class).stream().flatMap(variable -> dispatch(variable.getType())
         .map(shape -> finding(file, variable, "`"
-            + variable.getNameAsString() + "` in " + enclosing.of(variable) + " maps a key to code: " + shape,
-                enclosing.of(variable), variable.getNameAsString()))
+            + variable.getNameAsString() + "` in " + new Spot(variable).member() + " maps a key to code: " + shape,
+                new Spot(variable).member(), variable.getNameAsString()))
         .stream()).toList();
   }
 

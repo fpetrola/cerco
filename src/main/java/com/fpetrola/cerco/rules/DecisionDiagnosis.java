@@ -19,7 +19,6 @@ import java.util.stream.Collectors;
  * kinds that are a library's.
  */
 final class DecisionDiagnosis {
-  private final Clues clues = new Clues();
   private final Hypothesis answered = new Hypothesis(MissingModel.VARIATION_AS_DATA,
       "every case only answers a value, or the place asks whether the value is one of some",
       "a field or a method on the enum or type, answered by each case");
@@ -69,8 +68,8 @@ final class DecisionDiagnosis {
     }
 
     Optional<Reading> reading() {
-      return clues.first(this::types, this::reassigned, this::absence, this::foreignCode, this::dispatched,
-          this::loose, this::ofAnEnum, this::looseConstants);
+      return new Inquiry(this::types, this::reassigned, this::absence, this::foreignCode, this::dispatched,
+          this::loose, this::ofAnEnum, this::looseConstants).first();
     }
 
     private String decided() {

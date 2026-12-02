@@ -6,7 +6,6 @@ import com.fpetrola.cerco.model.ParsedFile;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
-import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.expr.ArrayAccessExpr;
 import com.github.javaparser.ast.expr.Expression;
@@ -26,7 +25,6 @@ import java.util.stream.Collectors;
  * keeps, and is left alone.
  */
 public final class KeptByIndex extends FoundInPlaceRule {
-  private final IntType intType = new IntType();
   private static final Pattern MANY = Pattern.compile(".*\\[\\]|(java\\.util\\.)?(List|ArrayList|LinkedList)(<.*>)?");
   private static final Set<String> BY_POSITION = Set.of("get", "set", "remove", "subList", "listIterator");
 
@@ -72,7 +70,7 @@ public final class KeptByIndex extends FoundInPlaceRule {
 
   /** An int parameter used as the index into a collection the type keeps: kept.get(i), kept[i]. */
   private boolean indexes(MethodDeclaration method, Set<String> kept) {
-    Set<String> ints = method.getParameters().stream().filter(parameter -> intType.writes(parameter.getType())).map(Parameter::getNameAsString).collect(Collectors.toSet());
+    Set<String> ints = new Method(method).intParameters();
     if (ints.isEmpty() || kept.isEmpty()) {
       return false;
     }
@@ -97,7 +95,7 @@ public final class KeptByIndex extends FoundInPlaceRule {
   /** A method that answers where something is: an OptionalInt, or an int it gets from indexOf. */
   private boolean answersAPosition(MethodDeclaration method) {
     return method.getType().asString().equals("OptionalInt")
-        || intType.writes(method.getType()) && method.findAll(MethodCallExpr.class,
+        || new Method(method).answersInt() && method.findAll(MethodCallExpr.class,
         call -> call.getNameAsString().equals("indexOf")).size() > 0;
   }
 
@@ -107,9 +105,6 @@ public final class KeptByIndex extends FoundInPlaceRule {
 
   /** The name a field is reached by: `kept` or `this.kept`. */
   private String named(Expression expression) {
-    if (expression.isFieldAccessExpr() && expression.asFieldAccessExpr().getScope().isThisExpr()) {
-      return expression.asFieldAccessExpr().getNameAsString();
-    }
-    return expression.isNameExpr() ? expression.asNameExpr().getNameAsString() : "";
+    return new FieldRef(expression).anyName().orElse("");
   }
 }

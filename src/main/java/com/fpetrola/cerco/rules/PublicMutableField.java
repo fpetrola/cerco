@@ -31,7 +31,7 @@ public final class PublicMutableField extends FoundInPlaceRule {
     List<Finding> out = new ArrayList<>();
     for (FieldDeclaration field : unit.findAll(FieldDeclaration.class)) {
       if (field.isPublic() && !field.isStatic() && !field.isFinal()) {
-        String owner = enclosing.typeOf(field);
+        String owner = new Spot(field).type();
         for (VariableDeclarator variable : field.getVariables()) {
           String name = owner + "." + variable.getNameAsString();
           out.add(finding(file, variable, "public mutable field " + name, name));

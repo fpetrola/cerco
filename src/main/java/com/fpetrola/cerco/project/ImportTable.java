@@ -11,11 +11,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /** How one file says whose a simple name is: the types it imports by name, and where it looks for the rest. */
-public final class Imports {
+public final class ImportTable {
   private final Map<String, String> byName = new HashMap<>();
   private final TypeName.Reach reach;
 
-  public Imports(CompilationUnit unit) {
+  public ImportTable(CompilationUnit unit) {
     unit.getImports().stream().filter(one -> !one.isAsterisk() && !one.isStatic())
         .forEach(one -> byName.put(one.getName().getIdentifier(), one.getNameAsString()));
     Set<String> onDemand = unit.getImports().stream().filter(one -> one.isAsterisk() && !one.isStatic())

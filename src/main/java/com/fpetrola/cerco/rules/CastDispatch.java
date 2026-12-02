@@ -14,7 +14,6 @@ import java.util.List;
 
 /** Forcing a value into a type it was not declared as: a cast, or {@code Class.cast} dressed as a method. */
 public final class CastDispatch extends TypeTestRule {
-  private final ObjectProtocol everyObject = new ObjectProtocol();
 
   private static final RuleCard CARD = new RuleCard("no-cast",
       "polymorphism: a value is used through the type it was declared as",
@@ -33,8 +32,9 @@ public final class CastDispatch extends TypeTestRule {
   protected List<Node> suspects(CompilationUnit unit) {
     List<Node> suspects = new ArrayList<>();
     unit.findAll(CastExpr.class).stream().filter(cast -> cast.getType().isClassOrInterfaceType()).forEach(suspects::add);
-    unit.findAll(MethodCallExpr.class).stream().filter(everyObject::casts).forEach(suspects::add);
-    unit.findAll(MethodReferenceExpr.class).stream().filter(everyObject::casts).forEach(suspects::add);
+    unit.findAll(MethodCallExpr.class).stream().filter(call -> new Call(call).casts()).forEach(suspects::add);
+    unit.findAll(MethodReferenceExpr.class).stream()
+        .filter(reference -> ObjectProtocol.CAST.names(reference.getIdentifier())).forEach(suspects::add);
     return suspects;
   }
 
@@ -44,7 +44,7 @@ public final class CastDispatch extends TypeTestRule {
   }
 
   private Finding found(In in, Node node) {
-    String where = enclosing.of(node);
+    String where = new Spot(node).member();
     String text = clipped(node.toString());
     return finding(in.file(), node, "`" + text + "` in " + where, where, text);
   }

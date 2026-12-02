@@ -5,7 +5,7 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
-import com.fpetrola.cerco.project.Imports;
+import com.fpetrola.cerco.project.ImportTable;
 import com.fpetrola.cerco.project.Names;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -50,7 +50,7 @@ public final class ToldOneByOne extends PlacesRule<ToldOneByOne.Site> {
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
-    Names names = new Names(new Imports(unit));
+    Names names = new Names(new ImportTable(unit));
     for (BlockStmt block : unit.findAll(BlockStmt.class)) {
       List<Statement> statements = block.getStatements();
       int at = 0;
@@ -58,7 +58,7 @@ public final class ToldOneByOne extends PlacesRule<ToldOneByOne.Site> {
         int run = run(statements, at);
         if (run >= TOLD) {
           MethodCallExpr first = told(statements.get(at)).orElseThrow();
-          sites.add(new Site(where(file, first, enclosing.of(first)), first.getNameAsString(), run,
+          sites.add(new Site(where(file, first, new Spot(first).member()), first.getNameAsString(), run,
               first.getScope().flatMap(names::chainOf)));
         }
         at += Math.max(run, 1);

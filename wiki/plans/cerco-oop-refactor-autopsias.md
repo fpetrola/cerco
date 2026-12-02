@@ -2,6 +2,99 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F14 — Vocabulario AST de las reglas
+
+**Olor quitado**: las reglas hablaban de nodos de JavaParser y de regex sueltas. Los helpers eran clases sin estado
+que cada regla instanciaba para tener dónde colgar un método, y la misma noción (setter, `name/arity`, `@Override`,
+"`field` o `this.field`") estaba escrita de nuevo en cada regla, cada vez un poco distinta:
+
+```java
+// GatheringRule, MethodLength, TypeTests: tres instancias de lo mismo
+protected final Enclosing enclosing = new Enclosing();     private final SourceLine sourceLine = new SourceLine();
+private final ObjectProtocol everyObject = new ObjectProtocol();   // en 6 clases; Clues en 4, IntType en 2, Compared en 3
+// el setter, escrito cuatro maneras en siete reglas
+call.getNameAsString().matches("set[A-Z].*")   Pattern.compile("set[A-Z]\\w*")   name.startsWith("set")
+String key = method.getNameAsString() + "/" + method.getParameters().size();   // ×7, entre declaraciones y llamadas
+```
+
+Ahora las reglas dicen `new Spot(node).member()`/`.line()`/`.type()`/`.parent(K)`/`.insideEquals()` (absorbe
+`Enclosing` y `SourceLine`), `new Method(decl).member()`/`.overload()`/`.overrides()`/`.sets(Accessor)`/`.line()`/
+`.lastLine()`/`.intParameters()`/`.answersInt()` (absorbe `IntType` y los cuatro `"Override"`), `new Call(expr)`
+`.receiver()`/`.onItself()`/`.overload()`/`.sets(Accessor)`/`.compares()`/`.asksItsClass()`/`.casts()`,
+`new FieldRef(expr).anyName()`/`.nameNotShadowedBy(own)` y `new DeclaredType(type).name()`. `Overload(name, arity).key()` es el único
+`name/arity`. `Accessor` (enum) tiene las variantes con nombre, sin unificar (decisión (a)): `SETTER` (`set[A-Z].*`),
+`WORD_SETTER` (`set[A-Z]\w*` y `set([A-Z]\w*)`, que casan exactamente los mismos nombres), `SET_PREFIXED` (`startsWith("set")`), `GETTER` (`(is|get)[A-Z]\w*`), `LOOSE_GETTER`
+(`(get|is)[A-Z].*`), `LOOSE_ACCESSOR` (`(get|is|set)[A-Z].*`), con `property(name)` y `setterFor(getter)` (lo que
+`AskThenTell` armaba con `"set" + group(1)` y `BorrowedMode` con `replaceFirst("set$1")`). `ObjectProtocol` pasa a
+enum (`EQUALS`, `GET_CLASS`, `CAST`): los nombres siguen escritos en un solo lugar y nadie lo instancia. `Clues` pasa a
+`Inquiry(clue...).first()`: guarda las pistas, así que tiene estado (y con estado `plural-name` pedía otro nombre).
+`Compared` pasa a record `Compared(condition).terms()`, con `Term.ofLabel`/`Term.ofNothing`. `Place.FOR_OUTSIDERS`
+(constante en interfaz) es `Place.forOutsiders()`. Plurales: `Decisions` → `DecisionReader`, `TypeTests` →
+`TypeTestReader`, `project.Imports` → `ImportTable`; `PLURAL_FROZEN` queda en `{"Digests"}` (−3). Los nested
+`IgnoredResult.Call` y `FlagDrivenFromOutside.Call` pasan a `CallSite` (para no tapar a `rules.Call`;
+`IgnoredResult.CallSite` y `UnpromisedMember.Owed` llevan un `Overload`). `GatheringRule.line(node)` y
+`receiver(call)` desaparecen: las reglas dicen `new Spot(node).line()` y `new Call(call).receiver()`. `Compared` usa
+un solo `Kinds` (constante).
+
+**Por qué cerco no lo vio**:
+- `no-static-method` mira el modificador `static`; una clase sin campos cuyos métodos solo usan sus parámetros,
+  instanciada con `new` donde se la necesita, es una clase de utilidad con otra ropa. `utility-class-name` solo mira
+  el sufijo (`Enclosing`, `Clues`, `IntType` no terminan en `Util`/`Helper`).
+- Las regex de setter son literales distintos (`set[A-Z].*`, `set[A-Z]\w*`, `set([A-Z]\w*)`, `startsWith("set")`), así
+  que ni `named-by-text` (cuenta el mismo literal en `equals`/`switch`) ni `cloned-methods` (cuerpos iguales) las juntan.
+- `name + "/" + arity` es una concatenación con un literal de un carácter; ninguna regla mira formatos de clave
+  armados a mano en varios lugares.
+- `"Override"` aparecía como argumento de `getAnnotationByName`/`isAnnotationPresent`, no en una comparación: fuera de
+  `named-by-text`.
+- `Place.FOR_OUTSIDERS` es un campo de interfaz; `constant-holder` mira clases con solo constantes, no una constante
+  colgada de una interfaz con comportamiento.
+
+**Reglas candidatas**:
+- `stateless-instance`: clase sin campos de instancia (o solo con campos que a su vez son de una clase así), todos
+  sus métodos usan solo parámetros, y se instancia con `new` en 2+ clases (umbral 2). Falso positivo más probable: un
+  visitor sin estado (`GenericVisitorAdapter`) que se pasa a `accept` en varios lugares, donde la instancia es la forma
+  que pide la librería; excluir subtipos de tipos de bibliotecas.
+- `repeated-pattern` (F10) con similitud: regex con el mismo prefijo literal (`set`, `(is|get)`) en `matches`/`compile`
+  en 3+ clases. Falso positivo: prefijos cortos comunes en textos de mensajes; exigir que se apliquen a un nombre de
+  método (`getNameAsString()`, `name()`).
+- `hand-built-key`: la misma concatenación `a + "<sep>" + b` con el mismo separador literal sobre valores del mismo
+  par de nombres (`name`, `arity`) en 3+ lugares. Falso positivo: mensajes que juntan dos datos con `/` o `:`.
+
+**Medición rápida** (en `dd1d41d`): helpers sin estado instanciados en 2+ lugares: `Enclosing` 3, `SourceLine` 2,
+`IntType` 2, `ObjectProtocol` 6, `Clues` 4 (y `Compared` 3, cuyos campos eran solo visitors sin estado). Ocho
+lugares con regex o prefijo de setter (4 spellings), siete de getter (3 spellings), siete `name/arity`, cuatro
+`"Override"` en `rules` y uno en `surface/Offered`. Después: ninguno instanciado; `getBegin().map` solo en `Spot`;
+`"Override"` en `rules` solo en `Method`; todos los nombres de accessor en `Accessor`; `name/arity` solo en
+`Overload`. Métrica estricta: 1.334 → 1.363 (`plural-name` 5 → 2; `unpromised-member` 1.240 → 1.272: los métodos y
+componentes de `Spot`, `Call`, `Method`, `FieldRef`, `DeclaredType`, `Overload`, `Accessor`, `Inquiry`, `Compared` y los 8
+tests de `AstVocabularyTest`, menos los de los helpers borrados; el resto igual), medida sobre `dd1d41d` antes de
+los arreglos de la revisión. Rebasado sobre `2ad92e8` (F6) y con los arreglos (sin los atajos de `GatheringRule`,
+`Owed` con `Overload`): 1.330 → 1.357 (`plural-name` 5 → 2, `unpromised-member` +30). Goldens intactos.
+
+**Desvíos y notas**:
+- `Method` envuelve `CallableDeclaration` (no solo `MethodDeclaration`): `method-length` mide también constructores y
+  `UnpromisedMember` da línea de constructores. `answersInt()` usa `toMethodDeclaration()`.
+- `SourceLine` y `Enclosing` se absorben en `Spot` (un nodo cualquiera: una anotación, un `catch`, un literal), que
+  `Method` y `Call` usan. `nameOf(TypeDeclaration)` es `DeclaredType.name()`: el nombre de un tipo declarado no es el del tipo que lo encierra
+  (`Spot.type()`), así que no podía ser el mismo método sin preguntar el tipo del nodo.
+- Nombres: `DecisionReader`/`TypeTestReader` en lugar de `DecisionTable`/`TypeTestFinder` del plan: las dos clases leen,
+  alrededor de cada decisión o prueba de tipo de un archivo, lo que el diagnóstico necesita; no son tablas.
+  `Clues` → `Inquiry` (no estaba en el plan: al tener estado, `plural-name` lo marcaba).
+- `EnumDecidedOutside.bare()` no se fusiona con `ThroughParentheses`: saca **un** par de paréntesis y
+  `ThroughParentheses` todos; fusionarlas cambiaría qué se lee en `((a || b))`. Queda renombrado
+  `withinOneParenthesis`, con javadoc que nombra la diferencia.
+- Quedan comparaciones textuales "`field` o `this.field`" sobre `String` (no sobre la expresión):
+  `DecisionReader.same` y `AbsenceAsState.arrival` (`replaceFirst("^this\\.", "")`). Pasarlas a `FieldRef` cambia de
+  texto a AST y podría cambiar qué casa; quedan para la unificación del backlog.
+- `Arms` se instancia en un solo lugar (`DecisionReader`) y tiene un visitor como campo: queda.
+- `surface/Offered` conserva su `getBegin()…orElse(0)` (otro default), su propio literal `"Override"` y su propia
+  noción de accessor (`accessor(method)`, el que escribe un record) — diferido: `rules`
+  depende de `surface` y no al revés, así que no puede usar `Spot`/`Method`; un vocabulario AST compartido sería un
+  paquete propio (`ast`?) que hoy no está en el plan.
+- `Spot`, `Call`, `Method`, `FieldRef`, `DeclaredType` y `Accessor` son de paquete; `Overload` es público porque es
+  componente del record público `IgnoredResult.CallSite`.
+- `Digests` (engine) sigue en `PLURAL_FROZEN`: fuera de `rules`/`project`, corresponde a F8/F9.
+
 ## F6 — `Scope` polimórfico y `Retention`
 
 **Olor quitado**: "corrida sobre todo el proyecto" o "sobre una parte" era un `boolean` (`Scope.full`) que

@@ -38,7 +38,7 @@ public final class UtilityClassName extends FoundInPlaceRule {
     return unit.findAll(TypeDeclaration.class).stream()
         .filter(type -> suffixes.stream().anyMatch(type.getNameAsString()::endsWith))
         .map(type -> finding(file, type,
-            "type name `" + type.getNameAsString() + "` ends in a utility suffix", enclosing.nameOf(type)))
+            "type name `" + type.getNameAsString() + "` ends in a utility suffix", new DeclaredType(type).name()))
         .toList();
   }
 }

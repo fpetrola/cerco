@@ -17,8 +17,7 @@ class SelfCheckTest {
    * The types named in plural cerco had when plural-name arrived (0.28.0), frozen as a project's baseline freezes
    * them: redesigning them is owed, and no other may join them.
    */
-  private static final java.util.Set<String> PLURAL_FROZEN = java.util.Set.of("Digests",
-      "Imports", "Decisions", "TypeTests");
+  private static final java.util.Set<String> PLURAL_FROZEN = java.util.Set.of("Digests");
 
   @Test
   void theGateObeysItsOwnRules() {

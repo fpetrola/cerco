@@ -37,7 +37,7 @@ public final class MutableStaticField extends FoundInPlaceRule {
     List<Finding> out = new ArrayList<>();
     for (FieldDeclaration field : unit.findAll(FieldDeclaration.class)) {
       if (field.isStatic() && !field.isFinal() && !implicitlyFinal(field)) {
-        String owner = enclosing.typeOf(field);
+        String owner = new Spot(field).type();
         for (VariableDeclarator variable : field.getVariables()) {
           String name = owner + "." + variable.getNameAsString();
           out.add(finding(file, variable, "static mutable field " + name + " of type " + variable.getTypeAsString(),

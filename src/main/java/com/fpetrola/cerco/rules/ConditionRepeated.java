@@ -5,7 +5,7 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
-import com.fpetrola.cerco.project.Imports;
+import com.fpetrola.cerco.project.ImportTable;
 import com.fpetrola.cerco.project.Names;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -54,13 +54,13 @@ public final class ConditionRepeated extends RepeatedRule<ConditionRepeated.Site
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
-    Names names = new Names(new Imports(unit));
+    Names names = new Names(new ImportTable(unit));
     Stream<Expression> conditions = Stream.of(
         unit.findAll(IfStmt.class).stream().map(IfStmt::getCondition),
         unit.findAll(WhileStmt.class).stream().map(WhileStmt::getCondition),
         unit.findAll(ConditionalExpr.class).stream().map(ConditionalExpr::getCondition)).flatMap(found -> found);
     conditions.filter(this::composed).forEach(condition -> sites.add(new Site(where(file, condition,
-        enclosing.of(condition)), condition.toString().replaceAll("\\s+", " "), shape(condition),
+        new Spot(condition).member()), condition.toString().replaceAll("\\s+", " "), shape(condition),
         asked(condition, names))));
   }
 

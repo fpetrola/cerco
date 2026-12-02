@@ -47,7 +47,7 @@ public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Si
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
     unit.findAll(MethodDeclaration.class, this::refuses).forEach(method -> sites.add(new Site(where(file, method,
-        enclosing.signatureOf(method)), method.getNameAsString(),
+        new Method(method).member()), method.getNameAsString(),
         method.findAncestor(TypeDeclaration.class).map(TypeDeclaration::getNameAsString).orElse(""),
         method.getBody().filter(body -> body.getStatements().isEmpty()).isPresent() ? "nothing" : "a refusal")));
   }
@@ -77,7 +77,7 @@ public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Si
   }
 
   private boolean refuses(MethodDeclaration method) {
-    return method.getAnnotationByName("Override").isPresent() && method.getBody().filter(this::doesNothing)
+    return new Method(method).overrides() && method.getBody().filter(this::doesNothing)
         .isPresent();
   }
 

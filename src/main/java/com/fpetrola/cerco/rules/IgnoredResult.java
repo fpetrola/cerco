@@ -27,11 +27,11 @@ public final class IgnoredResult extends ProjectRule<IgnoredResult.Seen> {
       "putIfAbsent", "replace", "execute", "awaitTermination", "interrupt", "signal");
 
   /** Which signatures (name/arity) always report, and every statement-level call seen so far. */
-  public record Seen(Map<String, Boolean> reporting, List<Call> calls) {
+  public record Seen(Map<String, Boolean> reporting, List<CallSite> calls) {
   }
 
   /** A call standing alone as a statement. */
-  public record Call(Where where, String name, int arity, String text) implements Place {
+  public record CallSite(Where where, Overload called, String text) implements Place {
   }
 
   private static final RuleCard CARD = new RuleCard("no-ignored-result",
@@ -54,27 +54,26 @@ public final class IgnoredResult extends ProjectRule<IgnoredResult.Seen> {
   protected void gather(ParsedFile file, CompilationUnit unit, Seen seen) {
     for (MethodDeclaration method : unit.findAll(MethodDeclaration.class)) {
       if (!SHARED_WITH_THE_JDK.contains(method.getNameAsString())) {
-        String signature = method.getNameAsString() + "/" + method.getParameters().size();
+        String signature = new Method(method).overload().key();
         boolean reports = method.getType().asString().matches("boolean|Boolean|Optional(<.*>)?");
         seen.reporting().merge(signature, reports, (before, now) -> before && now);
       }
     }
     for (ExpressionStmt statement : unit.findAll(ExpressionStmt.class, this::isStatementOfItsOwn)) {
-      statement.getExpression().toMethodCallExpr().ifPresent(call -> seen.calls().add(new Call(where(file, statement,
-          enclosing.of(statement)),
-          call.getNameAsString(), call.getArguments().size(), clipped(call.toString()))));
+      statement.getExpression().toMethodCallExpr().ifPresent(call -> seen.calls().add(new CallSite(
+          where(file, statement, new Spot(statement).member()), new Call(call).overload(), clipped(call.toString()))));
     }
   }
 
   /** A lambda's expression body is also an ExpressionStmt to the parser, but its value is the lambda's answer. */
   private boolean isStatementOfItsOwn(ExpressionStmt statement) {
-    return enclosing.parentOf(statement, LambdaExpr.class).isEmpty();
+    return new Spot(statement).parent(LambdaExpr.class).isEmpty();
   }
 
   @Override
   protected List<Finding> conclude(Seen seen, Project project) {
     return seen.calls().stream()
-        .filter(call -> seen.reporting().getOrDefault(call.name() + "/" + call.arity(), false))
+        .filter(call -> seen.reporting().getOrDefault(call.called().key(), false))
         .map(call -> call.finding(id(), "`" + call.text() + "` drops a boolean or Optional in " + call.member(),
             call.text()))
         .toList();

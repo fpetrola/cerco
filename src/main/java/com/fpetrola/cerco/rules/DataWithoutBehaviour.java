@@ -6,7 +6,7 @@ import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Chain;
 import com.fpetrola.cerco.project.Declared;
-import com.fpetrola.cerco.project.Imports;
+import com.fpetrola.cerco.project.ImportTable;
 import com.fpetrola.cerco.project.Names;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -51,7 +51,7 @@ public final class DataWithoutBehaviour extends PlacesRule<DataWithoutBehaviour.
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
-    Names names = new Names(new Imports(unit));
+    Names names = new Names(new ImportTable(unit));
     for (CallableDeclaration<?> member : unit.findAll(CallableDeclaration.class)) {
       Node body = member;
       Map<String, List<MethodCallExpr>> byObject = body.findAll(MethodCallExpr.class, this::asks).stream()
@@ -60,7 +60,7 @@ public final class DataWithoutBehaviour extends PlacesRule<DataWithoutBehaviour.
         Set<String> getters = calls.stream().map(MethodCallExpr::getNameAsString)
             .collect(Collectors.toCollection(TreeSet::new));
         if (getters.size() >= ASKED) {
-          sites.add(new Site(where(file, calls.get(0), enclosing.signatureOf(member)), object,
+          sites.add(new Site(where(file, calls.get(0), new Method(member).member()), object,
               calls.get(0).getScope().flatMap(names::chainOf), getters));
         }
       });
@@ -85,7 +85,7 @@ public final class DataWithoutBehaviour extends PlacesRule<DataWithoutBehaviour.
   /** A type with fields whose every method reads or writes one of them. */
   private boolean onlyHolds(Declared type) {
     return type.fields().size() >= FIELDS && !type.operations().isEmpty() && type.operations().stream()
-        .allMatch(operation -> operation.name().matches("(get|is|set)[A-Z].*")
+        .allMatch(operation -> Accessor.LOOSE_ACCESSOR.names(operation.name())
             || type.fields().containsKey(operation.name()));
   }
 }
