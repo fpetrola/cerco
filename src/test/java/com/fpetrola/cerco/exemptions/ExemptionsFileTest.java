@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,56 @@ class ExemptionsFileTest {
     Loaded loaded = load(dir, "exemptions: [unclosed", 10);
     assertEquals(1, loaded.problems().size());
     assertTrue(loaded.problems().get(0).contains("not readable"));
+  }
+
+  private static final String WRONG_IN_EVERY_WAY = """
+      exemptions:
+        - rule: no-such-rule
+          target: " "
+          reason: "   short reason      "
+          category: whim
+          until: soon
+        - rule: no-switch
+          target: a/**
+          reason: a reason that is certainly long enough to count
+          category: decision
+          until: not-a-date
+          untilVersion: " 2.0 "
+        - rule: no-switch
+          target: a/**
+          reason: a reason that is certainly long enough to count
+          category: decision
+          untilVersion: " 2.0 "
+      """;
+
+  @Test
+  void saysEachProblemOfAnEntryInOrderAndWordForWord(@TempDir Path dir) throws IOException {
+    Loaded loaded = load(dir, WRONG_IN_EVERY_WAY, 10);
+    assertEquals(List.of("exemption #1: rule 'no-such-rule' is not one of [no-instanceof, no-switch]; target is "
+        + "empty; it is a glob over paths relative to the project root; reason must say why in at least 20 "
+        + "characters; category must be one of [decision, false-positive, migration]; until must be a date like "
+        + "2027-03-31, not 'soon' (Text 'soon' could not be parsed at index 0); exactly one limit is required: until "
+        + "(a date), untilVersion, or budget (a count)",
+        "exemption #1: until must be a date like 2027-03-31, not 'not-a-date' (Text 'not-a-date' could not be parsed "
+        + "at index 0)"), loaded.problems());
+    assertEquals(new Exemption(1, "no-switch", "a/**", "a reason that is certainly long enough to count", "decision",
+        new Limit.UntilVersion("2.0")), loaded.exemptions().get(0));
+  }
+
+  @Test
+  void anEmptyRuleIsAProblemNotACrash(@TempDir Path dir) throws IOException {
+    Path file = dir.resolve("exemptions.yaml");
+    Files.writeString(file, """
+        exemptions:
+          - rule:
+            target: a/**
+            reason: a reason that is certainly long enough to count
+            category: decision
+            budget: 3
+        """);
+    // The rules come as the engine gives them (a HashSet, which takes null), not as an immutable Set.of.
+    Loaded loaded = new ExemptionsFile(file, new HashSet<>(rules), 10).load();
+    assertEquals(List.of("exemption #1: rule 'null' is not one of [no-instanceof, no-switch]"), loaded.problems());
   }
 
   @Test

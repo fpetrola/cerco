@@ -67,6 +67,26 @@ class ArchitectureTest {
     assertEquals(List.of(), wrong);
   }
 
+  /** The markdown forms are shared by autopsy and surface, which must not depend on each other: only the JDK. */
+  @Test
+  void theFormsImportOnlyTheJdkAndNameNothingElseOfCerco() throws IOException {
+    List<String> wrong = new ArrayList<>();
+    try (Stream<Path> each = Files.list(MAIN.resolve("form"))) {
+      for (Path file : each.filter(one -> one.toString().endsWith(".java")).sorted().toList()) {
+        String code = COMMENT.matcher(Files.readString(file)).replaceAll("");
+        code.lines().map(String::strip).filter(line -> line.startsWith("import "))
+            .filter(line -> !line.matches("import (static )?java\\..*")).forEach(line -> wrong.add(file + ": " + line));
+        Matcher named = CERCO.matcher(code);
+        while (named.find()) {
+          if (!named.group(1).equals("form")) {
+            wrong.add(file + " names " + named.group());
+          }
+        }
+      }
+    }
+    assertEquals(List.of(), wrong);
+  }
+
   /** Layout shares its package with types the hooks must not load; it names none of them. */
   @Test
   void layoutNamesNoOtherTypeOfItsPackage() throws IOException {

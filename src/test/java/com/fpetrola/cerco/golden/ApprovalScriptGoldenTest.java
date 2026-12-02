@@ -6,6 +6,7 @@ import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.exemptions.Loaded;
+import com.fpetrola.cerco.form.MarkdownForm;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
@@ -129,7 +130,7 @@ class ApprovalScriptGoldenTest {
     List<Finding> unsigned = engine.run(reactor()).awaitingSignature();
     if (!unsigned.isEmpty()) {
       console.printf("  and grow the sealed surface, as .cerco/surface/pending/proposal.md asks:%n%s%n",
-          proposalText().replaceAll("(?s)<!--.*?-->", ""));
+          MarkdownForm.parse(proposalText()).withoutGuidance());
     }
     if (unsigned.isEmpty() && Files.isRegularFile(new Layout(root).proposal())) {
       console.printf("  but not .cerco/surface/pending/proposal.md, which is not complete; the seal stays as it is:%n");

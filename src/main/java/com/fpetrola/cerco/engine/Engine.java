@@ -1,6 +1,6 @@
 package com.fpetrola.cerco.engine;
 
-import com.fpetrola.cerco.autopsy.Autopsies;
+import com.fpetrola.cerco.autopsy.AutopsyDesk;
 import com.fpetrola.cerco.autopsy.Owed;
 import com.fpetrola.cerco.autopsy.Solved;
 import com.fpetrola.cerco.baseline.BaselineStore;
@@ -51,7 +51,7 @@ public final class Engine {
   private final Path approvalFile;
   private final String projectVersion;
   private final Clock clock;
-  private final Autopsies autopsies;
+  private final AutopsyDesk autopsies;
   private final Recall recall;
   private final Proposal proposal;
   private final Feed feed = new Feed(new Parser(), new Generated());
@@ -69,7 +69,7 @@ public final class Engine {
     this.approvalFile = layout.approved();
     this.projectVersion = projectVersion;
     this.clock = clock;
-    this.autopsies = new Autopsies(layout, rules.ids(), store);
+    this.autopsies = new AutopsyDesk(layout, rules.ids(), store);
     this.proposal = new Proposal(layout, new Seal(layout.seal()));
     this.recall = new Recall(layout.recall());
   }
@@ -90,7 +90,7 @@ public final class Engine {
     return approvalFile;
   }
 
-  public Autopsies autopsies() {
+  public AutopsyDesk autopsies() {
     return autopsies;
   }
 
@@ -240,7 +240,7 @@ public final class Engine {
       return List.of();
     }
     autopsies.owe(solved, LocalDate.now(clock));
-    Autopsies.Settled settled = autopsies.settle();
+    AutopsyDesk.Settled settled = autopsies.settle();
     settled.awaiting().forEach(id -> problems.add("the autopsy .cerco/autopsies/pending/" + id + ".md says no rule could "
         + "catch its case (`none:`), and only a person accepts that: read it and sign with `mvn cerco:approve`, or "
         + "have it propose a rule"));

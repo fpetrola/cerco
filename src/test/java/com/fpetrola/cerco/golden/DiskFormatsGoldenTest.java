@@ -1,6 +1,6 @@
 package com.fpetrola.cerco.golden;
 
-import com.fpetrola.cerco.autopsy.Autopsies;
+import com.fpetrola.cerco.autopsy.AutopsyDesk;
 import com.fpetrola.cerco.autopsy.Owed;
 import com.fpetrola.cerco.autopsy.Solved;
 import com.fpetrola.cerco.baseline.BaselineStore;
@@ -160,7 +160,7 @@ class DiskFormatsGoldenTest {
   @Test
   void theAutopsyOwedItsLedgerAndItsForm(@TempDir Path root) throws IOException {
     write(root, "A.java", CLEAN.replace("class B", "class A"));
-    Autopsies autopsies = new Engine(Settings.DEFAULTS, root, "1.0", clock).autopsies();
+    AutopsyDesk autopsies = new Engine(Settings.DEFAULTS, root, "1.0", clock).autopsies();
     StringBuilder out = new StringBuilder();
     autopsies.owe(List.of(new Solved("no-switch", List.of("src/main/java/p/A.java|p.A.f(int)|switch(x)")),
         new Solved("no-cast", List.of()), new Solved("file-length", List.of("src/main/java/p/A.java"))), DAY);
@@ -169,7 +169,7 @@ class DiskFormatsGoldenTest {
         DAY.plusDays(1));
     Files.delete(root.resolve(".cerco/autopsies/pending/2026-11-09-file-length.md"));
     out.append("--- a second fix of the same rule joins it, a form deleted\n").append(new TreeText(root).text());
-    Autopsies.Settled settled = autopsies.settle();
+    AutopsyDesk.Settled settled = autopsies.settle();
     out.append("--- settled: the deleted form is back\n").append(new TreeText(root).text());
     out.append("--- what the report says of each\n");
     settled.owed().stream().map(Owed::told).forEach(out::append);

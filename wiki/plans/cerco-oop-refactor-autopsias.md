@@ -2,6 +2,93 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F10 — Formularios markdown y `Candidate`
+
+**Olor quitado**: el mismo formulario markdown leído con dos parsers distintos (`autopsy/Form.parse` por líneas,
+`surface/Proposal.sections` con `split("(?m)^## ")`), el regex de comentarios `(?s)<!--.*?-->` en 3 clases
+(`Form`, `Proposal`, `ApproveMojo`), y la respuesta de la autopsia despachada por prefijo de texto a una lambda:
+
+```java
+// autopsy/FormCheck, antes: un switch escrito como dato para esquivar no-switch
+private final Map<String, BiFunction<Form, Solved, List<String>>> candidates = Map.of(
+    "rule:", this::proposed, "covered-by:", this::covered, "none:", this::declined, "same-as:", this::repeated);
+...
+kind = candidates.entrySet().stream().filter(entry -> form.candidate().startsWith(entry.getKey()))...
+// y en Backlog.proposal / Form.declines, los mismos prefijos otra vez: form.named("same-as:"), startsWith("none:")
+```
+
+Ahora: paquete `form` (solo JDK, no conoce a nadie) con `MarkdownForm` (un parser, un strip de comentarios,
+`withoutGuidance()` para `ApproveMojo`, `with(heading, body)` para reescribir una sección dejando el resto byte a
+byte), `Section` (un solo render `## h\n\n` + cuerpo, `guidedBy` pone la guía en comentario si está vacío) y
+`FieldRule` (`AtLeast`, `PlacesExist`, `NoneWithReason`, `OneOf`, combinables con `or`). `autopsy.Candidate` es una
+interfaz sellada (`Proposed`, `CoveredBy`, `None`, `SameAs`, y `Unstated` como Null Object cuando la primera línea
+no empieza con ninguno); `Candidate.parse` es el único lugar con los prefijos y cada variante sabe su `check`,
+`proposes` (siguiendo `same-as:`) y `declines`. Lo que el chequeo consulta (reglas, baseline, catálogo, lugares) es
+`autopsy.Evidence`. `Proposal` queda con el ciclo de vida del archivo (`settle`, `missing`, `sign`, `byModule`) y
+`surface.ProposalForm` con el formulario (reescritura y lo que falta). `ExemptionEntry` queda como bean de SnakeYAML;
+la validación es `exemptions.EntryCheck`, que devuelve la lista de problemas sin out-param. Plurales:
+`Autopsies`→`AutopsyDesk`, `References`→`ReferenceIndex` (salen de `PLURAL_FROZEN`), y `autopsy.Ledger`→`OwedLedger`
+(no choca con el `model.Ledger` de F5).
+
+**Por qué cerco no lo vio**:
+- `dispatch-by-key` existe y veía `FormCheck.candidates`, pero es **candidata** (no corre en el gate). `no-switch`
+  y `no-conditional-chain` miran la forma sintáctica del despacho, no un `Map` de clave a código.
+- Los sondeos de prefijo restantes (`form.named("same-as:")`, `startsWith("none:")`) son un `if` o un ternario de una
+  rama: ningún umbral de cadena los alcanza, y `named-by-text` solo mira comparaciones con `equals`/`switch`, no
+  `startsWith` ni un literal pasado como argumento.
+- El regex de comentarios es un literal idéntico en 3 clases y 3 paquetes: ninguna regla mira literales repetidos
+  fuera de comparaciones; `no-cloned-methods` no lo ve porque los métodos que lo usan se llaman distinto y hacen
+  otras cosas alrededor.
+- Los dos parsers no comparten literal ni forma (uno por líneas, otro por `split` con regex): duplicación de
+  **responsabilidad**, que ninguna regla sintáctica puede ver.
+
+**Reglas candidatas**:
+- Promover `dispatch-by-key` (ya en backlog por decisión (h)). Falso positivo más probable: tablas de traducción de
+  texto a texto, que no son código; la regla ya exige que el valor sea un tipo funcional.
+- `prefix-probe`: el mismo literal pasado a `startsWith`/`substring(literal.length())` en N+ miembros (umbral: 3
+  miembros o 2 tipos): un formato de texto leído en varios lugares, al que le falta el tipo que lo parsea una vez.
+  Falso positivo: prefijos de protocolo genuinamente distintos que coinciden por texto (`"- "` de markdown en
+  `ProposalForm.growing` y en un reporte).
+- `repeated-pattern`: el mismo literal de regex (`Pattern.compile`, `replaceAll`, `matches`, `split`) en N+ miembros
+  (umbral: 2 tipos). Falso positivo: regex triviales (`"\\s+"`, `"\n"`) que no nombran un formato; excluir las de
+  menos de 8 caracteres o sin metacaracteres de grupo.
+
+**Medición rápida** (en `e3c7ec0`): 3 regex de comentarios en `src/main`, 1 `Map<String, BiFunction>`, 10 literales
+de prefijo de candidata (`"rule:"`, `"covered-by:"`, `"none:"`, `"same-as:"`) en 3 clases. Después: 1, 0, y los
+prefijos solo en `Candidate`. Métrica estricta: en `e3c7ec0` 1.166 (el estado anota 1.164) → 1.194 con F10;
+rebasado sobre `3905c82` (F4 + F13), 1.211 → 1.239. Por regla, igual en los dos casos: `plural-name` −2;
+`unpromised-member` +30 (15 son métodos de test nuevos, que la
+métrica estricta cuenta; el resto, componentes de records y métodos de los tipos nuevos de `form`, `Candidate`,
+`Evidence`, `ProposalForm`, `EntryCheck`); el resto igual (el `method-length` de `Proposal.missing`, 29 líneas, pasa a
+`ProposalForm.missing`, 25).
+
+**Desvíos y notas**:
+- El parser único es el de líneas (`split("\n")`) de la autopsia. El de la propuesta partía con `(?m)^## `, que en
+  Java también corta después de `\r` solo, `\u0085`, `\u2028` y `\u2029`; con esos separadores (no los escribe ni
+  cerco ni un editor normal) una propuesta se leería distinto. Con `\n` y `\r\n` es idéntico.
+- `Section.render` de un cuerpo vacío escribe solo el encabezado; la `Grows` de una propuesta firmada sin miembros
+  quedaría con una línea en blanco menos. Inalcanzable: `ApproveMojo` firma solo si hay miembros sin firmar, y
+  `settle` sin miembros borra el archivo.
+- `Template` arma el texto con `Section`s y le saca el último salto de línea (el archivo termina con uno solo, no con
+  la línea en blanco que separa secciones); el golden `formats/autopsy.txt` lo fija.
+- "Un solo reemplazo de sección": la autopsia reescribe `Symptom` sobre el texto crudo (`MarkdownForm.with`, guarda
+  comentarios y todo lo demás), la propuesta se re-renderiza entera desde sus secciones (como antes: descarta
+  secciones desconocidas y regenera las guías). Son dos operaciones distintas a propósito; unificarlas cambiaba el
+  archivo que ve el agente.
+- `NoneWithReason` tiene dos fábricas, `exact(n)` y `anyCase(n)`: la sección "Same cause elsewhere" aceptaba `None`
+  (lo pasaba a minúsculas) y `Considered` de la propuesta no; se conservó cada uno.
+- Arreglo chico y deliberado: `OneOf.admits(null)` es `false`. `OneOf` copia con `Set.copyOf`, cuyo `contains(null)`
+  tira NPE; sin la guarda, un `rule:` vacío en `exemptions.yaml` tumbaba la carga en vez del mensaje de antes
+  ("rule 'null' is not one of [...]"), que fija `ExemptionsFileTest.anEmptyRuleIsAProblemNotACrash` (verde contra
+  `e3c7ec0`). Efecto lateral aceptado: un `category:` vacío antes tiraba NPE (`CATEGORIES` es `Set.of`) y ahora da
+  el mensaje "category must be one of [...]".
+- `Candidate.parse` lee con funciones privadas del parse (`named`/`after`); las variantes no exponen un `read`.
+- `ArchitectureTest` fija que `form` importa solo `java.*` y no nombra otro paquete de cerco.
+- `ExemptionsFileTest` suma un test que fija palabra por palabra y en orden los mensajes de una entrada mal escrita
+  (verde contra el código viejo antes de mover la validación a `EntryCheck`).
+- `ApprovalScriptGoldenTest` (copia del guion de `ApproveMojo`) usa `MarkdownForm.withoutGuidance()` igual que el mojo.
+- Toca `engine/Engine.java` solo en el nombre `Autopsies`→`AutopsyDesk` (5 líneas): posible conflicto trivial con F4.
+
 ## F13 — Hooks como objetos
 
 **Olor quitado**: tres despachos por texto en `hooks`. `HookMain.run` elegía el objetivo en un

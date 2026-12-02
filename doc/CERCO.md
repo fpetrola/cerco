@@ -122,7 +122,7 @@ regla que queda vacío se elimina.
 40 o menos, la entrada desaparece; si sube a 121, es rojo (`CeilingReconciler`). El techo sólo baja.
 
 **Autopsias** (0.3.0): lo que sale de la baseline en una corrida deja anotada una autopsia por regla
-(`autopsy/Autopsies`). Ver 3.10.
+(`autopsy/AutopsyDesk`). Ver 3.10.
 
 ### 3.4 Alcance (Scope)
 
@@ -221,14 +221,17 @@ las reglas nuevas. Para que no dependa de la buena voluntad del agente, es deter
 - `Engine.reconcile` calcula qué claves salieron de la baseline en esta corrida (`Solved`): las que bajaron de cuenta,
   las de archivos borrados en una corrida completa, y las de techos que desaparecieron. No cuentan las liberadas por
   una excepción firmada ni los techos que sólo bajan.
-- `Ledger` escribe la deuda en `.cerco/autopsies/<fecha>-<regla>.owed` (la regla y las claves). Está bajo `.cerco/`,
+- `OwedLedger` escribe la deuda en `.cerco/autopsies/<fecha>-<regla>.owed` (la regla y las claves). Está bajo `.cerco/`,
   así que el `deny` del editor y el `guard` del shell ya la protegen. Una regla con autopsia abierta suma las claves
   nuevas a esa misma.
 - `Catalog` escribe el formulario en `autopsies/pending/<id>.md` desde `Template`, con la sección `Symptom` regenerada
   por cerco en cada corrida. Si falta, lo vuelve a escribir.
 - `FormCheck` valida: causa de 150 caracteres que no repita una archivada, dos lugares `ruta:línea` que existan
-  (`References`) con uno fuera de lo arreglado, otros lugares o `none`, principio, y regla candidata (`rule:`,
-  `none:` o `same-as:` de una archivada). Lo que está dentro de comentarios HTML es la guía de la plantilla y no cuenta.
+  (`ReferenceIndex`) con uno fuera de lo arreglado, otros lugares o `none`, principio, y regla candidata (`rule:`,
+  `covered-by:`, `none:` o `same-as:` de una archivada). La regla candidata es un `Candidate` (tipo sellado: cada
+  variante sabe qué le falta decir); `Candidate.parse` es el único que lee esos prefijos. Lo que está dentro de
+  comentarios HTML es la guía de la plantilla y no cuenta: el formulario lo lee `form.MarkdownForm`, el mismo que
+  lee la propuesta de superficie (`surface.ProposalForm`), y los campos se validan con `form.FieldRule`.
 - Completo, se mueve a `autopsies/` y la deuda se borra. Incompleto, es un `Owed` en el `Outcome`: rojo, y a
   diferencia del rojo humano el hook no lo deja pasar, porque es tarea del agente.
 - `Backlog` y el goal `autopsies` ordenan las reglas propuestas por cuántas autopsias las piden.

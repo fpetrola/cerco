@@ -15,11 +15,11 @@ import java.util.TreeSet;
  * first line and the solved keys after it. The form the agent fills lives elsewhere; this is what says it is owed,
  * so deleting the form only brings it back.
  */
-public final class Ledger {
+public final class OwedLedger {
   private static final String SUFFIX = ".owed";
   private final Path dir;
 
-  public Ledger(Path dir) {
+  public OwedLedger(Path dir) {
     this.dir = dir;
   }
 

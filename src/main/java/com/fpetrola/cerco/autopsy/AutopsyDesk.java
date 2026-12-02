@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.autopsy;
 
 import com.fpetrola.cerco.baseline.BaselineStore;
+import com.fpetrola.cerco.form.MarkdownForm;
 import com.fpetrola.cerco.model.Layout;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,22 +18,22 @@ import java.util.Set;
  * was, where it was looked for, and which rule would catch it next time. Done autopsies stay in the catalog; the
  * rules they propose are the gate's own backlog, and stay owed until they are built.
  */
-public final class Autopsies {
-  private final Ledger ledger;
+public final class AutopsyDesk {
+  private final OwedLedger ledger;
   private final Catalog catalog;
   private final FormCheck check;
 
-  public Autopsies(Layout layout, Set<String> rules, BaselineStore frozen) {
-    this.ledger = new Ledger(layout.owed());
+  public AutopsyDesk(Layout layout, Set<String> rules, BaselineStore frozen) {
+    this.ledger = new OwedLedger(layout.owed());
     this.catalog = new Catalog(layout.autopsies());
-    this.check = new FormCheck(new References(layout.root()), catalog, rules, frozen);
+    this.check = new FormCheck(new ReferenceIndex(layout.root()), catalog, rules, frozen);
   }
 
   /** Owes an autopsy for each rule that lost findings in this run, or adds them to the one already owed for it. */
   public void owe(List<Solved> solved, LocalDate today) {
     for (Solved one : solved) {
       if (!one.keys().isEmpty()) {
-        Ledger.Entry entry = ledger.owe(ledger.openFor(one.ruleId()).map(Ledger.Entry::id)
+        OwedLedger.Entry entry = ledger.owe(ledger.openFor(one.ruleId()).map(OwedLedger.Entry::id)
             .orElseGet(() -> freshId(today, one.ruleId())), one);
         Path form = catalog.pending(entry.id());
         String text = Files.exists(form) ? catalog.read(form) : new Template().text(entry.id(), entry.ruleId());
@@ -53,7 +54,7 @@ public final class Autopsies {
     List<Owed> owed = new ArrayList<>();
     List<String> awaiting = new ArrayList<>();
     List<String> complete = new ArrayList<>();
-    for (Ledger.Entry entry : ledger.open()) {
+    for (OwedLedger.Entry entry : ledger.open()) {
       Path file = catalog.pending(entry.id());
       if (!Files.exists(file)) {
         catalog.write(file, withSymptom(new Template().text(entry.id(), entry.ruleId()), entry));
@@ -70,7 +71,7 @@ public final class Autopsies {
     return new Settled(owed, awaiting);
   }
 
-  private List<String> missing(Form form, Ledger.Entry entry, List<String> awaiting) {
+  private List<String> missing(Form form, OwedLedger.Entry entry, List<String> awaiting) {
     List<String> missing = check.missing(form, entry.solved());
     if (!missing.isEmpty() || !form.declines() || awaiting.isEmpty()) {
       return missing;
@@ -106,17 +107,9 @@ public final class Autopsies {
     return id;
   }
 
-  private String withSymptom(String text, Ledger.Entry entry) {
+  private String withSymptom(String text, OwedLedger.Entry entry) {
     StringBuilder body = new StringBuilder("Findings of `" + entry.ruleId() + "` that went away (written by cerco):\n\n");
     entry.keys().forEach(key -> body.append("- `").append(key).append("`\n"));
-    String marker = "## " + Form.SYMPTOM + "\n";
-    int start = text.indexOf(marker);
-    if (start < 0) {
-      return text;
-    }
-    int from = start + marker.length();
-    int next = text.indexOf("\n## ", from);
-    String rest = next < 0 ? "" : text.substring(next);
-    return text.substring(0, from) + "\n" + body + rest;
+    return MarkdownForm.parse(text).with(Form.SYMPTOM, body.toString());
   }
 }

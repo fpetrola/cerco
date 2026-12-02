@@ -13,11 +13,11 @@ import java.util.regex.Pattern;
  * The places an autopsy points at, written path:line with the path relative to the project root. Only places that
  * are really there count: a file that exists and a line it has, so a reference cannot be made up.
  */
-public final class References {
+public final class ReferenceIndex {
   private static final Pattern PLACE = Pattern.compile("([\\w./-]+\\.[A-Za-z]+):(\\d+)");
   private final Path root;
 
-  public References(Path root) {
+  public ReferenceIndex(Path root) {
     this.root = root;
   }
 

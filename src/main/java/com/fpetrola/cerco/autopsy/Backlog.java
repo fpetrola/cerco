@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
@@ -72,8 +73,7 @@ public final class Backlog {
 
   /** The rule an autopsy proposes, following `same-as:` to the autopsy it names; empty when it proposes none. */
   private String proposal(Map<String, Form> done, Form form, int depth) {
-    String same = form.named("same-as:");
-    boolean follow = !same.isEmpty() && done.containsKey(same) && depth < done.size();
-    return follow ? proposal(done, done.get(same), depth + 1) : form.named("rule:");
+    return form.candidate().proposes(same -> Optional.of(same).filter(id -> done.containsKey(id) && depth < done.size())
+        .map(id -> proposal(done, done.get(id), depth + 1)));
   }
 }

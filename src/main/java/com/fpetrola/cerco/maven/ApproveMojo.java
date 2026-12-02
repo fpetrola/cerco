@@ -3,6 +3,7 @@ package com.fpetrola.cerco.maven;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.exemptions.Loaded;
+import com.fpetrola.cerco.form.MarkdownForm;
 import com.fpetrola.cerco.io.Attempt;
 import com.fpetrola.cerco.io.Terminal;
 import com.fpetrola.cerco.model.Finding;
@@ -71,7 +72,7 @@ public final class ApproveMojo extends AbstractCercoMojo {
     List<Finding> unsigned = engine.run(reactor()).awaitingSignature();
     if (!unsigned.isEmpty()) {
       console.printf("  and grow the sealed surface, as .cerco/surface/pending/proposal.md asks:%n%s%n",
-          proposalText().replaceAll("(?s)<!--.*?-->", ""));
+          MarkdownForm.parse(proposalText()).withoutGuidance());
     }
     if (unsigned.isEmpty() && Files.isRegularFile(layout().proposal())) {
       console.printf("  but not .cerco/surface/pending/proposal.md, which is not complete; the seal stays as it is:%n");

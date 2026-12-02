@@ -5,8 +5,6 @@ import com.fpetrola.cerco.model.Digest;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -91,13 +89,13 @@ public final class ExemptionsFile {
   }
 
   private Optional<Exemption> exemption(int ordinal, ExemptionEntry entry, List<String> problems) {
-    List<String> wrong = entry.wrong(knownRules, CATEGORIES);
-    Optional<Limit> limit = entry.limit(wrong);
+    EntryCheck check = new EntryCheck(knownRules, CATEGORIES);
+    List<String> wrong = check.problems(entry);
     if (!wrong.isEmpty()) {
       problems.add("exemption #" + ordinal + ": " + String.join("; ", wrong));
       return Optional.empty();
     }
-    return limit.map(set -> entry.exemption(ordinal, set));
+    return check.limit(entry).map(set -> entry.exemption(ordinal, set));
   }
 
   private byte[] read() {

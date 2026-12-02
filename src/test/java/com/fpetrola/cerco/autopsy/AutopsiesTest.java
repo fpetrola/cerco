@@ -252,14 +252,14 @@ class AutopsiesTest {
   void whileANoneWaitsEveryOtherAutopsyProposesARule(@TempDir Path root) throws IOException {
     write(root, "src/main/java/p/A.java", CLEAN);
     write(root, "src/main/java/p/B.java", OTHER);
-    Autopsies autopsies = new Engine(Settings.DEFAULTS, root, "1.0", clock).autopsies();
+    AutopsyDesk autopsies = new Engine(Settings.DEFAULTS, root, "1.0", clock).autopsies();
     String key = "src/main/java/p/A.java|A.f|x";
     autopsies.owe(List.of(new Solved("no-switch", List.of(key)), new Solved("no-cast", List.of(key))),
         LocalDate.of(2026, 11, 10));
     write(root, ".cerco/autopsies/pending/2026-11-10-no-cast.md", filled(CAUSE, NONE));
     write(root, PENDING, filled(CAUSE.replace("never had", "did not have"), NONE));
 
-    Autopsies.Settled first = autopsies.settle();
+    AutopsyDesk.Settled first = autopsies.settle();
     assertEquals(List.of("2026-11-10-no-cast"), first.awaiting());
     assertEquals(List.of(FORM_ID), first.owed().stream().map(Owed::id).toList());
     assertTrue(first.owed().get(0).missing().get(0).contains("waits for a person"), first.owed().toString());
