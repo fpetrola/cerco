@@ -45,6 +45,11 @@ public final class Signing {
     return approval;
   }
 
+  /** The configuration as a person signing it reads it: the defaults, or every value it sets. */
+  public String configuration() {
+    return settings.isDefault() ? "defaults" : settings.fingerprint();
+  }
+
   /** The digest of the configuration a signature covers. */
   public String configDigest() {
     return Digest.of(settings.fingerprint()).hex();

@@ -1,0 +1,120 @@
+--- console
+
+cerco: you are about to sign
+  (no exemptions)
+  configuration: fileCeiling=400;methodCeiling=40;utilitySuffixes=[Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc, Tools];factoryPrefixes=[of, from, parse, create, valueOf, copyOf];generatedGlobs=[**/target/**, **/generated-sources/**, **/generated/**];maxExemptions=10;includeTests=false;disabledRules=[];sealedSurface=public
+  but not .cerco/surface/pending/proposal.md, which is not complete; the seal stays as it is:
+    - .cerco/surface/pending/proposal.md, Need: what the sealed surface cannot do, in 150 characters or more
+    - .cerco/surface/pending/proposal.md, Considered: a sealed member, written Type#member as the seal has it, and why it falls short; `none:` and why, in 40 characters or more, only when nothing is sealed yet in the modules that grow
+    - .cerco/surface/pending/proposal.md, Removes: the sealed members this proposal takes away, or `none`
+    - .cerco/surface/pending/proposal.md, Contract: the path of an existing test under src/test that says what the new members promise
+Type 'yes' to approve: yes
+cerco: approved and recorded in <root>/.cerco/sealed/approved; commit it
+--- approved
+--- the next run
+cerco RED: 1 new finding(s) in reactor (1 files, 0 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
+
+[sealed-surface] 1 new
+  principle: design is agreed before it is built: what one object can ask of another was signed by a person
+  do: if nothing outside this type needs it, make it private; if the sealed surface already says it, use that; if the design really lacks it, stop and propose it: a person signs it with cerco:approve
+  src/main/java/p/Shown.java:4  p.Shown#hide(): void is not in the sealed surface of the project
+notes:
+  - .cerco/surface/pending/proposal.md, Need: what the sealed surface cannot do, in 150 characters or more
+  - .cerco/surface/pending/proposal.md, Considered: a sealed member, written Type#member as the seal has it, and why it falls short; `none:` and why, in 40 characters or more, only when nothing is sealed yet in the modules that grow
+  - .cerco/surface/pending/proposal.md, Removes: the sealed members this proposal takes away, or `none`
+  - .cerco/surface/pending/proposal.md, Contract: the path of an existing test under src/test that says what the new members promise
+Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.
+--- tree
+=== .cerco/sealed/approved
+#cerco approval: a human signed the exemptions and the configuration as they stand
+#<stored at>
+by=a person
+config=9b395ceef6f08c4b12f4090d1fc2902c225ed5c1a011ef53eb7281aa633bb9f9
+on=2026-11-13
+=== .cerco/sealed/baseline/digests
+24afde8993fcf8f1499999161c1df10ac9a9d476941a23883e961d1ae5bc2dd9	src/main/java/p/Shown.java
+=== .cerco/sealed/baseline/frozen
+2026-11-13
+absence-as-state
+ask-then-tell
+borrowed-mode
+condition-repeated
+data-without-behaviour
+enum-decided-across
+enum-decided-outside
+file-length
+flag-argument
+flag-driven-from-outside
+handed-out-whole
+kept-by-index
+kept-together
+key-holds-value
+maps-keyed-alike
+method-length
+named-by-text
+no-cast
+no-cloned-methods
+no-conditional-chain
+no-constant-holder
+no-ignored-result
+no-instanceof
+no-mutable-static
+no-null-return
+no-package-cycles
+no-public-mutable-field
+no-repeated-statements
+no-static-method
+no-suppressed-warning
+no-swallowed-exception
+no-switch
+no-type-code
+no-type-keyed-map
+no-utility-class
+notified-by-caller
+one-accept
+parseable
+plural-name
+property-shuffle
+reached-through
+refiltered-by-type
+state-asked-across-methods
+unpromised-member
+visitor-handed-parts
+walked-from-outside
+=== .cerco/sealed/baseline/self
+9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
+887110ac46cfce630d8fe6560fe098edd5951f434155425427ed4463cb5d617c	project
+=== .cerco/sealed/surface/_root.yaml
+# What a person signed of this module's surface; cerco:approve grows it.
+module: "the project"
+types:
+  "p.Shown":
+    kind: interface
+    members:
+      - "show(String): void"
+=== .cerco/surface/pending/proposal.md
+# Surface proposal
+
+<!-- cerco rewrites Grows on every whole run. Fill the other sections; a person reads them and signs with mvn cerco:approve, or says no and the members are taken back. -->
+
+## Grows
+
+- the project
+  - `p.Shown#hide(): void`
+
+## Need
+
+<!-- What the sealed surface cannot do that the task needs, in 150 characters or more. -->
+
+## Considered
+
+<!-- At least one sealed member, written Type#member, and why it falls short. When nothing is sealed yet in the modules that grow: `none:` and why. -->
+
+## Removes
+
+<!-- The sealed members this proposal takes away, or `none`. -->
+
+## Contract
+
+<!-- The path of an existing test under src/test that says what the new members promise. -->
+

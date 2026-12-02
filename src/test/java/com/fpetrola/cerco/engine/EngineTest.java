@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fpetrola.cerco.baseline.BaselineStore;
 import com.fpetrola.cerco.baseline.Multiset;
 import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.model.Digest;
@@ -33,6 +34,11 @@ class EngineTest {
     Files.createDirectories(file.getParent());
     Files.writeString(file, code);
     return file;
+  }
+
+  /** The baseline of a root as the workspace over it keeps it. */
+  private BaselineStore store(Path root) {
+    return new BaselineStore(new Layout(root).baseline());
   }
 
   private Scope whole(Path root) {
@@ -79,7 +85,7 @@ class EngineTest {
     Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
     Engine engine = workspace.engine();
     assertEquals(1, engine.freeze(whole(root)));
-    assertTrue(workspace.store().exists());
+    assertTrue(store(root).exists());
 
     Outcome same = engine.run(whole(root));
     assertTrue(same.green(), same.toString());
@@ -98,7 +104,7 @@ class EngineTest {
     assertTrue(better.fresh().isEmpty() && better.problems().isEmpty(), better.toString());
     assertEquals(1, better.solved());
     assertEquals(1, better.owed().size(), "a fix owes an autopsy");
-    assertEquals(0, workspace.store().counted("no-switch", Narrowing.NEVER).frozen().total());
+    assertEquals(0, store(root).counted("no-switch", Narrowing.NEVER).frozen().total());
   }
 
   @Test
@@ -107,10 +113,10 @@ class EngineTest {
     Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
     Engine engine = workspace.engine();
     engine.freeze(whole(root));
-    Multiset switches = workspace.store().counted("no-switch", Narrowing.NEVER).frozen();
+    Multiset switches = store(root).counted("no-switch", Narrowing.NEVER).frozen();
     switches.add("src/main/java/p/A.java|p.A.g(int)|switch(y)", 1);
-    workspace.store().counted("no-switch", Narrowing.NEVER).write(switches);
-    workspace.store().counted("no-package-cycles", Narrowing.NEVER)
+    store(root).counted("no-switch", Narrowing.NEVER).write(switches);
+    store(root).counted("no-package-cycles", Narrowing.NEVER)
         .write(Multiset.of(List.of("src/main/java/p/A.java|p|p -> q -> p")));
 
     Outcome loosened = engine.run(whole(root));
@@ -132,8 +138,8 @@ class EngineTest {
     Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
     Engine engine = workspace.engine();
     engine.freeze(whole(root));
-    workspace.store().extendFrozen(List.of("no-goto"));
-    workspace.store().counted("no-goto", Narrowing.NEVER).write(Multiset.of(List.of("src/main/java/p/A.java|p.A|goto")));
+    store(root).extendFrozen(List.of("no-goto"));
+    store(root).counted("no-goto", Narrowing.NEVER).write(Multiset.of(List.of("src/main/java/p/A.java|p.A|goto")));
     Path self = root.resolve(".cerco/sealed/baseline/self");
     Files.writeString(self, Files.readString(self).replaceFirst("[0-9a-f]{64}\tdefaults", "0\tdefaults"));
 
@@ -145,8 +151,8 @@ class EngineTest {
 
     workspace.witness().accept();
     assertTrue(engine.run(whole(root)).green());
-    assertFalse(workspace.store().frozenRules().contains("no-goto"));
-    assertEquals(0, workspace.store().counted("no-goto", Narrowing.NEVER).frozen().total());
+    assertFalse(store(root).frozenRules().contains("no-goto"));
+    assertEquals(0, store(root).counted("no-goto", Narrowing.NEVER).frozen().total());
   }
 
   @Test
@@ -158,7 +164,7 @@ class EngineTest {
     engine.freeze(whole(root));
     Outcome partial = engine.run(new PartialScope("quick", List.of(new SourceFile(root, a))));
     assertTrue(partial.green());
-    assertEquals(2, workspace.store().counted("no-switch", Narrowing.NEVER).frozen().total());
+    assertEquals(2, store(root).counted("no-switch", Narrowing.NEVER).frozen().total());
   }
 
   @Test
@@ -221,10 +227,10 @@ class EngineTest {
 
     Outcome full = engine.run(whole(root));
     assertTrue(full.green(), full.toString());
-    assertTrue(full.notes().stream().anyMatch(note -> note.contains("rule no-cast is new to this project")));
-    assertEquals(1, workspace.store().counted("no-cast", Narrowing.NEVER).frozen().total());
-    assertTrue(workspace.store().frozenRules().contains("no-cast"));
-    assertEquals(Optional.of("2026-11-01"), workspace.store().frozenOn());
+    assertTrue(full.noted("rule no-cast is new to this project"));
+    assertEquals(1, store(root).counted("no-cast", Narrowing.NEVER).frozen().total());
+    assertTrue(store(root).frozenRules().contains("no-cast"));
+    assertEquals(Optional.of("2026-11-01"), store(root).frozenOn());
 
     Files.writeString(a, "package p; class A { Object f(Object o) { return (String) o; }"
         + " Object g(Object o) { return (Integer) o; } }");
@@ -240,21 +246,21 @@ class EngineTest {
     Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
     Engine engine = workspace.engine();
     engine.freeze(whole(root));
-    assertEquals(2, workspace.store().counted("no-switch", Narrowing.NEVER).frozen().total());
+    assertEquals(2, store(root).counted("no-switch", Narrowing.NEVER).frozen().total());
 
     Files.delete(b);
     Outcome partial = engine.run(new PartialScope("quick", List.of(new SourceFile(root, a))));
     assertTrue(partial.green());
     assertEquals(0, partial.solved());
-    assertEquals(2, workspace.store().counted("no-switch", Narrowing.NEVER).frozen().total());
+    assertEquals(2, store(root).counted("no-switch", Narrowing.NEVER).frozen().total());
 
     Outcome full = engine.run(whole(root));
     assertTrue(full.fresh().isEmpty() && full.problems().isEmpty(), full.toString());
     assertEquals(1, full.solved());
     assertEquals(0, full.owed().size(), "code that left the project owes no autopsy: nothing was fixed");
     assertEquals(1, full.frozen());
-    assertEquals(1, workspace.store().counted("no-switch", Narrowing.NEVER).frozen().total());
-    assertTrue(workspace.store().counted("no-switch", Narrowing.NEVER).frozen().keys().iterator().next()
+    assertEquals(1, store(root).counted("no-switch", Narrowing.NEVER).frozen().total());
+    assertTrue(store(root).counted("no-switch", Narrowing.NEVER).frozen().keys().iterator().next()
         .startsWith("src/main/java/p/A.java"));
   }
 
@@ -283,7 +289,7 @@ class EngineTest {
     Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
     Engine engine = workspace.engine();
     engine.freeze(whole(root));
-    assertTrue(workspace.store().counted("no-cloned-methods", Narrowing.NEVER).frozen().total() > 0);
+    assertTrue(store(root).counted("no-cloned-methods", Narrowing.NEVER).frozen().total() > 0);
     Files.delete(c);
     Outcome left = engine.run(whole(root));
     assertTrue(left.fresh().isEmpty() && left.owed().isEmpty(), left.toString());
@@ -312,7 +318,7 @@ class EngineTest {
     assertTrue(full.green(), full.toString());
     assertEquals(1, full.exempted().size());
     assertEquals(0, full.frozen());
-    assertEquals(0, workspace.store().counted("no-switch", Narrowing.NEVER).frozen().total());
+    assertEquals(0, store(root).counted("no-switch", Narrowing.NEVER).frozen().total());
 
     Outcome again = engine.run(whole(root));
     assertTrue(again.green(), again.toString());

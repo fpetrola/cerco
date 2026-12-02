@@ -1,9 +1,9 @@
 # cerco-oop-refactor — estado
 
 - **Current Phase**: Implementation
-- **Plan Phases**: 14 de 16 completas (F0–F15)
+- **Plan Phases**: 15 de 16 completas (F0–F15)
 - **Last Action**: plan escrito (`cerco-oop-refactor-plan.md`) y aprobado por Dodo con autorización del usuario ("usa tu criterio para aprobar cada fase y decisión, hacé commit cuando necesites")
-- **Next Action**: F12 (ApprovalSession y mojos), luego F15
+- **Next Action**: F15 (cierre)
 
 ## Decisiones tomadas (Dodo, por delegación del usuario 2026-12-02)
 
@@ -43,7 +43,7 @@
 | F9 | Engine como pasos, Witness partido | ✅ Aprobada y commiteada |
 | F10 | MarkdownForm, FieldRule, Candidate | ✅ Aprobada y commiteada |
 | F11 | Superficie tipada | ✅ Aprobada y commiteada |
-| F12 | ApprovalSession y mojos como plantilla | ⬜ Pendiente |
+| F12 | ApprovalSession y mojos como plantilla | ✅ Aprobada y commiteada |
 | F13 | Hooks como objetos | ✅ Aprobada y commiteada |
 | F14 | Vocabulario AST | ✅ Aprobada y commiteada |
-| F15 | Cierre: plurales, ratchet, backlog | ⬜ Pendiente |
+| F15 | Cierre: plurales, ratchet, backlog | 🔄 En curso — implementando |

@@ -11,6 +11,7 @@ import com.fpetrola.cerco.surface.Proposal;
 import com.fpetrola.cerco.surface.Seal;
 import com.fpetrola.cerco.surface.SealUpkeep;
 import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -54,8 +55,9 @@ public final class Workspace {
     return store.exists();
   }
 
-  public BaselineStore store() {
-    return store;
+  /** What a reading of the rules says of them and of what the baseline froze of each. */
+  public String explained(CatalogReading reading) {
+    return reading.render(rules, store);
   }
 
   public RuleCatalog rules() {
@@ -80,8 +82,9 @@ public final class Workspace {
     return witness;
   }
 
-  public Seal seal() {
-    return seal;
+  /** What left the seal since a person last signed it. */
+  public List<String> droppedFromSeal() {
+    return seal.dropped();
   }
 
   public Proposal proposal() {

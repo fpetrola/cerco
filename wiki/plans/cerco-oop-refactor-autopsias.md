@@ -2,6 +2,99 @@
 
 Cada fase agrega su entrada (ver "Autopsia de cada fase" en `cerco-oop-refactor-plan.md`). No se sobrescribe.
 
+## F12 — Borde Maven: `ApprovalSession` y mojos como plantilla
+
+**Olor quitado**: orquestación de dominio dentro del adaptador del framework, con sus dependencias ambientales
+leídas en el medio del guion. `ApproveMojo.run` (37 líneas + `surfaceToSign`) decidía qué se firma, en qué orden se
+muestra, qué respuesta vale y qué se escribe, y en el camino llamaba a `System.console()`, `System.getenv`,
+`LocalDate.now()` (dos veces) y `Files.isRegularFile(layout().proposal())`. La única forma de fijarlo era copiar el
+guion a mano en el test (F1), que podía divergir sin que nada lo notara. Lo mismo, más chico, en el resto de los
+mojos: `AbstractCercoMojo.report` mezclaba texto, decisión verde/hook/rojo y mensaje de falla; `root()` y
+`settings()` se recalculaban en cada llamada; `AutopsiesMojo` armaba su texto; `QuickMojo` importaba
+`hooks.HookInput` para leer un campo del JSON; `ExplainMojo` le pedía al `Workspace` su `BaselineStore` entero y
+`ApproveMojo` su `Seal` sólo para `dropped()`.
+
+```java
+// ApproveMojo.run, antes: el guion, la consola, el entorno y el reloj en el mismo método
+Console console = System.console();
+console.printf("  configuration: %s%n", settings().isDefault() ? "defaults" : settings().fingerprint());
+String answer = Optional.ofNullable(console.readLine("Type 'yes' to approve: ")).orElse("");
+signing.approve(loaded, approver(), LocalDate.now());
+workspace.seal().dropped().forEach(gone -> console.printf("  noting what left the seal ...: %s%n", gone));
+```
+
+Ahora `approval.ApprovalSession(Workspace, Layout, Clock).approve(Scope, Ballot, approver)` es el guion; `Ballot`
+(`show`, `answer(prompt)`) es la terminal, `ApprovalRefused` lleva el mensaje exacto con que falla el goal
+(`ApproveMojo` lo traduce a `MojoFailureException` con el mismo texto y la misma causa). `ConsoleBallot` y la
+lectura de `GIT_AUTHOR_NAME`/`user.name` quedan en `maven`; el reloj es el `Clock.systemDefaultZone()` del
+`MojoContext`. `ApprovalScriptGoldenTest` ya no tiene copia del guion: llama a la sesión con un `Ballot` que contesta
+lo que se le dice, y los cuatro goldens (`yes`, `no`, `refused` y el nuevo `incomplete`, generado contra el código
+viejo antes de mover) dan byte a byte lo mismo. Los mojos son plantilla: `MojoContext` (raíz, `Layout`, settings y
+`Workspace` una vez, settings perezosas como antes), `ScopeChoice`/`ModuleRoots` (reactor, módulo, archivos tocados,
+por módulo; sin Maven, testeable), `BaselineGuard` (`requirePresent`, `freezeIfAbsent`), `report.GateVerdict` (los
+tres caminos, dichos con una `report.Voice`; `LogVoice` es el log de Maven), `ReportGoal` (los goals que sólo
+imprimen: un único `System.out.print`), `report.BacklogText` (`autopsies`), `ChangeLookup` (lee `file_path` con
+`json`, así `maven` no importa `hooks`). `Workspace` pierde `store()` y `seal()`: `explained(CatalogReading)` (que
+`ExplainText` implementa) y `droppedFromSeal()`. `Signing.configuration()` dice la línea de configuración.
+`ConsoleReport` lista problemas y notas con un `listed(title, items)` propio y `Outcome.noted(texto)` es la consulta
+que los tests repetían como `notes().stream().anyMatch(...)`.
+
+**Por qué cerco no lo vio**:
+- Ninguna regla mira dependencias ambientales: `System.console()`, `System.getenv`, `LocalDate.now()` son llamadas
+  estáticas del JDK, y `no-static-method` mira declaraciones, no llamadas. `borrowed-mode` ve `Locale.getDefault()`
+  pero no la consola ni el reloj.
+- Ninguna regla mira qué paquete puede orquestar: un método de 37 líneas de dominio en una clase que extiende
+  `AbstractMojo` es, para `method-length`, un método largo más (y bajo el techo de 40 por defecto).
+- El test que copiaba el guion es un clon entre `main` y `test`: `no-cloned-methods` compara métodos dentro del
+  código juzgado, y los tests sólo se oyen.
+- `walked-from-outside` sobre `Outcome.notes()` sólo apareció cuando F9 declaró otro `notes()` sin argumentos
+  (`RunLog`): la regla cuenta un accesor de record recién cuando su nombre es "del proyecto".
+- La entrega de un colaborador entero (`store()`, `seal()`) a un solo cliente que usa un método no tiene regla:
+  `handed-out-whole` sólo mira colecciones (lo mismo dijo F8).
+
+**Reglas candidatas**:
+- `ambient-dependency`: llamadas a `System.getenv`, `System.getProperty`, `System.console`, `System.in/out/err`,
+  `LocalDate.now()`/`LocalDateTime.now()`/`Instant.now()` sin `Clock`, `Clock.systemDefaultZone()`,
+  `System.currentTimeMillis` fuera de paquetes de borde configurados (aquí `maven`, `hooks.HookMain`, `io`). Umbral: 1.
+  Medición en `4e45b5a`: 8 en `maven` (consola 1, entorno 1, `LocalDate.now()` 2, `System.out` 3, reloj 1), dos de
+  ellas (las fechas) en medio del guion de dominio; fuera de `maven`/`hooks`/`io`, 0, porque F8 ya había metido el
+  `Clock` en `Workspace`. Después: 4, todas en el borde (consola y entorno en `ApproveMojo`, `System.out` en
+  `ReportGoal`, reloj en `AbstractCercoMojo`). Falso positivo: `System.nanoTime()` para medir milisegundos (`Engine`), que se excluiría por no ser
+  una fecha ni una entrada.
+- `copied-script` (test que repite el cuerpo de un método de `main`): un método de test cuyas sentencias, normalizadas
+  como en `no-cloned-methods`, coinciden en 10+ con un método de `main`. Medición: 1 (`approve` del golden contra
+  `ApproveMojo.run`). Falso positivo: tests que arman el mismo escenario que un `main` de ejemplo.
+- `layer-order` (propuesta en F5) cubre `maven → hooks` y un mojo que importa `form`/`io.Attempt` para leer un
+  formulario: el borde puede importar dominio, pero un mojo con 4+ tipos de dominio distintos en un método es
+  orquestación. Falso positivo: la raíz de composición (`MojoContext`), que se excluiría por construir y no llamar.
+- `lent-collaborator`: un getter público que devuelve un colaborador mutable (con disco o estado) usado por un único
+  cliente que llama un único método suyo. Medición: `Workspace.store()` (ExplainMojo, `frozenOn`+`explained`) y
+  `Workspace.seal()` (ApproveMojo, `dropped`). Falso positivo: los getters que usan los tests para inspeccionar.
+
+**Medición rápida**: antes (`4e45b5a`) `ApproveMojo` 90 líneas con 3 llamadas ambientales en el guion; 7 mojos con
+lógica (cálculo de alcance, guardia de baseline, veredicto, texto); `maven → hooks` 1 import; `Workspace` con 8
+getters de colaboradores; golden de aprobación con ~60 líneas de guion copiado. Después: `ApproveMojo` 33 líneas (19
+de clase) sin guion; los mojos leen parámetros y delegan (el más largo, `SurveyMojo.text`, 9 líneas); `maven → hooks`
+0; `Workspace` con 6 getters (`engine`, `rules`, `signing`, `autopsies`, `witness`, `proposal`) y 4 operaciones; el
+golden llama a la sesión.
+
+**Desvíos y notas**:
+- `Ballot.answer(prompt)` devuelve lo tecleado en vez de `confirms()`: la regla "exactamente yes, sin importar
+  mayúsculas ni espacios" es del dominio y así la recorre el golden; en `ConsoleBallot` sólo queda el `null` → `""`.
+- El aprobador es un `String` (no un tipo `Approver`): el mojo lo lee una vez y la sesión no hace nada más con él.
+- `ApprovalHint` no se hizo: las ~7 apariciones de `mvn cerco:approve` son frases distintas en 8 paquetes, no copias
+  de un mensaje; un tipo para el fragmento acoplaría paquetes sin quitar texto repetido.
+- La sesión recibe el reactor como `Supplier<Scope>`: las fuentes se recorren donde lo hacía HEAD (en
+  `surfaceToSign`, después de cargar las excepciones y mostrar el anuncio). La versión del proyecto también se lee
+  recién al armar el `Workspace`, como antes.
+- `InstallHooksMojo` sigue armando él mismo los `HookSpec` y el comando del lanzador: fuera del alcance de F12 (no
+  es dominio de cerco sino configuración de Claude Code); queda como lógica en un mojo.
+- Hallado al testear la sesión, sin arreglar (preexistente, preservado): `approve` en un proyecto nunca congelado
+  revienta en `BaselineStore.unfreeze` (`frozenLines().get(0)` sobre una lista vacía) al llamar `Witness.accept()`.
+- `no-package-cycles` del métrico estricto (autopsy, engine, rules, surface) viene de los tests (`includeTests`):
+  en `main` esos paquetes no se importan en ciclo. Queda para F15.
+- La corrida manual de `mvn cerco:approve` en un proyecto de prueba no se hizo: la hace Fernando.
+
 ## F9 — `Engine` como pasos y `Witness` partido
 
 **Olor quitado**: cuatro juntos. (1) Un *collecting parameter* sin tipo: dos `List<String>` (`notes`, `problems`)

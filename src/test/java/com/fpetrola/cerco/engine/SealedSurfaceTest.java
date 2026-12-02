@@ -262,7 +262,7 @@ class SealedSurfaceTest {
     Outcome run = engine.run(whole(root));
     assertEquals(1, unsigned(run).size());
     assertTrue(Files.readString(root.resolve(".cerco/surface/pending/proposal.md")).contains("`p.Shown#hide(): void`"));
-    assertTrue(run.notes().stream().anyMatch(note -> note.contains("Need")), run.notes().toString());
+    assertTrue(run.noted("Need"), run.notes().toString());
     assertTrue(run.awaitingSignature().isEmpty());
   }
 
@@ -305,7 +305,7 @@ class SealedSurfaceTest {
     complete(root);
     Path proposal = root.resolve(".cerco/surface/pending/proposal.md");
     Files.writeString(proposal, Files.readString(proposal).replace("p.Shown#show", "p.Shown#paint"));
-    assertTrue(engine.run(whole(root)).notes().stream().anyMatch(note -> note.contains("Considered")));
+    assertTrue(engine.run(whole(root)).noted("Considered"));
   }
 
   @Test
@@ -323,7 +323,7 @@ class SealedSurfaceTest {
         .replaceFirst("(## Removes\\n\\n)<!--.*?-->", "$1none")
         .replaceFirst("(## Contract\\n\\n)<!--.*?-->", "$1src/test/java/p/OtherContract.java");
     Files.writeString(proposal, filled.replaceFirst("(## Considered\\n\\n)<!--.*?-->", "$1none"));
-    assertTrue(engine.run(whole(root)).notes().stream().anyMatch(note -> note.contains("Considered")));
+    assertTrue(engine.run(whole(root)).noted("Considered"));
     Files.writeString(proposal, filled.replaceFirst("(## Considered\\n\\n)<!--.*?-->",
         "$1none: m2 is new, its first design has nothing sealed to weigh"));
     Outcome run = engine.run(whole(root));

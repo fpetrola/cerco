@@ -315,9 +315,9 @@ y su respuesta; `HookMain` busca el del primer argumento en una lista.
 
 ### 4.3 `quick`: qué archivos mira
 
-`QuickMojo`: si el hook nombra un archivo (`tool_input.file_path`), ese. Si no (comando de shell, o una persona en
+`QuickMojo` (con `ChangeLookup`, que lee la entrada del hook con el parser `json` propio, sin `hooks`): si el hook nombra un archivo (`tool_input.file_path`), ese. Si no (comando de shell, o una persona en
 una terminal), los `.java` que git ve modificados, cambiados, agregados o no rastreados (`GitTree`, que le pregunta al `git` de la línea de comandos: JGit 6 no entendía los worktrees enlazados).
-En ambos casos se intersecan con las fuentes del reactor, así que un `.java` fuera de los source roots no se mira.
+En ambos casos se intersecan con las fuentes del reactor (`ScopeChoice.touched`), así que un `.java` fuera de los source roots no se mira.
 
 Esto nació en 0.2.0: la sesión de cerco-demo escribió casi todo por heredocs y Python, y el `quick` de 0.1.0, que
 sólo miraba `Edit|Write`, nunca corrió.
@@ -365,14 +365,15 @@ de "arreglar" todo.
 | `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Ledger`, `LedgerShelf`, `Bookkeeping` (`Counted`, `Ceilinged`, `SignedOnly`), `Narrowing`, `Retention` (interfaz; `FullRetention`/`PartialRetention` en `baseline`), `Settled`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Frozen` (las claves que la baseline congeló de una regla, sin leer su archivo), `Digest` (SHA-256) |
 | `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`ImportTable` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
 | `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Spot` (línea y miembro de un nodo, como lo nombran las claves), `Call`, `Method`, `FieldRef`, `DeclaredType`, `Overload`, `Accessor` (las variantes con nombre de setter y getter): el vocabulario AST de las reglas, `Place`, `PackageGraph`, las 23 reglas, `RuleCard` (lo que una regla dice de sí misma), `CardedRule`, `RuleCatalog`, `CandidateCatalog` |
-| `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope` (`FullScope`, `PartialScope`), `Signing` (excepciones y firma: lo que lee una corrida como `Signed` y lo que escribe `approve`), `Signed`, `Witness` (lo arreglado frente a lo aflojado, §3.11; `LooseningRecord`, `DigestSheet`), `RunLog`, los pasos de la corrida (`Reading`, `Adoption`, `Ledgering`, `ExemptionStep`, `AutopsyDebt`, `SurfaceProposalStep`, `Witnessing`), `Outcome`, `Engine`, `Workspace` (la raíz de composición: arma una vez, desde un `Layout`, la baseline, el catálogo, la firma, las autopsias, el testigo, el sello y los pasos del `Engine`, que los recibe en vez de construirlos; los mojos le piden lo que necesitan) |
+| `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope` (`FullScope`, `PartialScope`), `Signing` (excepciones y firma: lo que lee una corrida como `Signed` y lo que escribe `approve`), `Signed`, `Witness` (lo arreglado frente a lo aflojado, §3.11; `LooseningRecord`, `DigestSheet`), `RunLog`, los pasos de la corrida (`Reading`, `Adoption`, `Ledgering`, `ExemptionStep`, `AutopsyDebt`, `SurfaceProposalStep`, `Witnessing`), `Outcome`, `Engine`, `Workspace` (la raíz de composición: arma una vez, desde un `Layout`, la baseline, el catálogo, la firma, las autopsias, el testigo, el sello y los pasos del `Engine`, que los recibe en vez de construirlos; la baseline y el sello no se prestan: `explained(CatalogReading)` y `droppedFromSeal()` son operaciones) |
+| `approval` | `ApprovalSession` (el guion de `approve`: muestra, pregunta y firma), `Ballot` (dónde lee y contesta la persona), `ApprovalRefused` (el mensaje con que falla el goal) |
 | `baseline` | `BaselineStore` (el `LedgerShelf`), `DigestBook` (digests de código y de cerco, §3.11), `CountedLedger`, `CeilingLedger`, `SignatureLedger`, `FullRetention`, `PartialRetention`, `Multiset`; por dentro, `Reconciler`, `CeilingReconciler`, `Reconciliation` |
 | `exemptions` | `ExemptionsFile` (+ `ExemptionsDocument`/`ExemptionEntry`, los beans de YAML), `Exemption`, `Limit`, `VersionOrder`, `Context`, `Verdict`, `Exempting`, `Unused` (qué es una excepción que no cubrió nada), `Applied`, `Loaded`, `Approval` |
-| `report` | `ConsoleReport` (lo que lee el agente), `JsonReport` (`target/cerco/<label>.json`), `ExplainText` (lo que imprime `cerco:explain`) |
+| `report` | `ConsoleReport` (lo que lee el agente), `GateVerdict` (verde, rojo que el hook deja pasar, rojo; dicho con una `Voice`), `JsonReport` (`target/cerco/<label>.json`), `ExplainText` (lo que imprime `cerco:explain`), `BacklogText` (`cerco:autopsies`), `SurveyReport` |
 | `hooks` | `HookMain` y sus `HookGoal`, `HookInput`/`ToolUse`, `Guard`, `Decision`, `ShellCommand`/`ShellLexer`/`SimpleCommand`/`Writer`, `MavenRun`, `MavenOutput` |
 | `json` | parser JSON mínimo para `HookMain` |
 | `io` | archivos y procesos, solo JDK: `Attempt` (el único lugar que atrapa `IOException`, con el mensaje de quien llama), `TextFile`, `KeyValueFile`, `Directory`, `Subprocess`, `Terminal`, `StdinText` |
-| `maven` | los mojos (`AbstractCercoMojo`, `CheckMojo`, `AuditMojo`, `QuickMojo`, `ApproveMojo`, `InstallHooksMojo`, `ExplainMojo`), `ClaudeSettings`, `HookSpec`, `GitTree`, `RootLocator` |
+| `maven` | los mojos, adaptadores finos (`AbstractCercoMojo`, `ReportGoal` para los que sólo imprimen, `CheckMojo`, `AuditMojo`, `QuickMojo`, `ApproveMojo`, `InstallHooksMojo`, `ExplainMojo`, `AutopsiesMojo`, `SurveyMojo`), `MojoContext` (raíz, `Layout`, settings, `Workspace` y fuentes, una vez por ejecución), `ScopeChoice`/`ModuleRoots` (reactor, módulo o archivos tocados), `BaselineGuard`, `ConsoleBallot`, `LogVoice`, `ChangeLookup`, `ClaudeSettings`, `HookSpec`, `GitTree`, `RootLocator`; no importa `hooks` |
 
 Dependencias de runtime: JavaParser, Jackson, SnakeYAML. Maven es `provided`; `git` se usa como comando.
 
@@ -403,8 +404,9 @@ decir además de hallazgos (notas y problemas) va a un `RunLog` de la corrida, e
 `freeze` es lo mismo sin reconciliar: todo lo encontrado pasa a la baseline. Lo dispara `check`/`audit` si no hay
 baseline, siempre sobre el **reactor entero** aunque el goal sea de un módulo.
 
-`AbstractCercoMojo.report` escribe el JSON, imprime el reporte y falla el build si es rojo; bajo `cerco.hook` y sin
-hallazgos nuevos, avisa y pasa (§3.8). `RootLocator` ubica la raíz: el ancestro más cercano con `.cerco/`, o el
+`AbstractCercoMojo.gate` corre el motor, escribe el JSON y le pasa el `Outcome` a `GateVerdict`, que lo dice con el
+log de Maven y devuelve el motivo con que falla el build si es rojo; bajo `cerco.hook` y sin hallazgos nuevos ni
+autopsias debidas, avisa y pasa (§3.8). Antes, `BaselineGuard` frena si la baseline se borró y congela si no existe. `RootLocator` ubica la raíz: el ancestro más cercano con `.cerco/`, o el
 directorio desde donde se lanzó Maven.
 
 ### 5.3 Memoria

@@ -15,4 +15,9 @@ public record Outcome(String label, int parsed, List<Finding> fresh, List<Findin
   public boolean green() {
     return fresh.isEmpty() && owed.isEmpty() && problems.isEmpty();
   }
+
+  /** Whether a note of this run says this. */
+  public boolean noted(String said) {
+    return notes.stream().anyMatch(note -> note.contains(said));
+  }
 }

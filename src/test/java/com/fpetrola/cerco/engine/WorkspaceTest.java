@@ -54,7 +54,7 @@ class WorkspaceTest {
     assertTrue(workspace.frozen());
     assertEquals(List.of(), workspace.engine().run(whole(root)).fresh());
     assertTrue(Files.isRegularFile(root.resolve(".cerco/sealed/surface/_root.yaml")));
-    assertEquals(List.of(), workspace.seal().dropped());
+    assertEquals(List.of(), workspace.droppedFromSeal());
   }
 
   @Test

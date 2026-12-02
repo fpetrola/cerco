@@ -39,14 +39,7 @@ public final class ConsoleReport {
     if (!outcome.owed().isEmpty()) {
       out.append(autopsies(outcome.owed()));
     }
-    if (!outcome.problems().isEmpty()) {
-      out.append("problems:\n");
-      outcome.problems().forEach(problem -> out.append("  - ").append(problem).append('\n'));
-    }
-    if (!outcome.notes().isEmpty()) {
-      out.append("notes:\n");
-      outcome.notes().forEach(note -> out.append("  - ").append(note).append('\n'));
-    }
+    out.append(listed("problems:", outcome.problems())).append(listed("notes:", outcome.notes()));
     if (!outcome.fresh().isEmpty()) {
       out.append("Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not "
           + "yours to edit, and the baseline only shrinks. Fix the code.\n");
@@ -54,6 +47,16 @@ public final class ConsoleReport {
       out.append("No new finding: what remains is a human's to settle (`mvn cerco:approve` at a terminal, or editing "
           + ".cerco/sealed/exemptions.yaml). Not yours; tell them and carry on.\n");
     }
+    return out.toString();
+  }
+
+  /** A titled list, one item per line; nothing when it is empty. */
+  private String listed(String title, List<String> items) {
+    if (items.isEmpty()) {
+      return "";
+    }
+    StringBuilder out = new StringBuilder(title).append('\n');
+    items.forEach(item -> out.append("  - ").append(item).append('\n'));
     return out.toString();
   }
 

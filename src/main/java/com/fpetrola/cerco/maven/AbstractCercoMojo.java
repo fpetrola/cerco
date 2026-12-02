@@ -1,21 +1,17 @@
 package com.fpetrola.cerco.maven;
 
-import com.fpetrola.cerco.engine.FullScope;
-import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.Outcome;
-import com.fpetrola.cerco.engine.SourceTree;
+import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.Workspace;
-import com.fpetrola.cerco.model.Layout;
 import com.fpetrola.cerco.model.Settings;
-import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.report.ConsoleReport;
+import com.fpetrola.cerco.report.GateVerdict;
 import com.fpetrola.cerco.report.JsonReport;
 import com.fpetrola.cerco.surface.Reach;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -23,7 +19,11 @@ import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
 
-/** What every gate goal shares: the session, the settings, the root, the engine, and how a verdict is reported. */
+/**
+ * What every goal shares: the session, the settings read from the configuration, the context made of them once per
+ * execution, and for the gate goals the guard of the baseline and how a verdict is reported. A goal reads its
+ * parameters and delegates.
+ */
 public abstract class AbstractCercoMojo extends AbstractMojo {
 
   @Parameter(defaultValue = "${session}", readonly = true, required = true)
@@ -40,11 +40,8 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
   @Parameter(property = "cerco.hook", defaultValue = "false")
   private boolean hook;
 
-  /** Where cerco keeps its files, made once per execution, the first time a goal asks. */
-  private Optional<Layout> layout = Optional.empty();
-
-  /** Everything cerco works with over the root, made once per execution, the first time a goal asks. */
-  private Optional<Workspace> workspace = Optional.empty();
+  /** What the goal works with over the root, made when it executes. */
+  private MojoContext context;
 
   /** Lines a file may have before it is a finding (default 400). Changing it needs a signature (approve). */
   @Parameter
@@ -105,13 +102,22 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
       getLog().warn("cerco: skipped by cerco.skip, the design gate did not run");
       return;
     }
-    new LayoutMigration(layout()).migrate();
+    context = new MojoContext(new RootLocator().locate(project.getBasedir().toPath().toAbsolutePath(),
+        Path.of(session.getExecutionRootDirectory()).toAbsolutePath()), this::settings,
+        () -> session.getTopLevelProject().getVersion(), Clock.systemDefaultZone(),
+        () -> session.getProjects().stream().map(ModuleRoots::of).toList());
+    new LayoutMigration(context.layout()).migrate();
     run();
   }
 
   protected abstract void run() throws MojoExecutionException, MojoFailureException;
 
-  protected Settings settings() {
+  /** The root, the settings, the workspace and the reactor's sources of this execution. */
+  MojoContext context() {
+    return context;
+  }
+
+  private Settings settings() {
     Settings defaults = Settings.DEFAULTS;
     return new Settings(
         Optional.ofNullable(fileCeiling).orElse(defaults.fileCeiling()),
@@ -137,80 +143,22 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
     return configured == null || configured.isEmpty() ? fallback : List.copyOf(configured);
   }
 
-  protected Path root() {
-    return new RootLocator().locate(project.getBasedir().toPath().toAbsolutePath(),
-        Path.of(session.getExecutionRootDirectory()).toAbsolutePath());
+  /** The gate's first step: a deleted baseline stops it, and a missing one is frozen over the whole reactor. */
+  protected void guardTheBaseline() throws MojoFailureException {
+    BaselineGuard guard = context.guard();
+    guard.requirePresent();
+    guard.freezeIfAbsent(context.scopes(), new LogVoice(getLog()));
   }
 
-  /** Where cerco keeps its files in this project, and what a run leaves under target. */
-  protected Layout layout() {
-    layout = layout.or(() -> Optional.of(new Layout(root())));
-    return layout.orElseThrow();
-  }
-
-  /** The baseline, the rules, the signatures, the autopsies, the seal and the engine of this project. */
-  protected Workspace workspace() {
-    workspace = workspace.or(() -> Optional.of(new Workspace(layout(), settings(),
-        session.getTopLevelProject().getVersion(), Clock.systemDefaultZone())));
-    return workspace.orElseThrow();
-  }
-
-  protected List<SourceFile> sourcesOf(MavenProject module) {
-    Stream<String> roots = module.getCompileSourceRoots().stream();
-    if (settings().includeTests()) {
-      roots = Stream.concat(roots, module.getTestCompileSourceRoots().stream());
+  /** Runs the gate over the scope, writes the JSON report, says the verdict and fails the build when it is red. */
+  protected void gate(Scope scope) throws MojoFailureException {
+    Workspace workspace = context.workspace();
+    Outcome outcome = workspace.engine().run(scope);
+    new JsonReport().write(outcome, context.layout().report(outcome.label()));
+    Optional<String> refusal = new GateVerdict(new ConsoleReport(workspace.rules(), workspace.modelsByRule()), hook)
+        .told(outcome, new LogVoice(getLog()));
+    if (refusal.isPresent()) {
+      throw new MojoFailureException(refusal.get());
     }
-    return new SourceTree(root(), settings().generatedGlobs()).under(roots.map(Path::of).toList());
-  }
-
-  /** The tests of the reactor: never judged, heard by the rules that ask who uses what. */
-  protected List<SourceFile> reactorTests() {
-    return new SourceTree(root(), settings().generatedGlobs()).under(session.getProjects().stream()
-        .flatMap(module -> module.getTestCompileSourceRoots().stream()).map(Path::of).toList());
-  }
-
-  /** The whole reactor as one run reads it: its sources judged, its tests heard. */
-  protected Scope reactor() {
-    return new FullScope("reactor", reactorSources(), reactorTests());
-  }
-
-  protected List<SourceFile> reactorSources() {
-    return session.getProjects().stream().flatMap(module -> sourcesOf(module).stream()).toList();
-  }
-
-  protected void failIfBaselineDeleted() throws MojoFailureException {
-    if (!workspace().frozen() && new GitTree(root()).tracksInHead(layout().frozenMark())) {
-      throw new MojoFailureException("cerco: the baseline under .cerco/sealed/baseline is in git's HEAD but not on disk. "
-          + "It was deleted, and a fresh freeze would silently accept everything that is wrong today. Restore it "
-          + "with `git checkout -- .cerco/sealed/baseline` and fix the findings instead.");
-    }
-  }
-
-  protected void freezeIfAbsent() {
-    if (!workspace().frozen()) {
-      int frozen = workspace().engine().freeze(reactor());
-      getLog().warn("cerco: no baseline existed, so the project was frozen as it stands: " + frozen
-          + " findings and oversize measures across the reactor are now the baseline under .cerco/sealed/baseline. "
-          + "Commit that directory. From now on anything new is red, and the baseline only shrinks.");
-    }
-  }
-
-  protected void report(Outcome outcome) throws MojoFailureException {
-    new JsonReport().write(outcome, layout().report(outcome.label()));
-    String text = new ConsoleReport(workspace().rules(), workspace().modelsByRule()).render(outcome);
-    if (outcome.green()) {
-      getLog().info(text.strip());
-      return;
-    }
-    if (hook && outcome.fresh().isEmpty() && outcome.owed().isEmpty()) {
-      getLog().warn(text.strip());
-      getLog().warn("cerco: nothing here is the agent's to fix, so the hook lets this pass; the build will not "
-          + "until a human signs with `mvn cerco:approve`");
-      return;
-    }
-    getLog().error(text);
-    throw new MojoFailureException("cerco: " + outcome.fresh().size() + " new finding(s), "
-        + outcome.owed().size() + " autopsy(ies) owed and " + outcome.problems().size() + " problem(s) in "
-        + outcome.label() + "; the report is above");
   }
 }

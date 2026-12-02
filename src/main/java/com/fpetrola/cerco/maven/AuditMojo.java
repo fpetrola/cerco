@@ -9,8 +9,7 @@ public final class AuditMojo extends AbstractCercoMojo {
 
   @Override
   protected void run() throws MojoFailureException {
-    failIfBaselineDeleted();
-    freezeIfAbsent();
-    report(workspace().engine().run(reactor()));
+    guardTheBaseline();
+    gate(context().scopes().whole());
   }
 }

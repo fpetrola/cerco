@@ -35,7 +35,7 @@ public final class InstallHooksMojo extends AbstractCercoMojo {
             "HookMain quick"),
         new HookSpec("Stop", Optional.empty(), launcher + "audit" + maven, 900, "HookMain audit"));
     List<String> denies = List.of("Edit(.cerco/sealed/**)", "Edit(.claude/settings.json)", "Bash(*-Dcerco.skip*)");
-    Path settings = root().resolve(".claude").resolve("settings.json");
+    Path settings = context().root().resolve(".claude").resolve("settings.json");
     String failure = "could not write " + settings;
     new Attempt(failure).runOrThrow(() -> {
       String existing = Files.exists(settings) ? Files.readString(settings, StandardCharsets.UTF_8) : "";

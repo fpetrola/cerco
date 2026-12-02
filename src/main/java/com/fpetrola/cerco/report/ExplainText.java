@@ -1,12 +1,14 @@
 package com.fpetrola.cerco.report;
 
 import com.fpetrola.cerco.baseline.BaselineStore;
+import com.fpetrola.cerco.engine.CatalogReading;
 import com.fpetrola.cerco.exemptions.ExemptionsFile;
 import com.fpetrola.cerco.rules.RuleCatalog;
 
 /** Every rule the gate applies, what it protects, how to satisfy it, and how much of it the baseline froze. */
-public final class ExplainText {
+public final class ExplainText implements CatalogReading {
 
+  @Override
   public String render(RuleCatalog rules, BaselineStore store) {
     StringBuilder out = new StringBuilder("cerco rules (baseline frozen on "
         + store.frozenOn().orElse("never") + "):\n");
