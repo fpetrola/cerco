@@ -1,0 +1,6 @@
+green	cerco GREEN in reactor
+green with notes and exempted	cerco GREEN in quick
+red, everything	cerco RED in reactor: 30 new finding(s) in 4 file(s) (no-switch, not-a-rule, parseable, plural-name), 2 autopsy(ies) owed, 2 problem(s) — full report in target/cerco/reactor.txt
+only problems	cerco RED in module m2: 1 problem(s) — full report in target/cerco/module m2.txt
+owed and problems	cerco RED in reactor: 1 autopsy(ies) owed, 1 problem(s) — full report in target/cerco/reactor.txt
+six rules	cerco RED in quick: 6 new finding(s) in 6 file(s) (file-length, method-length, no-cast, no-switch, +2 more) — full report in target/cerco/quick.txt

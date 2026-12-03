@@ -18,6 +18,7 @@ import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.report.ConsoleReport;
 import com.fpetrola.cerco.report.JsonReport;
+import com.fpetrola.cerco.report.Summary;
 import com.fpetrola.cerco.report.SurveyReport;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCatalog;
@@ -95,6 +96,25 @@ class ReportGoldenTest {
     outcomes().forEach((name, outcome) -> out.append("##### ").append(name).append('\n')
         .append(new ConsoleReport(rules, models).render(outcome)));
     new Golden().assertMatches("reports/console.txt", out.toString());
+  }
+
+  /** A red with more rules than the line names, so it says how many it leaves out. */
+  private Outcome sixRules() {
+    List<Finding> found = new ArrayList<>(List.of("no-cast", "no-switch", "plural-name", "method-length",
+        "file-length", "unused-member").stream().map(rule -> new Finding(rule, "src/main/java/p/" + rule + ".java", 1,
+            Key.parse("src/main/java/p/" + rule + ".java|" + rule), "a " + rule)).toList());
+    return new Outcome("quick", 6, found.stream().sorted().toList(), List.of(), 0, 0, List.of(), List.of(), List.of(),
+        9, List.of());
+  }
+
+  @Test
+  void theSummaryLineOfEachKindOfOutcome() {
+    Map<String, Outcome> all = outcomes();
+    all.put("six rules", sixRules());
+    StringBuilder out = new StringBuilder();
+    all.forEach((name, outcome) -> out.append(name).append('\t')
+        .append(new Summary(outcome, "target/cerco/" + outcome.label() + ".txt").line()).append('\n'));
+    new Golden().assertMatches("reports/summary.txt", out.toString());
   }
 
   @Test

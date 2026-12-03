@@ -74,6 +74,19 @@ public final class Layout {
     return target().resolve(label + ".json");
   }
 
+  /** The text report of a run with this label, as the console said it. */
+  public Path text(String label) {
+    return target().resolve(label + ".txt");
+  }
+
+  /** A path under the root as a message names it: from the root, with forward slashes on every system. */
+  public String fromRoot(Path path) {
+    Path relative = root.relativize(path);
+    StringBuilder named = new StringBuilder();
+    relative.forEach(part -> named.append(named.isEmpty() ? "" : "/").append(part));
+    return named.toString();
+  }
+
   /** The red report the Stop hook last blocked with. */
   public Path stopReport() {
     return target().resolve("stop-report.txt");
