@@ -173,6 +173,9 @@ class HookMainTest {
     assertTellsTheAgent(quick(root, "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sed -i s/a/b/ A.java\"}}"));
     assertTellsTheAgent(quick(root, ""));
     assertTellsTheAgent(quick(root, "{}"));
+    // A Read that names a .java file runs the gate too, as it did before; only the installed matcher keeps Read out.
+    assertTellsTheAgent(
+        quick(root, "{\"tool_name\":\"Read\",\"tool_input\":{\"command\":\"rm x\",\"file_path\":\"/x/A.java\"}}"));
   }
 
   @Test
@@ -184,8 +187,6 @@ class HookMainTest {
     assertEquals("", quick(root, "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"/x/A.kt\"}}").out());
     assertEquals("", quick(root, "{\"tool_name\":\"Bash\",\"tool_input\":{\"file_path\":\"/x/A.java\"}}")
         .out());
-    assertTellsTheAgent(
-        quick(root, "{\"tool_name\":\"Read\",\"tool_input\":{\"command\":\"rm x\",\"file_path\":\"/x/A.java\"}}"));
   }
 
   @Test

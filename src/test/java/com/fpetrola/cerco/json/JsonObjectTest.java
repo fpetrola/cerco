@@ -4,23 +4,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-class JsonMembersTest {
+class JsonObjectTest {
 
   @Test
   void anEmptyObjectIsTwoBraces() {
-    assertEquals("{}", new JsonMembers().text());
+    assertEquals("{}", new JsonObject().text());
   }
 
   @Test
   void membersAreWrittenInTheOrderTheyWereAddedWithStringsQuotedAndObjectsNested() {
-    JsonMembers inner = new JsonMembers().with("b", "two\nlines");
+    JsonObject inner = new JsonObject().with("b", "two\nlines");
     assertEquals("{\"a\":\"1\",\"inner\":{\"b\":\"two\\nlines\"},\"c\":\"\\\"\"}",
-        new JsonMembers().with("a", "1").with("inner", inner).with("c", "\"").text());
+        new JsonObject().with("a", "1").with("inner", inner).with("c", "\"").text());
   }
 
   @Test
   void addingAMemberLeavesTheOriginalAsItWas() {
-    JsonMembers empty = new JsonMembers();
+    JsonObject empty = new JsonObject();
     empty.with("a", "1");
     assertEquals("{}", empty.text());
   }

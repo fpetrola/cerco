@@ -1,6 +1,6 @@
 package com.fpetrola.cerco.hooks;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,8 +14,16 @@ class MavenRunTest {
     Path mvn = root.resolve("mvn");
     Files.writeString(mvn, "#!/bin/sh\ncat > /dev/null\necho \"$MAVEN_OPTS\"\nexit 1\n");
     mvn.toFile().setExecutable(true);
-    String opts = new MavenRun(mvn.toString(), root).run("quick", "").report();
-    assertTrue(opts.contains("-Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8"), opts);
-    assertTrue(opts.contains("-Xmx1g"), opts);
+    assertEquals("-Xmx1g -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8\n",
+        new MavenRun(mvn.toString(), root).run("quick", "").report());
+  }
+
+  @Test
+  void theMavenOptsAroundTheHookNeverReachTheGate(@TempDir Path root) {
+    ProcessBuilder inherited = new ProcessBuilder();
+    inherited.environment().put("MAVEN_OPTS", "-Dcerco.skip=true");
+    ProcessBuilder launched = new MavenRun("mvn", root).launching(inherited, "audit");
+    assertEquals("-Xmx1g -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8", launched.environment().get("MAVEN_OPTS"));
+    assertEquals("com.github.fpetrola:cerco:audit", launched.command().get(launched.command().size() - 1));
   }
 }
