@@ -57,7 +57,8 @@ después de cada edición de un `.java` **y después de cada comando de shell qu
 `sed -i`, un script de Python: ahí el alcance son los `.java` que git ve cambiados), un hook `Stop` que corre la
 auditoría completa antes de que el agente pueda dar por terminado el trabajo, y reglas `deny` para que el editor del
 agente no pueda tocar `.cerco/sealed/` ni los hooks. Cuando el cerco está rojo, el agente recibe el reporte como instrucción
-y no puede seguir hasta arreglarlo. Si lo único rojo es algo que sólo una persona puede resolver (un archivo de
+y no puede seguir hasta arreglarlo; en la pantalla queda una sola línea (`cerco RED in quick: 1 new finding(s) in 1 file(s)
+(method-length) — full report in target/cerco/quick.txt`), y el reporte entero, en `target/cerco/<label>.txt`. Si lo único rojo es algo que sólo una persona puede resolver (un archivo de
 excepciones sin firma, una configuración sin firma), el hook lo informa y deja terminar: no hay código que arreglar
 y `.cerco/sealed/` no es del agente; el build, en cambio, sigue en rojo hasta que alguien firme. Un comando de shell que sólo lee (`cat`, `git diff`, `ls`, `find`, `2>/dev/null`)
 pasa, aunque nombre los archivos del cerco: el guard lee la línea como el shell, comando simple por comando simple, y

@@ -59,7 +59,9 @@ lineamientos son de diseño orientado a objetos purista:
 - El agente se encuentra con el cerco en tres momentos: antes de cada comando de shell (`guard`), después de cada
   edición o comando que escribe (`quick`), y antes de terminar (`audit`, hook `Stop`). El build (`check` en
   `verify`) y la CI son las otras dos murallas.
-- Rojo en un hook = exit 2 con el reporte en stderr, que Claude Code le muestra al agente como instrucción.
+- Rojo en un hook = exit 0 con JSON en stdout: la persona ve **una línea** (`systemMessage`, o el `reason` del `Stop`)
+  que nombra el archivo; el agente recibe el reporte entero como instrucción (`additionalContext`, recortado a 9.500
+  caracteres con un pie que nombra el archivo si no cabe); el reporte queda además en `target/cerco/<label>.txt`.
 
 ---
 
@@ -308,8 +310,34 @@ y su respuesta; `HookMain` busca el del primer argumento en una lista.
   Maven (un comando que sólo lee cuesta 60 ms); sin entrada (`Blank`), lanza Maven.
 - `audit`: lanza Maven.
 - Maven se lanza como `mvn -q -o -B -f <root>/pom.xml -Dcerco.hook=true com.github.fpetrola:cerco:<goal>`
-  con `MAVEN_OPTS=-Xmx1g` y el JSON del hook por stdin (`MavenRun`). Exit distinto de 0 → `MavenOutput` limpia el
-  ruido de Maven/JVM y el hook sale con **2** y el reporte en stderr.
+  con el JSON del hook por stdin (`MavenRun`). `MAVEN_OPTS` es **fijo**, `-Xmx1g -Dstdout.encoding=UTF-8
+  -Dstderr.encoding=UTF-8`, nunca el heredado: un agente de depuración esperando conexión, un puerto tomado o un
+  `-Dcerco.skip` ahí colgarían, romperían o saltearían el cerco. Lo que vuelve es un `GateRun`: verde si Maven sale
+  con 0; si no, el reporte (`MavenOutput.forAgent()`: la salida sin el ruido de Maven/JVM ni el prefijo `[ERROR] `) y
+  el veredicto (`MavenOutput.verdict()`: el `<msg>` de la línea `Failed to execute goal ... : <msg> -> [Help 1]`, que
+  bajo hook es la línea de `Summary`; o la última línea no vacía si lo que habló fue la JVM o Maven y no el mojo).
+- La línea y el reporte salen de **la salida de Maven, no de archivos**: es de esta corrida por construcción (un plugin
+  que se rompe antes de escribir no deja pasar un reporte viejo como nuevo), el hook no tiene que saber qué label
+  escribe cada goal, y dos `quick` en paralelo no se pisan. El `.txt` en disco es para la persona; el hook no lo lee.
+- Rojo → JSON de una línea en stdout y exit **0** (con exit 2 Claude Code ignora el JSON y vuelca stderr entero en la
+  pantalla y en el modelo: la inundación de antes). `HookReply` arma cada respuesta:
+  - `quick` (`PostToolUse`): `systemMessage` = la línea, que sólo ve la persona, y
+    `hookSpecificOutput.additionalContext` = el reporte, que sólo ve el agente. No bloquea: el agente lo lee como
+    instrucción y arregla.
+  - `audit` (`Stop`), primer rojo o rojo que cambió: `decision: block`, `reason` = la línea y
+    `hookSpecificOutput.additionalContext` = el reporte. El turno sigue. Claude Code muestra cualquier bloqueo del `Stop`
+    como **"stop hook problem · ctrl+o to see"**: es una línea, y `ctrl+o` muestra el detalle.
+  - `audit` con `stop_hook_active` y **el mismo** rojo (`LastStop` compara el reporte entero sin los `N ms`, no la
+    línea): sólo `systemMessage` = "cerco is still red with the report the agent was stopped with; the session ends
+    here for a person: <línea>". La sesión termina sin bucle; la persona ve una línea, no el reporte otra vez.
+  - Verde: nada en stdout, exit 0 (y `audit` borra `LastStop`).
+- `Excerpt` recorta el reporte para `additionalContext`: Claude Code acepta hasta 10.000 caracteres y, pasado el tope,
+  guarda el texto en un archivo y pasa un adelanto de 2.000, peor que recortar acá. Si no cabe en 9.500, se corta en
+  el último fin de línea y se agrega `[cerco cut the report here: <k> of <n> characters shown] <línea>`: el titular va
+  primero, lo que se pierde es la cola, y la línea nombra el archivo con el resto.
+- Verificado con Claude Code 2.1.334 (`wiki/plans/cerco-hook-mensaje-corto-f0-resultados.md`): `systemMessage`
+  nunca llega al modelo; `additionalContext` llega entero hasta el tope, en `PostToolUse` y en `Stop`; el agente
+  actúa sobre él sin `decision: block`.
 - JSON ilegible en la entrada → deja pasar (exit 0) con un aviso: un hook roto no debe trabar al agente.
 - La raíz es `CLAUDE_PROJECT_DIR`.
 
@@ -422,6 +450,18 @@ frozen, solved, exempted, problems, ms)`), luego por regla el principio, el reme
 `archivo:línea`, después problemas y notas, y un cierre que distingue "arreglá el código; las excepciones no son
 tuyas" de "esto es de un humano, avisale y seguí".
 
+Cada corrida (verde o roja, hook o no) escribe ese mismo texto en `target/cerco/<label>.txt`, al lado de
+`target/cerco/<label>.json` (`Layout.text(label)`): `quick.txt`, `reactor.txt` para `audit`, `<módulo>.txt` para
+`check`. `Summary` es la línea que lo resume para una persona, sin tiempos para que dos rojos iguales digan lo mismo y
+con la ruta relativa a la raíz:
+
+```
+cerco RED in <label>: <n> new finding(s) in <f> file(s) (<regla>, ... a lo sumo 4, +N more), <a> autopsy(ies) owed, <p> problem(s) — full report in target/cerco/<label>.txt
+```
+
+(las partes en cero se omiten). Bajo hook es el mensaje de la falla del mojo; fuera del hook el mensaje sigue siendo
+"...; the report is above" y la consola no cambia.
+
 ### 5.5 Auto-aplicación
 
 `SelfCheckTest` pasa las fuentes del plugin (`src/main`) por todas sus reglas activas, sin baseline: cerco no tiene
@@ -496,7 +536,7 @@ pensarla contra el rodeo que va a provocar.
 | | 0.13.0 | `enum-decided-outside`, de la autopsia de los bordes de las ventanas de oozx; 86 tests |
 | | 0.14.0 | Fases 0 y 1 de `doc/plan-smells-de-modelo.md`: diagnóstico en cada regla (`MissingModel`, `Diagnosis`, `DecisionRule`), línea `model:` obligatoria en la autopsia y su conteo por regla en el reporte; reglas candidatas y goal `survey`; candidatas `absence-as-state` y `hierarchy-asked-from-outside` (una familia del proyecto preguntada con `instanceof` o casts desde dos o más miembros de afuera), `set-from-outside`, `reached-through`, `walked-from-outside` y `enum-decided-across`, las tres de proyecto que indexan declaraciones y sitios sobre `IndexingRule`; `survey` en una sola pasada por el reactor; 95 tests |
 | | 0.15.0 | Cada hallazgo elige su modelo: `Reading` en `Finding`, leída por `TypeTestDiagnosis` (pruebas de tipo) y `DecisionDiagnosis` (decisiones) y por cada regla con su evidencia. `Project`, el índice de lo que el proyecto declara (tipos, familias, visitors, módulos), que las reglas reciben en `inspection(Project)`; `TypeName`/`Imports`/`Names` dicen de quién es un tipo y con qué tipo se declaró un valor; `Recall` lo guarda para `quick`, solo como consejo. Bases `SiteRule`, `RepeatedRule`, `PlacesRule`, `GatheringRule`. Adoptadas `flag-argument`, `maps-keyed-alike`, `named-by-text` y `handed-out-whole` y después otras seis (39 reglas; cerco tuvo que cumplirlas, §13.5, §13.7 y §13.8 del plan); 10 candidatas con ficha. `Chain` y `Project.typeOf` siguen `a.b()` y campos heredados hasta su tipo. Un modelo número doce, `hierarchy-without-is-a`. Command como lectura de las decisiones. `survey -Dcerco.rules=all` y su tabla de modelo que falta por módulo. Los hallazgos de las 35 reglas de 0.14.0 no cambian (10.619 en oozx, línea por línea). Estado en §13 de `doc/plan-smells-de-modelo.md`; 149 tests |
-| | 0.35.0 | Refactor de diseño de cerco sobre sí mismo (`wiki/plans/cerco-oop-refactor-plan.md`, 16 fases), con los hallazgos, la metadata, los formatos en disco, los reportes y los mensajes fijados byte a byte por goldens sobre un corpus congelado antes de tocar nada. Claves y sitios como valores (`Key`, `Where`); IO en un paquete `io` y rutas sólo en `Layout`; un protocolo de corrida (`Harvest`) y un `Ledger` por regla (contado, con techo o sólo firmado); el alcance polimórfico (`FullScope`/`PartialScope`) en vez de un booleano; la metadata de las reglas como dato (`RuleCard`, `RuleCatalog`, `CandidateCatalog`); `Workspace` como raíz de composición; `Engine.run` como pasos con nombre y un `RunLog`; el testigo partido (`DigestBook`, `LooseningRecord`, `Hindsight`); formularios markdown (`form`) y `Candidate`; superficie tipada (`Signature`, `ModulePath`, `Exposure`, `SealStore`); `approve` fuera de Maven (`ApprovalSession`, `Ballot`) y mojos delgados; hooks como objetos (`HookGoal`, `ToolUse`, `Writer`); un vocabulario AST para las reglas (`Spot`, `Method`, `Call`, `FieldRef`, `Accessor`). Ningún hallazgo ni formato cambia. Tres cambios visibles chicos: un `category:` vacío en `exemptions.yaml` da el mensaje "category must be one of [...]" en vez de tumbar la carga; el contrato de una propuesta de superficie ya no da por nombrado un constructor genérico con varios parámetros de tipo o con cotas (`<K, V>`, `<T extends X>`) por cualquier `new` del test: tiene que construir ese tipo; `refiltered-by-type` ya no corta el detalle cuando la expresión contiene `\|`. `SelfCheckTest` sube a techos 300/35 y suma `dispatch-by-key`. Backlog de reglas candidatas en `wiki/plans/cerco-oop-refactor-backlog-reglas.md`; 400 tests |
+| | 0.35.0 | Refactor de diseño de cerco sobre sí mismo (`wiki/plans/cerco-oop-refactor-plan.md`, 16 fases), con los hallazgos, la metadata, los formatos en disco, los reportes y los mensajes fijados byte a byte por goldens sobre un corpus congelado antes de tocar nada. Claves y sitios como valores (`Key`, `Where`); IO en un paquete `io` y rutas sólo en `Layout`; un protocolo de corrida (`Harvest`) y un `Ledger` por regla (contado, con techo o sólo firmado); el alcance polimórfico (`FullScope`/`PartialScope`) en vez de un booleano; la metadata de las reglas como dato (`RuleCard`, `RuleCatalog`, `CandidateCatalog`); `Workspace` como raíz de composición; `Engine.run` como pasos con nombre y un `RunLog`; el testigo partido (`DigestBook`, `LooseningRecord`, `Hindsight`); formularios markdown (`form`) y `Candidate`; superficie tipada (`Signature`, `ModulePath`, `Exposure`, `SealStore`); `approve` fuera de Maven (`ApprovalSession`, `Ballot`) y mojos delgados; hooks como objetos (`HookGoal`, `ToolUse`, `Writer`); un vocabulario AST para las reglas (`Spot`, `Method`, `Call`, `FieldRef`, `Accessor`). Ningún hallazgo ni formato cambia. Tres cambios visibles chicos: un `category:` vacío en `exemptions.yaml` da el mensaje "category must be one of [...]" en vez de tumbar la carga; el contrato de una propuesta de superficie ya no da por nombrado un constructor genérico con varios parámetros de tipo o con cotas (`<K, V>`, `<T extends X>`) por cualquier `new` del test: tiene que construir ese tipo; `refiltered-by-type` ya no corta el detalle cuando la expresión contiene `\|`. `SelfCheckTest` sube a techos 300/35 y suma `dispatch-by-key`. Backlog de reglas candidatas en `wiki/plans/cerco-oop-refactor-backlog-reglas.md`. Los hooks `quick` y `audit` contestan con JSON y exit 0: la persona ve una línea (`Summary`) y el agente el reporte entero por `additionalContext`; el reporte queda en `target/cerco/<label>.txt` (`wiki/plans/cerco-hook-mensaje-corto-plan.md`); 453 tests |
 
 Los mensajes de commit son largos y cuentan el porqué de cada cambio: `git log` es lectura recomendada.
 
@@ -573,6 +613,8 @@ configurar `<generated>` y firmar.
 12. ~~**Que una regla propuesta por autopsias no pueda quedar olvidada**~~: hecho en 0.5.0 (§3.10, §3.11).
 11. **Exigir arreglos de la baseline al tocar un archivo** que tiene hallazgos congelados, para contrarrestar el
     incentivo de no arreglar deuda vieja que crean las autopsias.
+13. **Una línea para el rojo sólo humano bajo hook**: hoy Maven avisa y pasa, y bajo `-q` nadie lo ve en el chat. Un
+    `systemMessage` de una línea ("cerco: exemptions.yaml needs `mvn cerco:approve`") se lo diría a la persona.
 
 ---
 
