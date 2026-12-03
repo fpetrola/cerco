@@ -87,19 +87,32 @@ class GateVerdictTest {
         + "exemptions or configuration) — details in target/cerco/reactor.txt"), heard.lines);
   }
 
+  /** exemptions.yaml is sealed, so an exemption that covers nothing is a person's to remove: it passes too. */
   @Test
-  void aHookStopsForAProblemTheAgentCanFix() {
+  void aHookLetsPassAStaleExemptionAndTellsThePerson() {
     Heard heard = new Heard();
-    Outcome stale = outcome(List.of(), List.of("exemption #1 covers nothing any more; remove it"));
-    assertEquals(Optional.of("cerco RED in reactor: 1 problem(s) — details in target/cerco/reactor.txt"),
-        verdict(true).told(stale, heard));
-    assertEquals(List.of("error: " + report.render(stale)), heard.lines);
+    String covers = "exemption #1 covers nothing any more; remove it";
+    Outcome stale = outcome(List.of(), List.of(covers), List.of(new Waiting("exemptions", covers)));
+    assertEquals(Optional.empty(), verdict(true).told(stale, heard));
+    assertEquals(List.of("warn: " + report.render(stale).strip(), "warn: cerco: nothing here is the agent's to "
+        + "fix, so the hook lets this pass; the build will not until a human signs with `mvn cerco:approve`",
+        "error: " + MavenOutput.NOTICE + "cerco RED in reactor: waits for you: `mvn cerco:approve` (exemptions) — "
+        + "details in target/cerco/reactor.txt"), heard.lines);
   }
 
   @Test
-  void aHookStopsWhenAPersonsProblemComesWithOneTheAgentCanFix() {
+  void aHookStopsForAProblemNoPersonWaitsFor() {
     Heard heard = new Heard();
-    Outcome mixed = outcome(List.of(), List.of("exemptions.yaml is not approved", "exemption #1 covers nothing"),
+    Outcome other = outcome(List.of(), List.of("a problem no person waits for"));
+    assertEquals(Optional.of("cerco RED in reactor: 1 problem(s) — details in target/cerco/reactor.txt"),
+        verdict(true).told(other, heard));
+    assertEquals(List.of("error: " + report.render(other)), heard.lines);
+  }
+
+  @Test
+  void aHookStopsWhenAPersonsProblemComesWithOneNoPersonWaitsFor() {
+    Heard heard = new Heard();
+    Outcome mixed = outcome(List.of(), List.of("exemptions.yaml is not approved", "a problem no person waits for"),
         List.of(new Waiting("unsigned exemptions or configuration", "exemptions.yaml is not approved")));
     assertEquals(Optional.of("cerco RED in reactor: waits for you: `mvn cerco:approve` (unsigned exemptions or "
         + "configuration); 1 other problem(s) — details in target/cerco/reactor.txt"), verdict(true).told(mixed, heard));

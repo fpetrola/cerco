@@ -55,4 +55,19 @@ class ExemptionStepTest {
     assertFalse(signed.valid());
     assertTrue(step.applied(signed, List.of(fresh), new FullScope("all", List.of())).exempted().isEmpty());
   }
+
+  /** What is wrong in exemptions.yaml itself is a person's to mend: the file is sealed. */
+  @Test
+  void aWrongExemptionWaitsForAPerson(@TempDir Path root) throws IOException {
+    Path exemptions = new Layout(root).exemptions();
+    Files.createDirectories(exemptions.getParent());
+    Files.writeString(exemptions, "exemptions:\n  - rule: no-such-rule\n    target: src/main/java/p/A.java\n"
+        + "    reason: a reason long enough to be read as one\n    category: migration\n    until: 2027-01-01\n");
+    RunLog log = new RunLog();
+    step(root).signed(log);
+    List<String> wrong = log.problems().stream().filter(problem -> problem.startsWith("exemption #1")).toList();
+    assertEquals(1, wrong.size(), log.problems().toString());
+    assertTrue(log.forPerson().contains(new Waiting("exemptions", wrong.get(0))), log.forPerson().toString());
+    assertEquals(log.problems().size(), log.forPerson().size(), log.forPerson().toString());
+  }
 }

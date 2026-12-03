@@ -201,6 +201,43 @@ class EngineTest {
     assertTrue(signed.notes().get(0).contains("expires in"));
   }
 
+  /** A signed exemptions.yaml with this entry, the code as given; what the full run says. */
+  private Outcome signedExemption(Path root, String code, String limit) throws IOException {
+    write(root, "A.java", CLEAN.replace("class B", "class A"));
+    Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
+    Engine engine = workspace.engine();
+    engine.freeze(whole(root));
+    write(root, "A.java", code);
+    Path yaml = root.resolve(".cerco/sealed/exemptions.yaml");
+    Files.writeString(yaml, """
+        exemptions:
+          - rule: no-switch
+            target: src/main/java/p/**
+            reason: a reason that is certainly long enough to count
+            category: migration
+        """ + "    " + limit + "\n");
+    Approval.of(Optional.of(new Digest(Files.readAllBytes(yaml)).hex()), Optional.empty(), "fernando",
+        LocalDate.of(2026, 11, 9)).write(workspace.signing().approvalFile());
+    return engine.run(whole(root));
+  }
+
+  /** exemptions.yaml is sealed: what is wrong with an exemption only a person mends, so it waits for one. */
+  @Test
+  void anExemptionThatCoversNothingWaitsForAPerson(@TempDir Path root) throws IOException {
+    Outcome stale = signedExemption(root, CLEAN.replace("class B", "class A"), "until: 2027-01-01");
+    assertTrue(stale.problems().get(0).contains("covers nothing"), stale.problems().toString());
+    assertEquals(List.of(new Waiting("exemptions", stale.problems().get(0))), stale.forPerson());
+    assertTrue(stale.onlyAPersonCanClear(), stale.toString());
+  }
+
+  @Test
+  void anExpiredExemptionWaitsForAPerson(@TempDir Path root) throws IOException {
+    Outcome expired = signedExemption(root, SWITCHY, "until: 2026-11-01");
+    assertTrue(expired.problems().get(0).contains("expired"), expired.problems().toString());
+    assertEquals(List.of(new Waiting("exemptions", expired.problems().get(0))), expired.forPerson());
+    assertTrue(expired.onlyAPersonCanClear(), expired.toString());
+  }
+
   @Test
   void aNonDefaultConfigurationNeedsASignatureToo(@TempDir Path root) throws IOException {
     write(root, "A.java", CLEAN.replace("class B", "class A"));

@@ -42,7 +42,7 @@ public final class Engine {
     List<Finding> awaiting = surface.awaiting(unsigned, scope, log);
     List<Finding> fresh = new ArrayList<>(applied.remaining());
     unsigned.stream().filter(finding -> !awaiting.contains(finding)).forEach(fresh::add);
-    log.problemEach(applied.problems());
+    log.waitEach(Signed.EXEMPTIONS, applied.problems());
     log.noteEach(applied.notes());
     witnessing.witnessed(scope, pass.digests(), log);
     long millis = (System.nanoTime() - start) / 1_000_000;

@@ -168,10 +168,11 @@ firma válida, las entradas de la baseline que una excepción cubre **salen** de
 cubiertos por ella (`engine/Signed.releases`, `baseline/FullRetention`). La deuda tolerada en silencio pasa a ser decisión
 explícita con motivo y vencimiento. Ojo: si después la excepción vence, la corrida es roja por el *problema*
 "exemption … expired", pero los hallazgos siguen listados como exceptuados (`Exempting` los cubre igual) y no vuelven
-a la baseline. El vencimiento no se registra como algo que espera a una persona (`RunLog.waits`), así que bajo hook
-es un rojo común: el `Stop` bloquea una vez con la línea y el reporte, y si vuelve con el mismo rojo la sesión termina
-con la línea para la persona (`LastStop`, §4.2). Lo mismo una excepción que ya no cubre nada y las fallas propias de
-`exemptions.yaml`. Renovar o quitar sigue siendo decisión humana.
+a la baseline. `exemptions.yaml` está en `.cerco/sealed/` y el agente no puede tocarlo, así que todo problema de las
+excepciones espera a una persona (`RunLog.waits` con `exemptions`): vencida o pasada de presupuesto, una que ya no
+cubre nada, el tope superado, el archivo ilegible o una entrada mal escrita. Como no hay hallazgos *nuevos*, el hook
+lo trata como rojo humano (§3.8): deja pasar y le muestra la línea a la persona; sólo el build y la CI quedan rojos.
+Renovar o quitar es decisión humana.
 
 ### 3.7 Firma (`approve`)
 
@@ -193,11 +194,12 @@ diferencia (techos, sufijos, prefijos de fábrica, globs de generado, tope de ex
 ### 3.8 Rojo humano
 
 Si no hay hallazgos nuevos ni autopsias debidas y **todo** problema es de los que sólo una persona destraba (los que
-el paso que los dice registra con `RunLog.waits`: excepciones o configuración sin firma, propuesta de superficie
-completa, autopsia `none:`, cambio de baseline; `Outcome.onlyAPersonCanClear()`), bajo `-Dcerco.hook=true` el hook
+el paso que los dice registra con `RunLog.waits`: excepciones o configuración sin firma, cualquier falla de las
+excepciones, propuesta de superficie completa, autopsia `none:`, cambio de baseline; `Outcome.onlyAPersonCanClear()`), bajo `-Dcerco.hook=true` el hook
 **deja terminar** y le muestra a la persona la línea de `Summary` (§4.2): no hay código que arreglar y `.cerco/sealed/`
-no es del agente. El build sigue rojo. Con un solo problema más que no espere a una persona (una excepción que ya no
-cubre nada, una vencida, una falla de `exemptions.yaml`) es un rojo común también bajo hook. Nació de un `Stop` que
+no es del agente. El build sigue rojo. Hoy todo problema que dice el motor espera a una persona, así que lo que el hook
+no deja pasar son los hallazgos nuevos y las autopsias debidas; un problema que no espere a una persona (ninguno lo
+hace hoy) también sería un rojo común bajo hook. Nació de un `Stop` que
 entraba en bucle diciéndole "Fix the code" a un agente que no tenía código que arreglar.
 
 ### 3.9 Código generado y alcance de fuentes
@@ -473,7 +475,8 @@ cerco RED in <label>: waits for you: `mvn cerco:approve` (<qué>, ...); <hallazg
 Primero lo que solo una persona destraba: los problemas que el paso que los dice registra como de una persona
 (`RunLog.waits`, que da un `Waiting(what, problem)` en `Outcome.forPerson`), sin leer su texto: `surface proposal`
 (la propuesta completa), `unsigned exemptions or configuration` (firma de exemptions.yaml o de la configuración del
-pom), `autopsy with no rule` (autopsia `none:`) y `baseline change` (reglas que ya no están, defaults cambiados,
+pom), `exemptions` (una excepción vencida, pasada de presupuesto o que ya no cubre nada, y las fallas del archivo: tope,
+ilegible, entrada mal escrita), `autopsy with no rule` (autopsia `none:`) y `baseline change` (reglas que ya no están, defaults cambiados,
 hallazgos que una regla dejó de ver). Cada `<qué>` se nombra una vez. Después los hallazgos nuevos: uno o dos se
 nombran `<regla> <Archivo>.java:<línea>` (nombre simple del archivo); más, `<n> new finding(s) in <f> file(s) (<k>
 <regla>, ... las 4 con más hallazgos, +N more)`. Luego las autopsias debidas y los demás problemas (`other` cuando
