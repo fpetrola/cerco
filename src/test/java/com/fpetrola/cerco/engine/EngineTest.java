@@ -226,7 +226,7 @@ class EngineTest {
   void anExemptionThatCoversNothingWaitsForAPerson(@TempDir Path root) throws IOException {
     Outcome stale = signedExemption(root, CLEAN.replace("class B", "class A"), "until: 2027-01-01");
     assertTrue(stale.problems().get(0).contains("covers nothing"), stale.problems().toString());
-    assertEquals(List.of(new Waiting("exemptions", stale.problems().get(0))), stale.forPerson());
+    assertEquals(List.of(new Waiting(Waiting.EXEMPTIONS, stale.problems().get(0))), stale.forPerson());
     assertTrue(stale.onlyAPersonCanClear(), stale.toString());
   }
 
@@ -234,7 +234,7 @@ class EngineTest {
   void anExpiredExemptionWaitsForAPerson(@TempDir Path root) throws IOException {
     Outcome expired = signedExemption(root, SWITCHY, "until: 2026-11-01");
     assertTrue(expired.problems().get(0).contains("expired"), expired.problems().toString());
-    assertEquals(List.of(new Waiting("exemptions", expired.problems().get(0))), expired.forPerson());
+    assertEquals(List.of(new Waiting(Waiting.EXEMPTIONS, expired.problems().get(0))), expired.forPerson());
     assertTrue(expired.onlyAPersonCanClear(), expired.toString());
   }
 

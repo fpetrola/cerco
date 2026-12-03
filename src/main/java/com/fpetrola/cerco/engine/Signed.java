@@ -18,8 +18,6 @@ import java.util.List;
  * becomes an exempted one, visibly, and the baseline shrinks by it.
  */
 final class Signed {
-  /** What a fault of an exemption, or of the file that holds them, waits for, said short. */
-  static final String EXEMPTIONS = "exemptions";
   private final List<Exemption> exemptions;
   private final List<String> wrong;
   private final List<String> unsigned;
@@ -42,7 +40,7 @@ final class Signed {
    * sealed, so only one mends it, and only one signs.
    */
   void told(RunLog log) {
-    log.waitEach(EXEMPTIONS, wrong);
+    log.waitEach(Waiting.EXEMPTIONS, wrong);
     log.waitEach("unsigned exemptions or configuration", unsigned);
   }
 

@@ -5,7 +5,8 @@ import java.util.List;
 
 /**
  * What one run has to tell besides its findings, as each step says it: notes, which inform, and problems, which only a
- * person settles and keep the run from being green. Each in the order it was said, which is the order of the report.
+ * person settles and keep the run from being green; each problem is said with what it waits for. Each in the order it
+ * was said, which is the order of the report.
  */
 final class RunLog {
   private final List<String> notes = new ArrayList<>();
@@ -18,14 +19,6 @@ final class RunLog {
 
   void noteEach(List<String> some) {
     notes.addAll(some);
-  }
-
-  void problem(String problem) {
-    problems.add(problem);
-  }
-
-  void problemEach(List<String> some) {
-    problems.addAll(some);
   }
 
   /** A problem only a person clears with `mvn cerco:approve`, and what it is, said short. */

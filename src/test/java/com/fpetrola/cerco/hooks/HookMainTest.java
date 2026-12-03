@@ -242,7 +242,7 @@ class HookMainTest {
 
   /** What Maven says under -q when the gate passes only because a person must sign: the marked line, exit 0. */
   private static String waits() {
-    return "echo '[ERROR] " + MavenOutput.NOTICE + SUMMARY + "'\nexit 0\n";
+    return "echo '[ERROR] " + "cerco hook notice: " + SUMMARY + "'\nexit 0\n";
   }
 
   private static void assertOnlyThePersonIsTold(Run run) {

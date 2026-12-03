@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.engine.Waiting;
-import com.fpetrola.cerco.hooks.MavenOutput;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Layout;
@@ -83,7 +82,7 @@ class GateVerdictTest {
     assertEquals(Optional.empty(), verdict(true).told(unsigned, heard));
     assertEquals(List.of("warn: " + report.render(unsigned).strip(), "warn: cerco: nothing here is the agent's to "
         + "fix, so the hook lets this pass; the build will not until a human signs with `mvn cerco:approve`",
-        "error: " + MavenOutput.NOTICE + "cerco RED in reactor: waits for you: `mvn cerco:approve` (unsigned "
+        "error: " + "cerco hook notice: " + "cerco RED in reactor: waits for you: `mvn cerco:approve` (unsigned "
         + "exemptions or configuration) — details in target/cerco/reactor.txt"), heard.lines);
   }
 
@@ -92,12 +91,13 @@ class GateVerdictTest {
   void aHookLetsPassAStaleExemptionAndTellsThePerson() {
     Heard heard = new Heard();
     String covers = "exemption #1 covers nothing any more; remove it";
-    Outcome stale = outcome(List.of(), List.of(covers), List.of(new Waiting("exemptions", covers)));
+    Outcome stale = outcome(List.of(), List.of(covers), List.of(new Waiting(Waiting.EXEMPTIONS, covers)));
     assertEquals(Optional.empty(), verdict(true).told(stale, heard));
     assertEquals(List.of("warn: " + report.render(stale).strip(), "warn: cerco: nothing here is the agent's to "
-        + "fix, so the hook lets this pass; the build will not until a human signs with `mvn cerco:approve`",
-        "error: " + MavenOutput.NOTICE + "cerco RED in reactor: waits for you: `mvn cerco:approve` (exemptions) — "
-        + "details in target/cerco/reactor.txt"), heard.lines);
+        + "fix, so the hook lets this pass; the build will not until a human edits exemptions.yaml and signs with "
+        + "`mvn cerco:approve`", "error: " + "cerco hook notice: " + "cerco RED in reactor: waits for you: edit "
+        + "exemptions.yaml, then `mvn cerco:approve` (exemptions) — details in target/cerco/reactor.txt"),
+        heard.lines);
   }
 
   @Test

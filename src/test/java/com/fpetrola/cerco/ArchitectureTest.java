@@ -15,13 +15,13 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The hooks run from the bare plugin jar, with nothing but the JDK on the class path: what they reach (hooks, json,
- * io, and model.Layout) names no library and no other part of cerco. A test and not a rule: it says where cerco's own
- * packages stand, not how a project should be designed.
+ * io, model.Layout and model.HookNotice) names no library and no other part of cerco. A test and not a rule: it says
+ * where cerco's own packages stand, not how a project should be designed.
  */
 class ArchitectureTest {
   private static final Path MAIN = Path.of("src/main/java/com/fpetrola/cerco");
-  /** The packages the hooks reach whole, and the one type of another they reach. */
-  private static final Set<String> REACHED = Set.of("hooks", "json", "io", "model.Layout");
+  /** The packages the hooks reach whole, and the two types of another they reach. */
+  private static final Set<String> REACHED = Set.of("hooks", "json", "io", "model.Layout", "model.HookNotice");
   private static final Path LAYOUT = MAIN.resolve("model/Layout.java");
   private static final List<String> LIBRARIES = List.of("com.fasterxml", "org.yaml", "com.github.javaparser",
       "org.apache.maven");
@@ -35,7 +35,8 @@ class ArchitectureTest {
         each.filter(file -> file.toString().endsWith(".java")).sorted().forEach(files::add);
       }
     }
-    files.add(LAYOUT);
+    REACHED.stream().filter(name -> name.contains(".")).sorted()
+        .forEach(type -> files.add(MAIN.resolve(type.replace('.', '/') + ".java")));
     return files;
   }
 

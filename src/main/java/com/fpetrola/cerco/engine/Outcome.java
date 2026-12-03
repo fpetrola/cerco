@@ -33,6 +33,11 @@ public record Outcome(String label, int parsed, List<Finding> fresh, List<Findin
     return !green() && fresh.isEmpty() && owed.isEmpty() && otherProblems().isEmpty();
   }
 
+  /** The files a person edits before signing for what waits for them, each once, in the order they first wait. */
+  public List<String> editedFirst() {
+    return forPerson.stream().flatMap(waiting -> waiting.editedFirst().stream()).distinct().toList();
+  }
+
   /** Whether a note of this run says this. */
   public boolean noted(String said) {
     return notes.stream().anyMatch(note -> note.contains(said));

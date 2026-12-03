@@ -340,7 +340,8 @@ y su respuesta; `HookMain` busca el del primer argumento en una lista.
   - Verde: nada en stdout, exit 0 (y `audit` borra `LastStop`).
   - Rojo sólo humano (§3.8): el mojo pasa, pero Maven corre con `-q` y sus `[WARNING]` no llegan; por eso
     `GateVerdict` dice además la línea de `Summary` como error (lo único que `-q` deja pasar) con la marca
-    `MavenOutput.NOTICE` (`cerco hook notice: `). Con exit 0, `MavenRun` busca esa línea (`MavenOutput.notice()`) y el
+    de `model.HookNotice` (`cerco hook notice: `), el único tipo que comparten el gate y el hook. Con exit 0,
+    `MavenRun` busca esa línea (`MavenOutput.notice()`, que la lee con `HookNotice.parse`) y el
     `GateRun` verde la lleva como veredicto; `quick` y `audit` contestan `HookReply.notice`: sólo `systemMessage` con la
     línea, sin bloquear ni contexto para el agente (`audit` borra `LastStop` igual que en verde). Un verde sin marca
     no imprime nada.
@@ -403,7 +404,7 @@ de "arreglar" todo.
 
 | paquete | qué tiene |
 |---|---|
-| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Ledger`, `LedgerShelf`, `Bookkeeping` (`Counted`, `Ceilinged`, `SignedOnly`), `Narrowing`, `Retention` (interfaz; `FullRetention`/`PartialRetention` en `baseline`), `Settled`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `Frozen` (las claves que la baseline congeló de una regla, sin leer su archivo), `Digest` (SHA-256) |
+| `model` | `SourceFile` (ruta absoluta + nombre relativo a la raíz), `ParsedFile`, `Finding`, `Measure`, `Harvest` (`FoundHarvest`, `MeasuredHarvest`: lo que produjo una corrida de una regla), `Ledger`, `LedgerShelf`, `Bookkeeping` (`Counted`, `Ceilinged`, `SignedOnly`), `Narrowing`, `Retention` (interfaz; `FullRetention`/`PartialRetention` en `baseline`), `Settled`, `Key` (la clave de un hallazgo), `Where` (archivo, línea y miembro de un sitio), `Settings`, `MissingModel`, `Reading` (la hipótesis elegida para un hallazgo), `Layout` (dónde guarda cerco cada archivo: `.cerco/` y `target/cerco`), `HookNotice` (la línea marcada con que el gate, cuando el hook deja pasar, le pasa el resumen al hook; junto con `Layout`, lo único de `model` que alcanzan los hooks), `Frozen` (las claves que la baseline congeló de una regla, sin leer su archivo), `Digest` (SHA-256) |
 | `project` | `Project` (lo que el proyecto declara: tipos, familias, visitors, módulo), `Declared`, `Family`, `TypeName`/`ImportTable` (de quién es un nombre de tipo), `Names` (con qué tipo se declaró un valor), `Recall` (lo aprendido, guardado para `quick`) |
 | `rules` | `Rule`, `Inspection`, `CollectingRun`, `GatheringRule<S>`, `SiteRule<S>`, `FoundInPlaceRule`, `ProjectRule<S>`, `BudgetRule`, `Spot` (línea y miembro de un nodo, como lo nombran las claves), `Call`, `Method`, `FieldRef`, `DeclaredType`, `Overload`, `Accessor` (las variantes con nombre de setter y getter): el vocabulario AST de las reglas, `Place`, `PackageGraph`, las reglas (45 activas con los defaults, 13 candidatas), `RuleCard` (lo que una regla dice de sí misma), `CardedRule`, `RuleCatalog`, `CandidateCatalog` |
 | `engine` | `Parser`, `Generated`, `SourceTree` (recorrido + globs), `Feed`, `Pass` (una `Inspection` por regla; también la usa `Survey`), `Tally`, `Scope` (`FullScope`, `PartialScope`), `Signing` (excepciones y firma: lo que lee una corrida como `Signed` y lo que escribe `approve`), `Signed`, `Witness` (lo arreglado frente a lo aflojado, §3.11; `LooseningRecord`, `DigestSheet`), `RunLog`, los pasos de la corrida (`Reading`, `Adoption`, `Ledgering`, `ExemptionStep`, `AutopsyDebt`, `SurfaceProposalStep`, `Witnessing`), `Outcome`, `Engine`, `Workspace` (la raíz de composición: arma una vez, desde un `Layout`, la baseline, el catálogo, la firma, las autopsias, el testigo, el sello y los pasos del `Engine`, que los recibe en vez de construirlos; la baseline y el sello no se prestan: `explained(CatalogReading)` y `droppedFromSeal()` son operaciones) |
@@ -469,7 +470,7 @@ Cada corrida (verde o roja, hook o no) escribe ese mismo texto en `target/cerco/
 con la ruta relativa a la raíz. Dice qué bloquea, no solo cuántos:
 
 ```
-cerco RED in <label>: waits for you: `mvn cerco:approve` (<qué>, ...); <hallazgos>; <a> autopsy(ies) owed; <p> [other] problem(s) — details in target/cerco/<label>.txt
+cerco RED in <label>: waits for you: [edit exemptions.yaml, then ]`mvn cerco:approve` (<qué>, ...); <hallazgos>; <a> autopsy(ies) owed; <p> [other] problem(s) — details in target/cerco/<label>.txt
 ```
 
 Primero lo que solo una persona destraba: los problemas que el paso que los dice registra como de una persona
@@ -477,7 +478,11 @@ Primero lo que solo una persona destraba: los problemas que el paso que los dice
 (la propuesta completa), `unsigned exemptions or configuration` (firma de exemptions.yaml o de la configuración del
 pom), `exemptions` (una excepción vencida, pasada de presupuesto o que ya no cubre nada, y las fallas del archivo: tope,
 ilegible, entrada mal escrita), `autopsy with no rule` (autopsia `none:`) y `baseline change` (reglas que ya no están, defaults cambiados,
-hallazgos que una regla dejó de ver). Cada `<qué>` se nombra una vez. Después los hallazgos nuevos: uno o dos se
+hallazgos que una regla dejó de ver). Cada `<qué>` se nombra una vez. Firmar no arregla una excepción: cuando hay
+algo de `exemptions` (`Waiting.editedFirst()`, `Outcome.editedFirst()`), la línea pone `edit exemptions.yaml, then` antes
+de `mvn cerco:approve` y el aviso del hook que deja pasar dice `until a human edits exemptions.yaml and signs with`;
+los demás `<qué>` sólo piden la firma. `RunLog` ya no tiene `problem`: todo problema se dice
+con lo que espera. Después los hallazgos nuevos: uno o dos se
 nombran `<regla> <Archivo>.java:<línea>` (nombre simple del archivo); más, `<n> new finding(s) in <f> file(s) (<k>
 <regla>, ... las 4 con más hallazgos, +N more)`. Luego las autopsias debidas y los demás problemas (`other` cuando
 hubo algo para una persona; `Outcome.otherProblems()`, la única cuenta de los problemas que no esperan a una persona;

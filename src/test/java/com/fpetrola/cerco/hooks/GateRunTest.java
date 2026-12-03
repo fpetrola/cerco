@@ -20,7 +20,7 @@ class GateRunTest {
 
   @Test
   void aGateThatPassesForAPersonCarriesTheLineAsANotice() {
-    GateRun run = GateRun.passed(new MavenOutput("[WARNING] hidden\n[ERROR] " + MavenOutput.NOTICE
+    GateRun run = GateRun.passed(new MavenOutput("[WARNING] hidden\n[ERROR] cerco hook notice: "
         + "cerco RED in reactor: waits for you — details in target/cerco/reactor.txt\n"));
     assertTrue(run.green());
     assertEquals("", run.report());

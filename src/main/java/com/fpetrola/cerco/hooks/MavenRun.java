@@ -5,7 +5,8 @@ import java.nio.file.Path;
 
 /**
  * Maven running a gate goal of the project at the root, offline and quiet, fed the hook's input. What comes back is
- * the {@link GateRun}: green when Maven exits 0 (with the line it marked for the person, if any), otherwise its output read as the report and the verdict.
+ * the {@link GateRun}: green when Maven exits 0 (with the line it marked for the person, if any), otherwise its output
+ * read as the report and the verdict.
  */
 public record MavenRun(String maven, Path root) {
   /**

@@ -62,7 +62,9 @@ public record Summary(Outcome outcome, String where) {
     List<String> parts = new ArrayList<>();
     List<Waiting> forPerson = outcome.forPerson();
     if (!forPerson.isEmpty()) {
-      parts.add("waits for you: `mvn cerco:approve` (" + String.join(", ",
+      List<String> edited = outcome.editedFirst();
+      String first = edited.isEmpty() ? "" : "edit " + String.join(", ", edited) + ", then ";
+      parts.add("waits for you: " + first + "`mvn cerco:approve` (" + String.join(", ",
           new LinkedHashSet<>(forPerson.stream().map(Waiting::what).toList())) + ")");
     }
     if (!outcome.fresh().isEmpty()) {

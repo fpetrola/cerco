@@ -81,6 +81,15 @@ class SummaryTest {
         + "configuration); 1 other problem(s) — details in " + WHERE, line(waits));
   }
 
+  /** Signing alone mends no exemption: the file is edited first, and the line says so. */
+  @Test
+  void whatAnExemptionWaitsForIsAnEditThenTheSignature() {
+    Outcome waits = outcome(List.of(), List.of(), List.of(), List.of(new Waiting(Waiting.EXEMPTIONS, "expired"),
+        new Waiting("surface proposal", PROPOSAL)));
+    assertEquals("cerco RED in quick: waits for you: edit exemptions.yaml, then `mvn cerco:approve` (exemptions, "
+        + "surface proposal) — details in " + WHERE, line(waits));
+  }
+
   @Test
   void thePartsThatAreZeroAreLeftOut() {
     Outcome owing = outcome(List.of(), List.of(new Owed("id", "no-switch", "form.md", List.of())), List.of());

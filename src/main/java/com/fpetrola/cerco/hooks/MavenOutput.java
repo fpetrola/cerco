@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.hooks;
 
+import com.fpetrola.cerco.model.HookNotice;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -7,14 +8,11 @@ import java.util.regex.Pattern;
 /**
  * Maven's failure output with the launcher's boilerplate removed, so what the agent reads is the gate's report, and
  * the failure's own message without Maven's prefix (the only text there is when the plugin itself broke). When the gate
- * passes only because what is red waits for a person, its one marked line is the notice for that person.
+ * passes only because what is red waits for a person, its one {@link HookNotice} line is the notice for that
+ * person.
  */
 public record MavenOutput(String raw) {
-  /**
-   * What starts the line a gate run under a hook says, as an error so Maven's -q lets it through, when it passes
-   * though red because only a person can clear it; the rest of the line is the summary.
-   */
-  public static final String NOTICE = "cerco hook notice: ";
+
   private static final List<String> BOILERPLATE = List.of(
       "To see the full stack trace", "Re-run Maven using", "For more information about the errors",
       "cwiki.apache.org", "[ERROR] -> ", "[ERROR] \n",
@@ -51,10 +49,7 @@ public record MavenOutput(String raw) {
   public String notice() {
     String notice = "";
     for (String line : raw.split("\n")) {
-      String said = unprefixed(line);
-      if (said.startsWith(NOTICE)) {
-        notice = said.substring(NOTICE.length()).strip();
-      }
+      notice = HookNotice.parse(unprefixed(line)).map(HookNotice::summary).orElse(notice);
     }
     return notice;
   }

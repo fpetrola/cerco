@@ -67,7 +67,7 @@ class ExemptionStepTest {
     step(root).signed(log);
     List<String> wrong = log.problems().stream().filter(problem -> problem.startsWith("exemption #1")).toList();
     assertEquals(1, wrong.size(), log.problems().toString());
-    assertTrue(log.forPerson().contains(new Waiting("exemptions", wrong.get(0))), log.forPerson().toString());
+    assertTrue(log.forPerson().contains(new Waiting(Waiting.EXEMPTIONS, wrong.get(0))), log.forPerson().toString());
     assertEquals(log.problems().size(), log.forPerson().size(), log.forPerson().toString());
   }
 }

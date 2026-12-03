@@ -81,7 +81,7 @@ class MavenOutputTest {
 
   @Test
   void aMarkedLineIsTheNoticeOfAGateThatPassed() {
-    assertEquals("cerco RED in quick: waits for you", new MavenOutput("[WARNING] a report\n[ERROR] " + MavenOutput.NOTICE
+    assertEquals("cerco RED in quick: waits for you", new MavenOutput("[WARNING] a report\n[ERROR] cerco hook notice: "
         + "cerco RED in quick: waits for you\n").notice());
     assertEquals("", new MavenOutput("[INFO] cerco GREEN\n").notice());
   }
