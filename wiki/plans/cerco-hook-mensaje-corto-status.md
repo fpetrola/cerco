@@ -1,7 +1,7 @@
 # Estado: mensaje corto del hook
 
-- **Current Phase**: Implementation (F1)
-- **Plan Phases**: 1 de 6
+- **Current Phase**: Review (F3)
+- **Plan Phases**: 3 de 6
 - **Last Action**: F0 experimentos del lado modelo hechos (cerco-hook-mensaje-corto-f0-resultados.md): P1 para quick, S1 para audit
 - **Next Action**: F1; el chequeo visual del usuario se hace en la prueba de punta a punta de F5
 
@@ -14,8 +14,8 @@ Decisiones del usuario: se ve en la terminal de Claude Code; el agente recibe el
 | Fase | Objetivo | Estado |
 |---|---|---|
 | F0 | Experimento: qué canal ve cada uno | ✅ Completa (chequeo visual diferido a F5) |
-| F1 | Layout.text y Summary de una línea | 🔄 En curso — implementando |
-| F2 | El mojo escribe el .txt; en modo hook falla con el resumen | ⬜ Pendiente |
-| F3 | Lado hook: verdict, GateRun, HookReply, Excerpt | ⬜ Pendiente |
+| F1 | Layout.text y Summary de una línea | ✅ Aprobada y commiteada |
+| F2 | El mojo escribe el .txt; en modo hook falla con el resumen | ✅ Aprobada y commiteada |
+| F3 | Lado hook: verdict, GateRun, HookReply, Excerpt | 🔄 En curso — en revisión |
 | F4 | Quick/Audit responden JSON y salen con 0 | ⬜ Pendiente |
 | F5 | Docs y prueba de punta a punta | ⬜ Pendiente |
