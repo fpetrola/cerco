@@ -6,7 +6,7 @@ import com.fpetrola.cerco.engine.Workspace;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.report.ConsoleReport;
 import com.fpetrola.cerco.report.GateVerdict;
-import com.fpetrola.cerco.report.JsonReport;
+import com.fpetrola.cerco.report.ReportFiles;
 import com.fpetrola.cerco.surface.Reach;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -150,13 +150,12 @@ public abstract class AbstractCercoMojo extends AbstractMojo {
     guard.freezeIfAbsent(context.scopes(), new LogVoice(getLog()));
   }
 
-  /** Runs the gate over the scope, writes the JSON report, says the verdict and fails the build when it is red. */
+  /** Runs the gate over the scope, writes the JSON and text reports, says the verdict and fails the build when it is red. */
   protected void gate(Scope scope) throws MojoFailureException {
     Workspace workspace = context.workspace();
     Outcome outcome = workspace.engine().run(scope);
-    new JsonReport().write(outcome, context.layout().report(outcome.label()));
-    Optional<String> refusal = new GateVerdict(new ConsoleReport(workspace.rules(), workspace.modelsByRule()), hook)
-        .told(outcome, new LogVoice(getLog()));
+    Optional<String> refusal = new GateVerdict(new ConsoleReport(workspace.rules(), workspace.modelsByRule()), hook,
+        new ReportFiles(context.layout())).told(outcome, new LogVoice(getLog()));
     if (refusal.isPresent()) {
       throw new MojoFailureException(refusal.get());
     }
