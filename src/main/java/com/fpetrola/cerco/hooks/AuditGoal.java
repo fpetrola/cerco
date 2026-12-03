@@ -1,9 +1,7 @@
 package com.fpetrola.cerco.hooks;
 
 import com.fpetrola.cerco.json.JsonQuote;
-import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 
 /**
  * The audit at the end of a turn blocks while the agent has something to do. Coming back from a block with the
@@ -29,10 +27,9 @@ final class AuditGoal implements HookGoal {
 
   @Override
   public int answer(String input) {
-    ByteArrayOutputStream report = new ByteArrayOutputStream();
-    int code = maven.run(name(), input, new PrintStream(report, true, StandardCharsets.UTF_8));
-    String text = report.toString(StandardCharsets.UTF_8);
-    if (code == 0) {
+    GateRun run = maven.run(name(), input);
+    String text = run.report();
+    if (run.green()) {
       last.clear();
       return 0;
     }
@@ -44,6 +41,6 @@ final class AuditGoal implements HookGoal {
     }
     last.blockedWith(text);
     err.print(text);
-    return code;
+    return 2;
   }
 }

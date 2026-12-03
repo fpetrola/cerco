@@ -22,6 +22,14 @@ final class QuickGoal implements HookGoal {
 
   @Override
   public int answer(String input) {
-    return HookInput.parse(input).use().mayChangeJava() ? maven.run(name(), input, err) : 0;
+    if (!HookInput.parse(input).use().mayChangeJava()) {
+      return 0;
+    }
+    GateRun run = maven.run(name(), input);
+    if (run.green()) {
+      return 0;
+    }
+    err.print(run.report());
+    return 2;
   }
 }
