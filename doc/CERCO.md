@@ -168,8 +168,10 @@ firma válida, las entradas de la baseline que una excepción cubre **salen** de
 cubiertos por ella (`engine/Signed.releases`, `baseline/FullRetention`). La deuda tolerada en silencio pasa a ser decisión
 explícita con motivo y vencimiento. Ojo: si después la excepción vence, la corrida es roja por el *problema*
 "exemption … expired", pero los hallazgos siguen listados como exceptuados (`Exempting` los cubre igual) y no vuelven
-a la baseline; como no hay hallazgos *nuevos*, el hook lo trata como rojo humano (§3.8) y deja pasar, y sólo el
-build y la CI quedan rojos. Es coherente con "renovar o quitar es decisión humana", pero conviene saberlo.
+a la baseline. El vencimiento no se registra como algo que espera a una persona (`RunLog.waits`), así que bajo hook
+es un rojo común: el `Stop` bloquea una vez con la línea y el reporte, y si vuelve con el mismo rojo la sesión termina
+con la línea para la persona (`LastStop`, §4.2). Lo mismo una excepción que ya no cubre nada y las fallas propias de
+`exemptions.yaml`. Renovar o quitar sigue siendo decisión humana.
 
 ### 3.7 Firma (`approve`)
 
@@ -190,10 +192,13 @@ diferencia (techos, sufijos, prefijos de fábrica, globs de generado, tope de ex
 
 ### 3.8 Rojo humano
 
-Si no hay hallazgos nuevos y lo único rojo es algo que sólo una persona puede resolver (excepciones sin firma,
-configuración sin firma, una excepción vencida), bajo `-Dcerco.hook=true` el hook avisa y **deja terminar**: no hay
-código que arreglar y `.cerco/` no es del agente. El build sigue rojo. Nació de un `Stop` que entraba en bucle
-diciéndole "Fix the code" a un agente que no tenía código que arreglar.
+Si no hay hallazgos nuevos ni autopsias debidas y **todo** problema es de los que sólo una persona destraba (los que
+el paso que los dice registra con `RunLog.waits`: excepciones o configuración sin firma, propuesta de superficie
+completa, autopsia `none:`, cambio de baseline; `Outcome.onlyAPersonCanClear()`), bajo `-Dcerco.hook=true` el hook
+**deja terminar** y le muestra a la persona la línea de `Summary` (§4.2): no hay código que arreglar y `.cerco/sealed/`
+no es del agente. El build sigue rojo. Con un solo problema más que no espere a una persona (una excepción que ya no
+cubre nada, una vencida, una falla de `exemptions.yaml`) es un rojo común también bajo hook. Nació de un `Stop` que
+entraba en bucle diciéndole "Fix the code" a un agente que no tenía código que arreglar.
 
 ### 3.9 Código generado y alcance de fuentes
 
@@ -331,6 +336,12 @@ y su respuesta; `HookMain` busca el del primer argumento en una lista.
     línea): sólo `systemMessage` = "cerco is still red with the report the agent was stopped with; the session ends
     here for a person: <línea>". La sesión termina sin bucle; la persona ve una línea, no el reporte otra vez.
   - Verde: nada en stdout, exit 0 (y `audit` borra `LastStop`).
+  - Rojo sólo humano (§3.8): el mojo pasa, pero Maven corre con `-q` y sus `[WARNING]` no llegan; por eso
+    `GateVerdict` dice además la línea de `Summary` como error (lo único que `-q` deja pasar) con la marca
+    `MavenOutput.NOTICE` (`cerco hook notice: `). Con exit 0, `MavenRun` busca esa línea (`MavenOutput.notice()`) y el
+    `GateRun` verde la lleva como veredicto; `quick` y `audit` contestan `HookReply.notice`: sólo `systemMessage` con la
+    línea, sin bloquear ni contexto para el agente (`audit` borra `LastStop` igual que en verde). Un verde sin marca
+    no imprime nada.
 - `Excerpt` recorta el reporte para `additionalContext`: Claude Code acepta hasta 10.000 caracteres y, pasado el tope,
   guarda el texto en un archivo y pasa un adelanto de 2.000, peor que recortar acá. Si no cabe en 9.500, se corta en
   el último fin de línea y se agrega `[cerco cut the report here: <k> of <n> characters shown] <línea>`: el titular va
@@ -433,8 +444,8 @@ decir además de hallazgos (notas y problemas) va a un `RunLog` de la corrida, e
 baseline, siempre sobre el **reactor entero** aunque el goal sea de un módulo.
 
 `AbstractCercoMojo.gate` corre el motor, escribe el JSON y le pasa el `Outcome` a `GateVerdict`, que lo dice con el
-log de Maven y devuelve el motivo con que falla el build si es rojo; bajo `cerco.hook` y sin hallazgos nuevos ni
-autopsias debidas, avisa y pasa (§3.8). Antes, `BaselineGuard` frena si la baseline se borró y congela si no existe. `RootLocator` ubica la raíz: el ancestro más cercano con `.cerco/`, o el
+log de Maven y devuelve el motivo con que falla el build si es rojo; bajo `cerco.hook`, si todo lo rojo espera a una
+persona, avisa, marca la línea para el hook y pasa (§3.8, §4.2). Antes, `BaselineGuard` frena si la baseline se borró y congela si no existe. `RootLocator` ubica la raíz: el ancestro más cercano con `.cerco/`, o el
 directorio desde donde se lanzó Maven.
 
 ### 5.3 Memoria
@@ -466,14 +477,17 @@ pom), `autopsy with no rule` (autopsia `none:`) y `baseline change` (reglas que 
 hallazgos que una regla dejó de ver). Cada `<qué>` se nombra una vez. Después los hallazgos nuevos: uno o dos se
 nombran `<regla> <Archivo>.java:<línea>` (nombre simple del archivo); más, `<n> new finding(s) in <f> file(s) (<k>
 <regla>, ... las 4 con más hallazgos, +N more)`. Luego las autopsias debidas y los demás problemas (`other` cuando
-hubo algo para una persona). Las partes en cero se omiten y la línea no pasa de 300 caracteres (`Summary.LIMIT`): si
-pasaría, las partes se cortan con `…` y la ruta queda. Ejemplo:
+hubo algo para una persona; `Outcome.otherProblems()`, la única cuenta de los problemas que no esperan a una persona;
+el constructor de `Outcome` rechaza con `IllegalArgumentException` un `Waiting` cuyo problema no esté entre los
+problemas). Las partes en cero se omiten y la línea no pasa nunca de 300 caracteres (`Summary.LIMIT`): si pasaría, las
+partes se cortan con `…` y la ruta queda; si el encabezado y la ruta solos ya pasan, se corta el encabezado (el label)
+con `…`, y si la ruta sola pasa, se corta todo. Ningún corte parte un par sustituto. Ejemplo:
 
 ```
 cerco RED in reactor: waits for you: `mvn cerco:approve` (surface proposal); unpromised-member Guia.java:10 — details in target/cerco/reactor.txt
 ```
 
-El reporte de consola y el JSON no cambian: `forPerson` es solo para esta línea. Bajo hook es el mensaje de la falla del mojo; fuera del hook el mensaje sigue siendo
+El reporte de consola y el JSON no cambian: `forPerson` es solo para esta línea. Bajo hook es el mensaje de la falla del mojo (o la línea marcada para la persona cuando el hook deja pasar, §4.2); fuera del hook el mensaje sigue siendo
 "...; the report is above" y la consola no cambia.
 
 ### 5.5 Auto-aplicación
@@ -627,10 +641,9 @@ configurar `<generated>` y firmar.
 12. ~~**Que una regla propuesta por autopsias no pueda quedar olvidada**~~: hecho en 0.5.0 (§3.10, §3.11).
 11. **Exigir arreglos de la baseline al tocar un archivo** que tiene hallazgos congelados, para contrarrestar el
     incentivo de no arreglar deuda vieja que crean las autopsias.
-13. **Una línea para el rojo sólo humano bajo hook**: hoy Maven avisa y pasa, y bajo `-q` nadie lo ve en el chat. Un
-    `systemMessage` de una línea ("cerco: exemptions.yaml needs `mvn cerco:approve`") se lo diría a la persona.
-    Cuando el rojo también tiene algo del agente, la línea de §5.4 ya lo encabeza (`waits for you: ...`); falta el
-    caso en que el hook deja pasar.
+13. ~~**Una línea para el rojo sólo humano bajo hook**~~: hecho. El hook deja pasar sólo cuando todo lo rojo espera a
+    una persona (`Outcome.onlyAPersonCanClear()`) y entonces le muestra la línea de `Summary` como `systemMessage`
+    (marca `cerco hook notice: `, §4.2); cualquier otro rojo bloquea como siempre (§3.8).
 
 ---
 

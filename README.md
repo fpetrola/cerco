@@ -59,8 +59,8 @@ auditoría completa antes de que el agente pueda dar por terminado el trabajo, y
 agente no pueda tocar `.cerco/sealed/` ni los hooks. Cuando el cerco está rojo, el agente recibe el reporte como instrucción
 y no puede seguir hasta arreglarlo; en la pantalla queda una sola línea (`cerco RED in quick: method-length
 Foo.java:12 — details in target/cerco/quick.txt`; primero, si lo hay, lo que espera la firma de una persona:
-``waits for you: `mvn cerco:approve` (surface proposal)``), y el reporte entero, en `target/cerco/<label>.txt`. Si lo único rojo es algo que sólo una persona puede resolver (un archivo de
-excepciones sin firma, una configuración sin firma), el hook lo informa y deja terminar: no hay código que arreglar
+``waits for you: `mvn cerco:approve` (surface proposal)``), y el reporte entero, en `target/cerco/<label>.txt`. Si todo lo rojo es algo que sólo una persona puede resolver (un archivo de
+excepciones sin firma, una configuración sin firma, una propuesta de superficie completa), el hook le muestra esa línea a la persona y deja terminar: no hay código que arreglar
 y `.cerco/sealed/` no es del agente; el build, en cambio, sigue en rojo hasta que alguien firme. Un comando de shell que sólo lee (`cat`, `git diff`, `ls`, `find`, `2>/dev/null`)
 pasa, aunque nombre los archivos del cerco: el guard lee la línea como el shell, comando simple por comando simple, y
 decide por la escritura real, no por la mención.

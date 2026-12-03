@@ -5,7 +5,7 @@ import java.nio.file.Path;
 
 /**
  * Maven running a gate goal of the project at the root, offline and quiet, fed the hook's input. What comes back is
- * the {@link GateRun}: green when Maven exits 0, otherwise its output read as the report and the verdict.
+ * the {@link GateRun}: green when Maven exits 0 (with the line it marked for the person, if any), otherwise its output read as the report and the verdict.
  */
 public record MavenRun(String maven, Path root) {
   /**
@@ -18,7 +18,8 @@ public record MavenRun(String maven, Path root) {
   public GateRun run(String goal, String stdin) {
     Subprocess.Exit exit = new Subprocess(launching(new ProcessBuilder(), goal), "could not run Maven as " + maven,
         "interrupted while waiting for Maven").run(stdin);
-    return exit.code() == 0 ? GateRun.passed() : GateRun.failed(new MavenOutput(exit.output()));
+    MavenOutput output = new MavenOutput(exit.output());
+    return exit.code() == 0 ? GateRun.passed(output) : GateRun.failed(output);
   }
 
   /** The builder set up to run the goal: its command, the root as directory, errors joined, and Maven's options. */

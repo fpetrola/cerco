@@ -5,7 +5,8 @@ import java.io.PrintStream;
 /**
  * The audit at the end of a turn blocks while the agent has something to do: the verdict line as the reason, the
  * report (cut to fit) as the agent's context. Coming back from a block with the same red, the whole report compared,
- * means it had nothing: then the session ends with the verdict line for the person, instead of a loop.
+ * means it had nothing: then the session ends with the verdict line for the person, instead of a loop. A gate that
+ * passes though red, because only a person can clear it, ends the turn with its line for that person alone.
  */
 final class AuditGoal implements HookGoal {
   private static final String STILL_RED =
@@ -30,6 +31,7 @@ final class AuditGoal implements HookGoal {
     GateRun run = maven.run(name(), input);
     if (run.green()) {
       last.clear();
+      run.notice().ifPresent(notice -> out.println(notice.json()));
       return 0;
     }
     out.println(reply(run, HookInput.parse(input).stopHookActive()).json());

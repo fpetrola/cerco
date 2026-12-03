@@ -239,4 +239,36 @@ class HookMainTest {
     String dash = new String(new byte[] {(byte) 0xE2, (byte) 0x80, (byte) 0x94}, StandardCharsets.ISO_8859_1);
     assertTrue(bytes.toString(StandardCharsets.ISO_8859_1).contains(dash), bytes.toString(StandardCharsets.UTF_8));
   }
+
+  /** What Maven says under -q when the gate passes only because a person must sign: the marked line, exit 0. */
+  private static String waits() {
+    return "echo '[ERROR] " + MavenOutput.NOTICE + SUMMARY + "'\nexit 0\n";
+  }
+
+  private static void assertOnlyThePersonIsTold(Run run) {
+    assertEquals(0, run.code());
+    assertEquals("", run.err());
+    assertEquals(1, run.out().strip().lines().count(), run.out());
+    JsonValue reply = JsonParser.parse(run.out());
+    assertEquals(SUMMARY, reply.string("systemMessage").orElseThrow());
+    assertTrue(reply.member("decision").isEmpty());
+    assertTrue(reply.member("hookSpecificOutput").isEmpty());
+  }
+
+  @Test
+  void aQuickThatPassesForAPersonTellsThePersonTheLine(@TempDir Path root) throws Exception {
+    assertOnlyThePersonIsTold(quick(fakeMaven(root, waits()), root, "{}"));
+  }
+
+  @Test
+  void anAuditThatPassesForAPersonTellsThePersonTheLineAndForgetsTheLastStop(@TempDir Path root) throws Exception {
+    assertBlocks(stop(root, "cerco RED: 1 new finding(s)", false), "cerco RED: 1 new finding(s)");
+    Path mvn = fakeMaven(root, waits());
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    ByteArrayOutputStream err = new ByteArrayOutputStream();
+    int code = new HookMain(List.of("audit", "--mvn", mvn.toString()), new ByteArrayInputStream(new byte[0]),
+        utf8(out), utf8(err), Map.of("CLAUDE_PROJECT_DIR", root.toString())).run();
+    assertOnlyThePersonIsTold(new Run(code, out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8)));
+    assertTrue(Files.notExists(root.resolve("target/cerco/stop-report.txt")));
+  }
 }

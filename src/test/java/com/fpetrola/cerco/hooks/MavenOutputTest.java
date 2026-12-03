@@ -78,4 +78,11 @@ class MavenOutputTest {
     assertEquals("cerco could not read the baseline\n.cerco/baseline.json: unexpected end of input\n",
         output.forAgent());
   }
+
+  @Test
+  void aMarkedLineIsTheNoticeOfAGateThatPassed() {
+    assertEquals("cerco RED in quick: waits for you", new MavenOutput("[WARNING] a report\n[ERROR] " + MavenOutput.NOTICE
+        + "cerco RED in quick: waits for you\n").notice());
+    assertEquals("", new MavenOutput("[INFO] cerco GREEN\n").notice());
+  }
 }

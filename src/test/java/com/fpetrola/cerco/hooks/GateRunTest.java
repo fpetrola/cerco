@@ -4,16 +4,34 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class GateRunTest {
 
   @Test
   void aPassedGateHasNothingToSay() {
-    GateRun run = GateRun.passed();
+    GateRun run = GateRun.passed(new MavenOutput(""));
     assertTrue(run.green());
     assertEquals("", run.report());
     assertEquals("", run.verdict());
+    assertEquals(Optional.empty(), run.notice());
+  }
+
+  @Test
+  void aGateThatPassesForAPersonCarriesTheLineAsANotice() {
+    GateRun run = GateRun.passed(new MavenOutput("[WARNING] hidden\n[ERROR] " + MavenOutput.NOTICE
+        + "cerco RED in reactor: waits for you — details in target/cerco/reactor.txt\n"));
+    assertTrue(run.green());
+    assertEquals("", run.report());
+    assertEquals("cerco RED in reactor: waits for you — details in target/cerco/reactor.txt", run.verdict());
+    assertEquals("{\"systemMessage\":\"cerco RED in reactor: waits for you — details in target/cerco/reactor.txt\"}",
+        run.notice().orElseThrow().json());
+  }
+
+  @Test
+  void aFailedGateIsNoNotice() {
+    assertEquals(Optional.empty(), GateRun.failed(new MavenOutput("[ERROR] boom\n")).notice());
   }
 
   @Test

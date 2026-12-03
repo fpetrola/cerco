@@ -16,20 +16,45 @@ import java.util.TreeMap;
  * No time taken in it, so two equal runs say the same line; never longer than {@link #LIMIT}, so it stays one line.
  */
 public record Summary(Outcome outcome, String where) {
-  /** The most a line says; past it the parts are cut with an ellipsis, and where the report is always stays. */
+  /**
+   * The most a line says, in chars. Past it the parts are cut with an ellipsis and where the report is stays; when the
+   * head and where alone pass it, the head is cut instead, and the place too when it alone does. A cut never splits a
+   * surrogate pair.
+   */
   public static final int LIMIT = 300;
   private static final int NAMED = 2;
   private static final int RULES_NAMED = 4;
 
   public String line() {
     if (outcome.green()) {
-      return "cerco GREEN in " + outcome.label();
+      return fitted("cerco GREEN in " + outcome.label(), "", "");
     }
-    String head = "cerco RED in " + outcome.label() + ": ";
-    String tail = " — details in " + where;
-    String parts = String.join("; ", parts());
+    return fitted("cerco RED in " + outcome.label() + ": ", String.join("; ", parts()), " — details in " + where);
+  }
+
+  /** The three as one line no longer than the limit: the parts cut first, then the head, then everything. */
+  private static String fitted(String head, String parts, String tail) {
+    if (head.length() + parts.length() + tail.length() <= LIMIT) {
+      return head + parts + tail;
+    }
     int room = LIMIT - head.length() - tail.length();
-    return head + (parts.length() > room ? parts.substring(0, Math.max(0, room - 1)) + "…" : parts) + tail;
+    if (room >= 1) {
+      return head + prefix(parts, room - 1) + "…" + tail;
+    }
+    int headRoom = LIMIT - tail.length() - 1;
+    if (headRoom >= 0) {
+      return prefix(head, headRoom) + "…" + tail;
+    }
+    return prefix(head + tail, LIMIT - 1) + "…";
+  }
+
+  /** At most this many chars from the start, one less if the last would split a surrogate pair. */
+  private static String prefix(String text, int length) {
+    int end = Math.min(length, text.length());
+    if (end > 0 && Character.isHighSurrogate(text.charAt(end - 1))) {
+      end--;
+    }
+    return text.substring(0, end);
   }
 
   /** The parts that are not zero: what waits for a person, the findings, the autopsies, the other problems. */
@@ -46,7 +71,7 @@ public record Summary(Outcome outcome, String where) {
     if (!outcome.owed().isEmpty()) {
       parts.add(outcome.owed().size() + " autopsy(ies) owed");
     }
-    int others = outcome.problems().size() - forPerson.size();
+    int others = outcome.otherProblems().size();
     if (others > 0) {
       parts.add(others + (forPerson.isEmpty() ? " problem(s)" : " other problem(s)"));
     }

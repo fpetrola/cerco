@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fpetrola.cerco.engine.Outcome;
+import com.fpetrola.cerco.engine.Waiting;
+import com.fpetrola.cerco.hooks.MavenOutput;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.Layout;
@@ -52,8 +54,17 @@ class GateVerdictTest {
   }
 
   private Outcome outcome(List<Finding> fresh, List<String> problems) {
+    return outcome(fresh, problems, List.of());
+  }
+
+  private Outcome outcome(List<Finding> fresh, List<String> problems, List<Waiting> forPerson) {
     return new Outcome("reactor", 1, fresh, List.of(), 0, 0, List.of(), List.of(), problems, 7, List.of(),
-        List.of());
+        forPerson);
+  }
+
+  private Outcome unsigned() {
+    return outcome(List.of(), List.of("exemptions.yaml is not approved"),
+        List.of(new Waiting("unsigned exemptions or configuration", "exemptions.yaml is not approved")));
   }
 
   @Test
@@ -64,20 +75,41 @@ class GateVerdictTest {
     assertEquals(List.of("info: " + report.render(green).strip()), heard.lines);
   }
 
+  /** The warnings are Maven's log, which -q hides; the summary line, marked, is what the hook shows the person. */
   @Test
-  void aHookLetsPassWhatOnlyAPersonCanClear() {
+  void aHookLetsPassWhatOnlyAPersonCanClearAndMarksTheLineForThePerson() {
     Heard heard = new Heard();
-    Outcome unsigned = outcome(List.of(), List.of("exemptions.yaml is not approved"));
+    Outcome unsigned = unsigned();
     assertEquals(Optional.empty(), verdict(true).told(unsigned, heard));
     assertEquals(List.of("warn: " + report.render(unsigned).strip(), "warn: cerco: nothing here is the agent's to "
-        + "fix, so the hook lets this pass; the build will not until a human signs with `mvn cerco:approve`"),
-        heard.lines);
+        + "fix, so the hook lets this pass; the build will not until a human signs with `mvn cerco:approve`",
+        "error: " + MavenOutput.NOTICE + "cerco RED in reactor: waits for you: `mvn cerco:approve` (unsigned "
+        + "exemptions or configuration) — details in target/cerco/reactor.txt"), heard.lines);
+  }
+
+  @Test
+  void aHookStopsForAProblemTheAgentCanFix() {
+    Heard heard = new Heard();
+    Outcome stale = outcome(List.of(), List.of("exemption #1 covers nothing any more; remove it"));
+    assertEquals(Optional.of("cerco RED in reactor: 1 problem(s) — details in target/cerco/reactor.txt"),
+        verdict(true).told(stale, heard));
+    assertEquals(List.of("error: " + report.render(stale)), heard.lines);
+  }
+
+  @Test
+  void aHookStopsWhenAPersonsProblemComesWithOneTheAgentCanFix() {
+    Heard heard = new Heard();
+    Outcome mixed = outcome(List.of(), List.of("exemptions.yaml is not approved", "exemption #1 covers nothing"),
+        List.of(new Waiting("unsigned exemptions or configuration", "exemptions.yaml is not approved")));
+    assertEquals(Optional.of("cerco RED in reactor: waits for you: `mvn cerco:approve` (unsigned exemptions or "
+        + "configuration); 1 other problem(s) — details in target/cerco/reactor.txt"), verdict(true).told(mixed, heard));
+    assertEquals(List.of("error: " + report.render(mixed)), heard.lines);
   }
 
   @Test
   void theBuildDoesNotLetPassWhatOnlyAPersonCanClear() {
     Heard heard = new Heard();
-    Outcome unsigned = outcome(List.of(), List.of("exemptions.yaml is not approved"));
+    Outcome unsigned = unsigned();
     assertEquals(Optional.of("cerco: 0 new finding(s), 0 autopsy(ies) owed and 1 problem(s) in reactor; the report "
         + "is above"), verdict(false).told(unsigned, heard));
     assertEquals(List.of("error: " + report.render(unsigned)), heard.lines);

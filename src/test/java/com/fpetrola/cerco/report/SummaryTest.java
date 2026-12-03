@@ -120,4 +120,49 @@ class SummaryTest {
   void greenSaysOnlyThat() {
     assertEquals("cerco GREEN in quick", line(outcome(List.of(), List.of(), List.of())));
   }
+
+  private Outcome labelled(String label) {
+    return new Outcome(label, 2, List.of(finding("no-switch", "A.java", 1)), List.of(), 0, 0, List.of(), List.of(),
+        List.of(), 1, List.of(), List.of());
+  }
+
+  @Test
+  void aLabelTooLongIsCutSoTheLineStaysUnderTheLimitAndKeepsWhereTheReportIs() {
+    String said = new Summary(labelled("m".repeat(400)), WHERE).line();
+    assertEquals(Summary.LIMIT, said.length(), said);
+    assertTrue(said.startsWith("cerco RED in mmm"), said);
+    assertTrue(said.endsWith("m… — details in " + WHERE), said);
+  }
+
+  @Test
+  void aPlaceTooLongIsCutAsWellSoTheLimitHolds() {
+    String said = new Summary(labelled("quick"), "target/" + "d".repeat(400) + ".txt").line();
+    assertEquals(Summary.LIMIT, said.length(), said);
+    assertTrue(said.endsWith("…"), said);
+  }
+
+  @Test
+  void aGreenWithALabelTooLongIsCutToo() {
+    Outcome green = new Outcome("g".repeat(400), 0, List.of(), List.of(), 0, 0, List.of(), List.of(), List.of(), 1,
+        List.of(), List.of());
+    String said = new Summary(green, WHERE).line();
+    assertEquals(Summary.LIMIT, said.length(), said);
+    assertTrue(said.endsWith("g…"), said);
+  }
+
+  /** A lone half of a surrogate pair reads as a code point between U+D800 and U+DFFF. */
+  @Test
+  void aCutNeverSplitsACharacterOutsideTheBasicPlane() {
+    String clef = "\uD834\uDD1E";
+    for (int shift = 0; shift < 4; shift++) {
+      String what = "x".repeat(shift) + clef.repeat(200);
+      Outcome red = outcome(List.of(), List.of(), List.of(), List.of(new Waiting(what, "p")));
+      String said = line(red);
+      assertTrue(said.length() <= Summary.LIMIT, said);
+      assertTrue(said.codePoints().noneMatch(cp -> cp >= 0xD800 && cp <= 0xDFFF), said);
+      String labelCut = new Summary(labelled("x".repeat(shift) + clef.repeat(200)), WHERE).line();
+      assertTrue(labelCut.length() <= Summary.LIMIT, labelCut);
+      assertTrue(labelCut.codePoints().noneMatch(cp -> cp >= 0xD800 && cp <= 0xDFFF), labelCut);
+    }
+  }
 }
