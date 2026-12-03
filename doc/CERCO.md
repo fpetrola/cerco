@@ -453,13 +453,27 @@ tuyas" de "esto es de un humano, avisale y seguí".
 Cada corrida (verde o roja, hook o no) escribe ese mismo texto en `target/cerco/<label>.txt`, al lado de
 `target/cerco/<label>.json` (`Layout.text(label)`): `quick.txt`, `reactor.txt` para `audit`, `<módulo>.txt` para
 `check`. `Summary` es la línea que lo resume para una persona, sin tiempos para que dos rojos iguales digan lo mismo y
-con la ruta relativa a la raíz:
+con la ruta relativa a la raíz. Dice qué bloquea, no solo cuántos:
 
 ```
-cerco RED in <label>: <n> new finding(s) in <f> file(s) (<regla>, ... a lo sumo 4, +N more), <a> autopsy(ies) owed, <p> problem(s) — full report in target/cerco/<label>.txt
+cerco RED in <label>: waits for you: `mvn cerco:approve` (<qué>, ...); <hallazgos>; <a> autopsy(ies) owed; <p> [other] problem(s) — details in target/cerco/<label>.txt
 ```
 
-(las partes en cero se omiten). Bajo hook es el mensaje de la falla del mojo; fuera del hook el mensaje sigue siendo
+Primero lo que solo una persona destraba: los problemas que el paso que los dice registra como de una persona
+(`RunLog.waits`, que da un `Waiting(what, problem)` en `Outcome.forPerson`), sin leer su texto: `surface proposal`
+(la propuesta completa), `unsigned exemptions or configuration` (firma de exemptions.yaml o de la configuración del
+pom), `autopsy with no rule` (autopsia `none:`) y `baseline change` (reglas que ya no están, defaults cambiados,
+hallazgos que una regla dejó de ver). Cada `<qué>` se nombra una vez. Después los hallazgos nuevos: uno o dos se
+nombran `<regla> <Archivo>.java:<línea>` (nombre simple del archivo); más, `<n> new finding(s) in <f> file(s) (<k>
+<regla>, ... las 4 con más hallazgos, +N more)`. Luego las autopsias debidas y los demás problemas (`other` cuando
+hubo algo para una persona). Las partes en cero se omiten y la línea no pasa de 300 caracteres (`Summary.LIMIT`): si
+pasaría, las partes se cortan con `…` y la ruta queda. Ejemplo:
+
+```
+cerco RED in reactor: waits for you: `mvn cerco:approve` (surface proposal); unpromised-member Guia.java:10 — details in target/cerco/reactor.txt
+```
+
+El reporte de consola y el JSON no cambian: `forPerson` es solo para esta línea. Bajo hook es el mensaje de la falla del mojo; fuera del hook el mensaje sigue siendo
 "...; the report is above" y la consola no cambia.
 
 ### 5.5 Auto-aplicación
@@ -615,6 +629,8 @@ configurar `<generated>` y firmar.
     incentivo de no arreglar deuda vieja que crean las autopsias.
 13. **Una línea para el rojo sólo humano bajo hook**: hoy Maven avisa y pasa, y bajo `-q` nadie lo ve en el chat. Un
     `systemMessage` de una línea ("cerco: exemptions.yaml needs `mvn cerco:approve`") se lo diría a la persona.
+    Cuando el rojo también tiene algo del agente, la línea de §5.4 ya lo encabeza (`waits for you: ...`); falta el
+    caso en que el hook deja pasar.
 
 ---
 

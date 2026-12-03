@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fpetrola.cerco.engine.Engine;
 import com.fpetrola.cerco.engine.FullScope;
 import com.fpetrola.cerco.engine.Outcome;
+import com.fpetrola.cerco.engine.Waiting;
 import com.fpetrola.cerco.engine.Scope;
 import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.exemptions.Approval;
@@ -247,6 +248,7 @@ class AutopsiesTest {
     assertFalse(waiting.green(), waiting.toString());
     assertTrue(waiting.owed().isEmpty() && waiting.fresh().isEmpty(), "the agent owes nothing more: a person does");
     assertTrue(waiting.problems().get(0).contains(PENDING), waiting.problems().toString());
+    assertEquals(List.of(new Waiting("autopsy with no rule", waiting.problems().get(0))), waiting.forPerson());
     assertFalse(Files.exists(root.resolve(".cerco/autopsies/" + FORM_ID + ".md")));
 
     AutopsyDesk desk = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock).autopsies();

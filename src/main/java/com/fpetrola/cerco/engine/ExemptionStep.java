@@ -25,7 +25,7 @@ final class ExemptionStep {
   /** The exemptions as they stand for this run; what is wrong with them goes to the log. */
   Signed signed(RunLog log) {
     Signed signed = signing.signed();
-    log.problemEach(signed.problems());
+    signed.told(log);
     return signed;
   }
 

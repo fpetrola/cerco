@@ -27,7 +27,7 @@ final class SurfaceProposalStep {
       log.noteEach(missing);
       return List.of();
     }
-    log.problem(".cerco/surface/pending/proposal.md is complete: a person reads it and signs with `mvn cerco:approve`, "
+    log.waits("surface proposal", ".cerco/surface/pending/proposal.md is complete: a person reads it and signs with `mvn cerco:approve`, "
         + "or says no and the new members are taken back. Not yours; tell them and stop.");
     return unsigned;
   }

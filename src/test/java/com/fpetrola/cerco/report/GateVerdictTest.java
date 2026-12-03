@@ -52,7 +52,8 @@ class GateVerdictTest {
   }
 
   private Outcome outcome(List<Finding> fresh, List<String> problems) {
-    return new Outcome("reactor", 1, fresh, List.of(), 0, 0, List.of(), List.of(), problems, 7, List.of());
+    return new Outcome("reactor", 1, fresh, List.of(), 0, 0, List.of(), List.of(), problems, 7, List.of(),
+        List.of());
   }
 
   @Test
@@ -87,8 +88,7 @@ class GateVerdictTest {
     Heard heard = new Heard();
     Outcome red = outcome(List.of(switchy), List.of());
     Optional<String> refusal = verdict(true).told(red, heard);
-    assertEquals(Optional.of("cerco RED in reactor: 1 new finding(s) in 1 file(s) (no-switch) — full report in "
-        + "target/cerco/reactor.txt"), refusal);
+    assertEquals(Optional.of("cerco RED in reactor: no-switch A.java:3 — details in target/cerco/reactor.txt"), refusal);
     assertEquals(Optional.of(new Summary(red, "target/cerco/reactor.txt").line()), refusal);
     assertEquals(List.of("error: " + report.render(red)), heard.lines);
   }

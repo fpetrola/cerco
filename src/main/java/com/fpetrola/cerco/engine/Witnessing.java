@@ -27,7 +27,7 @@ final class Witnessing {
   void witnessed(Scope scope, DigestSheet sheet, RunLog log) {
     if (store.exists()) {
       scope.witness(witness, sheet);
-      log.problemEach(witness.problems());
+      log.waitEach("baseline change", witness.problems());
     } else {
       log.note("no baseline is frozen yet: every finding counts as new until `mvn verify` freezes the project");
     }

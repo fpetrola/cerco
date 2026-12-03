@@ -9,7 +9,6 @@ import com.fpetrola.cerco.exemptions.ExemptionsFile;
 import com.fpetrola.cerco.exemptions.Unused;
 import com.fpetrola.cerco.model.Finding;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -20,14 +19,15 @@ import java.util.List;
  */
 final class Signed {
   private final List<Exemption> exemptions;
-  private final List<String> problems;
+  private final List<String> wrong;
+  private final List<String> unsigned;
 
   Signed(ExemptionsFile file, Path approvalFile, String configDigest, boolean configIsDefault) {
     var loaded = file.load();
-    List<String> found = new ArrayList<>(loaded.problems());
-    found.addAll(Approval.read(approvalFile).problems(loaded.digest(), configDigest, configIsDefault));
+    this.wrong = List.copyOf(loaded.problems());
+    this.unsigned = List.copyOf(Approval.read(approvalFile).problems(loaded.digest(), configDigest,
+        configIsDefault));
     this.exemptions = loaded.exemptions();
-    this.problems = List.copyOf(found);
   }
 
   /** The fresh findings with the exemptions spoken for them, when the signature holds; untouched when not. */
@@ -35,13 +35,14 @@ final class Signed {
     return valid() ? new Exempting(exemptions, context).apply(fresh, unused) : Applied.untouched(fresh);
   }
 
-  /** What is wrong with the exemptions or their signature. */
-  List<String> problems() {
-    return List.copyOf(problems);
+  /** Tells the log what is wrong: the exemptions' own faults, then the signature only a person gives. */
+  void told(RunLog log) {
+    log.problemEach(wrong);
+    log.waitEach("unsigned exemptions or configuration", unsigned);
   }
 
   boolean valid() {
-    return problems.isEmpty();
+    return wrong.isEmpty() && unsigned.isEmpty();
   }
 
   /** Whether a frozen entry of this rule in this file leaves the baseline to be covered by an exemption instead. */

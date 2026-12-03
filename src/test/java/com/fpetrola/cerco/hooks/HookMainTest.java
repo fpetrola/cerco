@@ -65,8 +65,8 @@ class HookMainTest {
     assertEquals(1, run("dance", "").code());
   }
 
-  private static final String SUMMARY = "cerco RED in reactor: 1 new finding(s) in 1 file(s) (method-length) — "
-      + "full report in target/cerco/reactor.txt";
+  private static final String SUMMARY = "cerco RED in reactor: waits for you: `mvn cerco:approve` (surface proposal); "
+      + "method-length Runner.java:12 — details in target/cerco/reactor.txt";
 
   private static Path fakeMaven(Path root, String script) throws Exception {
     Path mvn = root.resolve("mvn");

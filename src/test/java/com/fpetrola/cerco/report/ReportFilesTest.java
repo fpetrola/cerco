@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 /** What a run leaves under target/cerco: the JSON report and the text the console said, both by label. */
 class ReportFilesTest {
   private final Outcome quick = new Outcome("quick", 1, List.of(), List.of(), 0, 0, List.of(), List.of(), List.of(),
-      7, List.of());
+      7, List.of(), List.of());
 
   @Test
   void theTextAndTheJsonAreWrittenByLabel(@TempDir Path root) throws IOException {

@@ -2,24 +2,39 @@ package com.fpetrola.cerco.report;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fpetrola.cerco.autopsy.Owed;
 import com.fpetrola.cerco.engine.Outcome;
+import com.fpetrola.cerco.engine.Waiting;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Key;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
-/** The one line a person sees of a red: what is wrong, counted, and where the whole report is. */
+/**
+ * The one line a person sees of a red: what only they can clear first, then what is wrong, named when it is one or
+ * two findings and counted when more, and where the whole report is.
+ */
 class SummaryTest {
   private static final String WHERE = "target/cerco/quick.txt";
+  private static final String PROPOSAL = ".cerco/surface/pending/proposal.md is complete: a person reads it and signs "
+      + "with `mvn cerco:approve`, or says no and the new members are taken back. Not yours; tell them and stop.";
 
   private Finding finding(String rule, String file, int line) {
     return new Finding(rule, file, line, Key.parse(file + "|m" + line), "detail " + line);
   }
 
+  private Outcome outcome(List<Finding> fresh, List<Owed> owed, List<String> problems, List<Waiting> forPerson) {
+    List<String> all = new ArrayList<>(forPerson.stream().map(Waiting::problem).toList());
+    all.addAll(problems);
+    return new Outcome("quick", 2, fresh, List.of(), 0, 0, owed, List.of("a note"), all, 1234, List.of(), forPerson);
+  }
+
   private Outcome outcome(List<Finding> fresh, List<Owed> owed, List<String> problems) {
-    return new Outcome("quick", 2, fresh, List.of(), 0, 0, owed, List.of("a note"), problems, 1234, List.of());
+    return outcome(fresh, owed, problems, List.of());
   }
 
   private String line(Outcome outcome) {
@@ -27,27 +42,69 @@ class SummaryTest {
   }
 
   @Test
-  void twoFindingsInOneFileCountOneFile() {
+  void whatOnlyAPersonClearsLeadsAndOneFindingIsNamed() {
+    Outcome red = outcome(List.of(finding("unpromised-member", "guia-kernel/src/main/java/com/fpetrola/guia/Guia.java",
+        10)), List.of(), List.of(), List.of(new Waiting("surface proposal", PROPOSAL)));
+    assertEquals("cerco RED in quick: waits for you: `mvn cerco:approve` (surface proposal); unpromised-member "
+        + "Guia.java:10 — details in " + WHERE, line(red));
+  }
+
+  @Test
+  void twoFindingsAreNamedEachWithItsSimpleFileAndLine() {
+    Outcome red = outcome(List.of(finding("no-switch", "src/main/java/p/A.java", 1),
+        finding("plural-name", "src/main/java/p/Things.java", 3)), List.of(), List.of());
+    assertEquals("cerco RED in quick: no-switch A.java:1, plural-name Things.java:3 — details in " + WHERE, line(red));
+  }
+
+  @Test
+  void moreFindingsAreCountedPerRuleTheMostFirst() {
     Outcome red = outcome(List.of(finding("no-switch", "A.java", 1), finding("no-switch", "A.java", 9),
         finding("plural-name", "B.java", 3)), List.of(), List.of());
-    assertEquals("cerco RED in quick: 3 new finding(s) in 2 file(s) (no-switch, plural-name) — full report in "
+    assertEquals("cerco RED in quick: 3 new finding(s) in 2 file(s) (2 no-switch, 1 plural-name) — details in "
         + WHERE, line(red));
+  }
+
+  @Test
+  void pastFourRulesTheRestAreCounted() {
+    List<Finding> found = List.of("a-rule", "b-rule", "c-rule", "d-rule", "e-rule", "f-rule").stream()
+        .map(rule -> finding(rule, rule + ".java", 1)).toList();
+    assertEquals("cerco RED in quick: 6 new finding(s) in 6 file(s) (1 a-rule, 1 b-rule, 1 c-rule, 1 d-rule, +2 more)"
+        + " — details in " + WHERE, line(outcome(found, List.of(), List.of())));
+  }
+
+  @Test
+  void eachThingAPersonClearsIsNamedOnceAndTheOtherProblemsCounted() {
+    Outcome waits = outcome(List.of(), List.of(), List.of("exemption #1: wrong"),
+        List.of(new Waiting("baseline change", "rules gone"), new Waiting("baseline change", "defaults changed"),
+            new Waiting("unsigned exemptions or configuration", "exemptions.yaml is not approved")));
+    assertEquals("cerco RED in quick: waits for you: `mvn cerco:approve` (baseline change, unsigned exemptions or "
+        + "configuration); 1 other problem(s) — details in " + WHERE, line(waits));
   }
 
   @Test
   void thePartsThatAreZeroAreLeftOut() {
     Outcome owing = outcome(List.of(), List.of(new Owed("id", "no-switch", "form.md", List.of())), List.of());
-    assertEquals("cerco RED in quick: 1 autopsy(ies) owed — full report in " + WHERE, line(owing));
+    assertEquals("cerco RED in quick: 1 autopsy(ies) owed — details in " + WHERE, line(owing));
     Outcome troubled = outcome(List.of(), List.of(), List.of("one", "two"));
-    assertEquals("cerco RED in quick: 2 problem(s) — full report in " + WHERE, line(troubled));
+    assertEquals("cerco RED in quick: 2 problem(s) — details in " + WHERE, line(troubled));
   }
 
   @Test
   void everyPartThatIsNotZeroIsSaidInOrder() {
     Outcome all = outcome(List.of(finding("no-cast", "A.java", 1)),
-        List.of(new Owed("id", "no-switch", "form.md", List.of())), List.of("one"));
-    assertEquals("cerco RED in quick: 1 new finding(s) in 1 file(s) (no-cast), 1 autopsy(ies) owed, 1 problem(s) — "
-        + "full report in " + WHERE, line(all));
+        List.of(new Owed("id", "no-switch", "form.md", List.of())), List.of("one"),
+        List.of(new Waiting("surface proposal", PROPOSAL)));
+    assertEquals("cerco RED in quick: waits for you: `mvn cerco:approve` (surface proposal); no-cast A.java:1; "
+        + "1 autopsy(ies) owed; 1 other problem(s) — details in " + WHERE, line(all));
+  }
+
+  @Test
+  void aLineTooLongIsCutWithAnEllipsisAndKeepsWhereTheReportIs() {
+    List<Waiting> many = IntStream.range(0, 40).mapToObj(n -> new Waiting("a thing a person clears " + n, "p" + n))
+        .toList();
+    String said = line(outcome(List.of(), List.of(), List.of(), many));
+    assertTrue(said.length() <= Summary.LIMIT, said.length() + ": " + said);
+    assertTrue(said.endsWith("… — details in " + WHERE), said);
   }
 
   @Test

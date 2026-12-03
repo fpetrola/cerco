@@ -38,7 +38,7 @@ final class AutopsyDebt {
     }
     autopsies.owe(fixed, LocalDate.now(clock));
     AutopsyDesk.Settled settled = autopsies.settle();
-    settled.awaiting().forEach(id -> log.problem("the autopsy .cerco/autopsies/pending/" + id + ".md says no rule "
+    settled.awaiting().forEach(id -> log.waits("autopsy with no rule", "the autopsy .cerco/autopsies/pending/" + id + ".md says no rule "
         + "could catch its case (`none:`), and only a person accepts that: read it and sign with `mvn cerco:approve`, "
         + "or have it propose a rule"));
     List<Owed> owed = new ArrayList<>(settled.owed());

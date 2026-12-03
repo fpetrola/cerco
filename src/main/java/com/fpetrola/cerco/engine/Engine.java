@@ -47,7 +47,7 @@ public final class Engine {
     witnessing.witnessed(scope, pass.digests(), log);
     long millis = (System.nanoTime() - start) / 1_000_000;
     return new Outcome(scope.label(), pass.parsed(), fresh, applied.exempted(), tally.solved(), tally.frozen(), owed,
-        log.notes(), log.problems(), millis, awaiting);
+        log.notes(), log.problems(), millis, awaiting, log.forPerson());
   }
 
   /** Freezes the project as it stands: every current finding and every oversize measure become the baseline. */

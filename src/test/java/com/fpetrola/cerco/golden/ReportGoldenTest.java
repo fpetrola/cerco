@@ -10,6 +10,7 @@ import com.fpetrola.cerco.engine.Outcome;
 import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.engine.Survey;
 import com.fpetrola.cerco.engine.Survey.Surveyed;
+import com.fpetrola.cerco.engine.Waiting;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.MissingModel;
@@ -78,15 +79,16 @@ class ReportGoldenTest {
         "cast to String");
     Map<String, Outcome> outcomes = new LinkedHashMap<>();
     outcomes.put("green", new Outcome("reactor", 12, List.of(), List.of(), 0, 3, List.of(), List.of(), List.of(), 42,
-        List.of()));
+        List.of(), List.of()));
     outcomes.put("green with notes and exempted", new Outcome("quick", 1, List.of(), List.of(exempted), 2, 0,
-        List.of(), List.of("an exemption expires in 3 days", "a second note"), List.of(), 7, List.of()));
+        List.of(), List.of("an exemption expires in 3 days", "a second note"), List.of(), 7, List.of(), List.of()));
     outcomes.put("red, everything", new Outcome("reactor", 40, fresh(), List.of(exempted), 1, 5, owed(),
-        List.of("a note"), List.of("a problem", "another problem"), 1234, List.of()));
+        List.of("a note"), List.of("a problem", "another problem"), 1234, List.of(), List.of()));
     outcomes.put("only problems", new Outcome("module m2", 3, List.of(), List.of(), 0, 0, List.of(), List.of(),
-        List.of("exemptions.yaml is not approved"), 5, List.of(exempted)));
+        List.of("exemptions.yaml is not approved"), 5, List.of(exempted),
+        List.of(new Waiting("unsigned exemptions or configuration", "exemptions.yaml is not approved"))));
     outcomes.put("owed and problems", new Outcome("reactor", 3, List.of(), List.of(), 1, 0, owed().subList(0, 1),
-        List.of(), List.of("a problem"), 5, List.of()));
+        List.of(), List.of("a problem"), 5, List.of(), List.of()));
     return outcomes;
   }
 
@@ -104,13 +106,25 @@ class ReportGoldenTest {
         "file-length", "unused-member").stream().map(rule -> new Finding(rule, "src/main/java/p/" + rule + ".java", 1,
             Key.parse("src/main/java/p/" + rule + ".java|" + rule), "a " + rule)).toList());
     return new Outcome("quick", 6, found.stream().sorted().toList(), List.of(), 0, 0, List.of(), List.of(), List.of(),
-        9, List.of());
+        9, List.of(), List.of());
+  }
+
+  /** The red a person met in a project: one new finding, and a complete surface proposal only they can sign. */
+  private Outcome proposalWaits() {
+    Finding entrance = new Finding("unpromised-member", "guia-kernel/src/main/java/com/fpetrola/guia/Guia.java", 10,
+        Key.parse("guia-kernel/src/main/java/com/fpetrola/guia/Guia.java|com.fpetrola.guia.Guia()"),
+        "Guia.Guia() is an entrance to the module the seal does not have: propose it, or keep it out of reach");
+    String problem = ".cerco/surface/pending/proposal.md is complete: a person reads it and signs with "
+        + "`mvn cerco:approve`, or says no and the new members are taken back. Not yours; tell them and stop.";
+    return new Outcome("reactor", 9, List.of(entrance), List.of(), 0, 0, List.of(), List.of(), List.of(problem), 9,
+        List.of(), List.of(new Waiting("surface proposal", problem)));
   }
 
   @Test
   void theSummaryLineOfEachKindOfOutcome() {
     Map<String, Outcome> all = outcomes();
     all.put("six rules", sixRules());
+    all.put("a proposal waits", proposalWaits());
     StringBuilder out = new StringBuilder();
     all.forEach((name, outcome) -> out.append(name).append('\t')
         .append(new Summary(outcome, "target/cerco/" + outcome.label() + ".txt").line()).append('\n'));

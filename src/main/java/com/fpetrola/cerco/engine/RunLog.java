@@ -10,6 +10,7 @@ import java.util.List;
 final class RunLog {
   private final List<String> notes = new ArrayList<>();
   private final List<String> problems = new ArrayList<>();
+  private final List<Waiting> forPerson = new ArrayList<>();
 
   void note(String note) {
     notes.add(note);
@@ -27,11 +28,26 @@ final class RunLog {
     problems.addAll(some);
   }
 
+  /** A problem only a person clears with `mvn cerco:approve`, and what it is, said short. */
+  void waits(String what, String problem) {
+    problems.add(problem);
+    forPerson.add(new Waiting(what, problem));
+  }
+
+  void waitEach(String what, List<String> some) {
+    some.forEach(problem -> waits(what, problem));
+  }
+
   List<String> notes() {
     return List.copyOf(notes);
   }
 
   List<String> problems() {
     return List.copyOf(problems);
+  }
+
+  /** Of the problems, those only a person clears, in the order they were said. */
+  List<Waiting> forPerson() {
+    return List.copyOf(forPerson);
   }
 }

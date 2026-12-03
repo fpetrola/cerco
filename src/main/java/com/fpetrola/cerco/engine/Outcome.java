@@ -10,7 +10,8 @@ import java.util.List;
  * agent's to fix, so not fresh, but a problem until a person signs it.
  */
 public record Outcome(String label, int parsed, List<Finding> fresh, List<Finding> exempted, int solved, int frozen,
-    List<Owed> owed, List<String> notes, List<String> problems, long millis, List<Finding> awaitingSignature) {
+    List<Owed> owed, List<String> notes, List<String> problems, long millis, List<Finding> awaitingSignature,
+    List<Waiting> forPerson) {
 
   public boolean green() {
     return fresh.isEmpty() && owed.isEmpty() && problems.isEmpty();

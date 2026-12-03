@@ -21,6 +21,19 @@ class RunLogTest {
   }
 
   @Test
+  void whatWaitsForAPersonIsAProblemAndIsKeptWithWhatItIs() {
+    RunLog log = new RunLog();
+    log.problem("exemption #1 is wrong");
+    log.waits("surface proposal", "the proposal is complete");
+    log.waitEach("baseline change", List.of("rules gone", "defaults changed"));
+    assertEquals(List.of("exemption #1 is wrong", "the proposal is complete", "rules gone", "defaults changed"),
+        log.problems());
+    assertEquals(List.of(new Waiting("surface proposal", "the proposal is complete"),
+        new Waiting("baseline change", "rules gone"), new Waiting("baseline change", "defaults changed")),
+        log.forPerson());
+  }
+
+  @Test
   void handsOutCopies() {
     RunLog log = new RunLog();
     log.note("one");

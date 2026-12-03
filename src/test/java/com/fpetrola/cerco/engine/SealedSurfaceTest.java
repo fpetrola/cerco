@@ -276,6 +276,8 @@ class SealedSurfaceTest {
     assertEquals(List.of(), unsigned(run));
     assertEquals(1, run.awaitingSignature().size());
     assertTrue(run.problems().stream().anyMatch(problem -> problem.contains("is complete")), run.problems().toString());
+    assertTrue(run.forPerson().stream().map(Waiting::what).toList().contains("surface proposal"),
+        run.forPerson().toString());
     Seal seal = new Seal(root.resolve(".cerco/sealed/surface"));
     new Proposal(new Layout(root), seal).sign(run.awaitingSignature(), "a person", LocalDate.of(2026, 11, 13));
     assertTrue(seal(root, "_root").contains("p.Shown#hide(): void"));

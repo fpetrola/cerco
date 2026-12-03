@@ -123,6 +123,7 @@ class EngineTest {
     assertTrue(loosened.fresh().isEmpty() && loosened.owed().isEmpty(), "a rule change owes no autopsy");
     assertEquals(1, loosened.problems().size(), loosened.toString());
     assertTrue(loosened.problems().get(0).startsWith("2 frozen finding(s) left the baseline"));
+    assertEquals(List.of(new Waiting("baseline change", loosened.problems().get(0))), loosened.forPerson());
     assertFalse(engine.run(whole(root)).green(), "it stays red after the run that saw it");
 
     workspace.witness().accept();
@@ -148,6 +149,7 @@ class EngineTest {
     assertEquals(2, gone.problems().size(), gone.toString());
     assertTrue(gone.problems().get(0).contains("[no-goto]"));
     assertTrue(gone.problems().get(1).contains("defaults"));
+    assertEquals(2, gone.forPerson().size(), gone.toString());
 
     workspace.witness().accept();
     assertTrue(engine.run(whole(root)).green());
@@ -187,6 +189,8 @@ class EngineTest {
     assertFalse(unsigned.green());
     assertEquals(1, unsigned.fresh().size());
     assertTrue(unsigned.problems().get(0).contains("not approved"));
+    assertEquals(List.of(new Waiting("unsigned exemptions or configuration", unsigned.problems().get(0))),
+        unsigned.forPerson());
 
     String digest = new Digest(Files.readAllBytes(yaml)).hex();
     Approval.of(Optional.of(digest), Optional.empty(), "fernando", LocalDate.of(2026, 11, 9))
