@@ -3,6 +3,7 @@ package com.fpetrola.cerco.hooks;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -49,5 +50,25 @@ class ExcerptTest {
     assertTrue(footer.matches());
     assertEquals("y".repeat(footerAt), text.substring(0, footerAt));
     assertEquals(footerAt, Integer.parseInt(footer.group(1)));
+  }
+
+  @Test
+  void aHardCutNeverSplitsACharacterOutsideTheBasicPlane() {
+    for (String report : new String[] {"\uD83D\uDE00".repeat(10_000), "y" + "\uD83D\uDE00".repeat(10_000)}) {
+      String text = new Excerpt(report, SUMMARY, Excerpt.LIMIT).text();
+      assertTrue(text.length() <= Excerpt.LIMIT, () -> "length " + text.length());
+      assertEquals(text, new String(text.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8));
+      String shown = text.substring(0, text.lastIndexOf('\n'));
+      assertTrue(report.startsWith(shown));
+      Matcher footer = FOOTER.matcher(text.substring(shown.length() + 1));
+      assertTrue(footer.matches());
+      assertEquals(shown.length(), Integer.parseInt(footer.group(1)));
+    }
+  }
+
+  @Test
+  void aSummaryLongerThanTheLimitStillKeepsTheTextWithinIt() {
+    String text = new Excerpt("z".repeat(500), "s".repeat(300), 100).text();
+    assertTrue(text.length() <= 100, () -> "length " + text.length());
   }
 }

@@ -17,7 +17,7 @@ class HookGoalTest {
     MavenRun maven = new MavenRun("mvn", Path.of("."));
     assertEquals("guard", new GuardGoal(none).name());
     assertEquals("quick", new QuickGoal(maven, none).name());
-    assertEquals("audit", new AuditGoal(maven, new LastStop(Path.of("stop")), none, none).name());
+    assertEquals("audit", new AuditGoal(maven, new LastStop(Path.of("stop")), none).name());
   }
 
   @Test
@@ -32,9 +32,9 @@ class HookGoalTest {
 
   @Test
   void quickLeavesMavenAloneWhenNothingJavaChanged() {
-    ByteArrayOutputStream err = new ByteArrayOutputStream();
-    QuickGoal quick = new QuickGoal(new MavenRun("/nonexistent/mvn", Path.of(".")), new PrintStream(err));
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    QuickGoal quick = new QuickGoal(new MavenRun("/nonexistent/mvn", Path.of(".")), new PrintStream(out));
     assertEquals(0, quick.answer("{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"/x/README.md\"}}"));
-    assertEquals("", err.toString(StandardCharsets.UTF_8));
+    assertEquals("", out.toString(StandardCharsets.UTF_8));
   }
 }

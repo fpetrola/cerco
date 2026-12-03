@@ -12,7 +12,8 @@ public record MavenOutput(String raw) {
   private static final List<String> BOILERPLATE = List.of(
       "To see the full stack trace", "Re-run Maven using", "For more information about the errors",
       "cwiki.apache.org", "[ERROR] -> ", "[ERROR] \n",
-      "sun.misc.Unsafe", "A terminally deprecated method", "Please consider reporting this");
+      "sun.misc.Unsafe", "A terminally deprecated method", "Please consider reporting this",
+      "After correcting the problems, you can resume the build", "mvn <args> -rf :");
   private static final Pattern ERROR_PREFIX = Pattern.compile("^\\[ERROR\\] ?");
   /** Maven's last word on a failed goal; its message is the mojo's (under a hook, the gate's summary line). */
   private static final Pattern FAILED_GOAL =

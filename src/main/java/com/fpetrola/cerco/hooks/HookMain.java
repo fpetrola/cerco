@@ -4,16 +4,20 @@ import com.fpetrola.cerco.io.StdinText;
 import com.fpetrola.cerco.io.Terminal;
 import com.fpetrola.cerco.json.JsonException;
 import com.fpetrola.cerco.model.Layout;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 /**
  * The entry point Claude Code's hooks call: {@code guard} answers a PreToolUse in this JVM, {@code quick} and
- * {@code audit} hand the input to Maven and turn a red gate into the exit code that blocks; the audit at the end of
- * a turn blocks only while the red changes.
+ * {@code audit} hand the input to Maven and answer a red gate in JSON on stdout: a line for the person, the report
+ * for the agent; the audit at the end of a turn blocks only while the red changes.
  */
 public final class HookMain {
   private final List<String> args;
@@ -22,16 +26,18 @@ public final class HookMain {
   private final PrintStream err;
   private final Map<String, String> env;
 
-  public HookMain(List<String> args, InputStream in, PrintStream out, PrintStream err, Map<String, String> env) {
+  /** What the hook prints on {@code out} is UTF-8, as Claude Code reads it, whatever the platform's default. */
+  public HookMain(List<String> args, InputStream in, OutputStream out, PrintStream err, Map<String, String> env) {
     this.args = args;
     this.in = in;
-    this.out = out;
+    this.out = new PrintStream(out, true, StandardCharsets.UTF_8);
     this.err = err;
     this.env = env;
   }
 
   public static void main(String[] args) {
-    System.exit(new HookMain(List.of(args), System.in, System.out, System.err, System.getenv()).run());
+    System.exit(new HookMain(List.of(args), System.in, new FileOutputStream(FileDescriptor.out), System.err,
+        System.getenv()).run());
   }
 
   public int run() {
@@ -47,8 +53,8 @@ public final class HookMain {
 
   private List<HookGoal> goals() {
     MavenRun maven = new MavenRun(mavenPath(), root());
-    return List.of(new GuardGoal(out), new QuickGoal(maven, err),
-        new AuditGoal(maven, new LastStop(new Layout(root()).stopReport()), out, err));
+    return List.of(new GuardGoal(out), new QuickGoal(maven, out),
+        new AuditGoal(maven, new LastStop(new Layout(root()).stopReport()), out));
   }
 
   private int answered(HookGoal goal, String input) {

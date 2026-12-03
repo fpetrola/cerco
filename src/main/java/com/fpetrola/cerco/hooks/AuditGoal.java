@@ -1,23 +1,23 @@
 package com.fpetrola.cerco.hooks;
 
-import com.fpetrola.cerco.json.JsonQuote;
 import java.io.PrintStream;
 
 /**
- * The audit at the end of a turn blocks while the agent has something to do. Coming back from a block with the
- * same red means it had nothing: then the session ends and the person sees the report, instead of a loop.
+ * The audit at the end of a turn blocks while the agent has something to do: the verdict line as the reason, the
+ * report (cut to fit) as the agent's context. Coming back from a block with the same red, the whole report compared,
+ * means it had nothing: then the session ends with the verdict line for the person, instead of a loop.
  */
 final class AuditGoal implements HookGoal {
+  private static final String STILL_RED =
+      "cerco is still red with the report the agent was stopped with; the session ends here for a person: ";
   private final MavenRun maven;
   private final LastStop last;
   private final PrintStream out;
-  private final PrintStream err;
 
-  AuditGoal(MavenRun maven, LastStop last, PrintStream out, PrintStream err) {
+  AuditGoal(MavenRun maven, LastStop last, PrintStream out) {
     this.maven = maven;
     this.last = last;
     this.out = out;
-    this.err = err;
   }
 
   @Override
@@ -28,19 +28,19 @@ final class AuditGoal implements HookGoal {
   @Override
   public int answer(String input) {
     GateRun run = maven.run(name(), input);
-    String text = run.report();
     if (run.green()) {
       last.clear();
       return 0;
     }
-    if (HookInput.parse(input).stopHookActive() && last.repeats(text)) {
-      out.println("{\"systemMessage\":" + new JsonQuote("cerco is still red, with the same report the agent was "
-          + "stopped with; it had nothing left to do, so the session ends here for a person to read it:\n" + text)
-          .quoted() + "}");
-      return 0;
+    out.println(reply(run, HookInput.parse(input).stopHookActive()).json());
+    return 0;
+  }
+
+  private HookReply reply(GateRun run, boolean comingBack) {
+    if (comingBack && last.repeats(run.report())) {
+      return HookReply.notice(STILL_RED + run.verdict());
     }
-    last.blockedWith(text);
-    err.print(text);
-    return 2;
+    last.blockedWith(run.report());
+    return HookReply.blockingStop(run.verdict(), new Excerpt(run.report(), run.verdict(), Excerpt.LIMIT).text());
   }
 }

@@ -52,4 +52,30 @@ class MavenOutputTest {
         + "Error: A fatal exception has occurred. Program will exit.\n\n  \n";
     assertEquals("Error: A fatal exception has occurred. Program will exit.", new MavenOutput(raw).verdict());
   }
+
+  @Test
+  void theReactorsResumeAdviceIsBoilerplateToo() {
+    String raw = "[ERROR] cerco RED in reactor: 1 new finding(s)\n"
+        + "[ERROR] Failed to execute goal com.github.fpetrola:cerco:0.35.0:audit (default-cli) on project core: "
+        + SUMMARY + " -> [Help 1]\n"
+        + "[ERROR] \n"
+        + "[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n"
+        + "[ERROR] \n"
+        + "[ERROR] After correcting the problems, you can resume the build with the command\n"
+        + "[ERROR]   mvn <args> -rf :cerco-core\n";
+    assertEquals("cerco RED in reactor: 1 new finding(s)\n" + SUMMARY + "\n", new MavenOutput(raw).forAgent());
+    assertEquals(SUMMARY, new MavenOutput(raw).verdict());
+  }
+
+  @Test
+  void aFailureMessageOfSeveralLinesGivesItsFirstLineAsTheVerdict() {
+    String raw = "[ERROR] Failed to execute goal com.github.fpetrola:cerco:0.35.0:quick (default-cli) on project demo: "
+        + "cerco could not read the baseline\n"
+        + "[ERROR] .cerco/baseline.json: unexpected end of input\n"
+        + "[ERROR] -> [Help 1]\n";
+    MavenOutput output = new MavenOutput(raw);
+    assertEquals("cerco could not read the baseline", output.verdict());
+    assertEquals("cerco could not read the baseline\n.cerco/baseline.json: unexpected end of input\n",
+        output.forAgent());
+  }
 }

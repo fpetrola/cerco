@@ -4,15 +4,16 @@ import java.io.PrintStream;
 
 /**
  * After an edit of a .java file, or after a shell command that wrote something (a heredoc, an interpreter, an
- * in-place sed): the files git sees as changed are then the scope, so the gate sees what the editor did not.
+ * in-place sed): the files git sees as changed are then the scope, so the gate sees what the editor did not. A red
+ * answers in JSON, exiting 0: the verdict line for the person, the report (cut to fit) for the agent.
  */
 final class QuickGoal implements HookGoal {
   private final MavenRun maven;
-  private final PrintStream err;
+  private final PrintStream out;
 
-  QuickGoal(MavenRun maven, PrintStream err) {
+  QuickGoal(MavenRun maven, PrintStream out) {
     this.maven = maven;
-    this.err = err;
+    this.out = out;
   }
 
   @Override
@@ -26,10 +27,10 @@ final class QuickGoal implements HookGoal {
       return 0;
     }
     GateRun run = maven.run(name(), input);
-    if (run.green()) {
-      return 0;
+    if (!run.green()) {
+      String context = new Excerpt(run.report(), run.verdict(), Excerpt.LIMIT).text();
+      out.println(HookReply.afterTool(run.verdict(), context).json());
     }
-    err.print(run.report());
-    return 2;
+    return 0;
   }
 }
