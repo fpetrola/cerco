@@ -20,8 +20,8 @@ import java.util.stream.Stream;
 
 /**
  * In one method, an Optional asked whether it is there (isPresent, or isEmpty on something declared Optional) and
- * taken with get or orElseThrow: the absence is asked about instead of decided where it is born. Candidate of the
- * OOP grammar (absence with an alternative).
+ * taken with get or orElseThrow: the absence is asked about instead of decided where it is born. Adopted from the
+ * OOP grammar in 0.37.0 (absence with an alternative).
  */
 public final class OptionalAsked extends FoundInPlaceRule {
   private static final Set<String> TAKEN = Set.of("get", "orElseThrow");

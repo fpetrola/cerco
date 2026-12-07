@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /**
  * A mutable bean: a class with instance fields whose methods only get, set or compare them, or that has none. What
  * the data is for is done elsewhere. Let go by shape: an exception, a record, and a class whose fields are all final
- * with no setter (an immutable value asked from outside is data-without-behaviour's). Candidate of the OOP grammar.
+ * with no setter (an immutable value asked from outside is data-without-behaviour's). Adopted 0.37.0 (grammar).
  */
 public final class StateWithoutBehaviour extends FoundInPlaceRule {
   private static final Pattern THROWN = Pattern.compile(".*(Exception|Error)|Throwable");

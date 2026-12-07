@@ -4,7 +4,7 @@ import com.fpetrola.cerco.measure.MethodShape;
 import com.fpetrola.cerco.model.MissingModel;
 
 /**
- * method-statements: a ceiling of the OOP grammar, candidate. Counts statements as the measure package defines them,
+ * method-statements: an OOP grammar ceiling, adopted 0.37.0. Counts statements as the measure package defines them,
  * not lines.
  */
 public final class MethodStatements extends GrammarCeiling {

@@ -13,7 +13,7 @@ import java.util.Set;
 
 /**
  * A method that only throws, in a type the project extends, overriding nothing of the project: the root hands down an
- * operation it says nobody has. Candidate of the OOP grammar (conformity); its other half is overridden-to-nothing.
+ * operation it says nobody has. Adopted 0.37.0 (grammar: conformity); its other half is overridden-to-nothing.
  */
 public final class RefusedInTheRoot extends PlacesRule<RefusedInTheRoot.Site> {
 

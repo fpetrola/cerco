@@ -4,7 +4,7 @@ import com.fpetrola.cerco.measure.MethodShape;
 import com.fpetrola.cerco.model.MissingModel;
 
 /**
- * method-nesting: a ceiling of the OOP grammar, candidate. Counts the depth of control structures and lambdas with a
+ * method-nesting: an OOP grammar ceiling, adopted 0.37.0. Counts the depth of control structures and lambdas with a
  * block; else if goes no deeper.
  */
 public final class MethodNesting extends GrammarCeiling {

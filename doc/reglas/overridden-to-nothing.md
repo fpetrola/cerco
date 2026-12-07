@@ -1,6 +1,6 @@
-# Ficha: `overridden-to-nothing` (candidata)
+# Ficha: `overridden-to-nothing` (adoptada en 0.37.0)
 
-Estado: **candidata, sin decidir**: precisa, no separa.
+Estado: **adoptada en 0.37.0**, por decisión del usuario el 2026-12-07. Lo que sigue es la medición de cuando era candidata.
 
 ## 1. Definición
 

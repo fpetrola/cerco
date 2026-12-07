@@ -117,7 +117,8 @@ del hallazgo ni cambia ningún veredicto.
 Desde 0.37.0 frenan también once reglas del primer paso de la gramática OOP: los techos `method-statements` (15),
 `method-parameters` (4), `method-decisions` (5), `method-nesting` (3), `type-fields` (8) y `type-methods` (60), y
 `overridden-to-nothing`, `refused-in-the-root`, `optional-asked`, `optional-to-null` y `state-without-behaviour`. Un
-proyecto con baseline las ve congeladas en su primera corrida completa con 0.37.0.
+proyecto con baseline las ve congeladas en su primera corrida completa con 0.37.0; hasta ese primer `audit`, `quick`
+las saltea y lo dice en una nota.
 
 Las reglas **candidatas** (hoy trece, cada una con su ficha en `doc/reglas/`) no frenan: se miden con `survey` y entran al catálogo cuando su
 ficha en `doc/reglas/` muestra que encuentran casos reales más allá del que las originó. `mvn help:describe -Dplugin=com.github.fpetrola:cerco -Ddetail` describe los parámetros.

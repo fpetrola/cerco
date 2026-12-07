@@ -3,7 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.measure.TypeShape;
 import com.fpetrola.cerco.model.MissingModel;
 
-/** type-fields: a ceiling of the OOP grammar, candidate. Instance fields and record components, not static ones. */
+/** type-fields: an OOP grammar ceiling, adopted 0.37.0. Instance fields and record components, not static ones. */
 public final class TypeFields extends GrammarCeiling {
   private static final int CEILING = 8;
 

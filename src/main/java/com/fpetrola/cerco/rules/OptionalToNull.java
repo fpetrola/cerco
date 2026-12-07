@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * {@code orElse(null)}: an Optional turned back into a nullable reference, so the absence travels on as null.
- * Candidate of the OOP grammar (absence with an alternative).
+ * Adopted from the OOP grammar in 0.37.0 (absence with an alternative).
  */
 public final class OptionalToNull extends FoundInPlaceRule {
   private static final String SPOT = "orElse(null)";

@@ -1,10 +1,10 @@
-# Ficha: `method-nesting` (candidata)
+# Ficha: `method-nesting` (adoptada en 0.37.0)
 
-Estado: **candidata, sin decidir**.
+Estado: **adoptada en 0.37.0**, por decisión del usuario el 2026-12-07. Lo que sigue es la medición de cuando era candidata.
 
 ## 1. Definición
 
-Techo de la gramática OOP (pieza 1): 2 niveles, con la medida de `measure/` (la misma del espejo). Constante de la
+Techo de la gramática OOP (pieza 1): 3 niveles (2 al medirla como candidata), con la medida de `measure/` (la misma del espejo). Constante de la
 regla, no de `Settings`; un id nuevo, así que `method-length` y `file-length` no cambian.
 
 ## 2. Sondeo (cerco 0.36.0 sobre cerco, chuin y guia)

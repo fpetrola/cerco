@@ -3,7 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.measure.MethodShape;
 import com.fpetrola.cerco.model.MissingModel;
 
-/** method-parameters: a ceiling of the OOP grammar, candidate. Methods only: a constructor is measured apart. */
+/** method-parameters: an OOP grammar ceiling, adopted 0.37.0. Methods only: a constructor is measured apart. */
 public final class MethodParameters extends GrammarCeiling {
   private static final int CEILING = 4;
 

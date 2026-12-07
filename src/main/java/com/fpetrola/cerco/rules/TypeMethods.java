@@ -6,7 +6,7 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.project.Project;
 
 /**
- * type-methods: a ceiling of the OOP grammar, candidate. A facade with no instance field is not measured, and the
+ * type-methods: an OOP grammar ceiling, adopted 0.37.0. A facade with no instance field is not measured, and the
  * root of a hierarchy with three or more subtypes in the project is not held to it: that it is whole depends on the
  * project, so the rule runs only over the whole of it.
  */

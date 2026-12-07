@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * A method that overrides another with nothing, or only to refuse: the type inherits a promise it does not keep.
- * Candidate from the plan of model smells (refused bequest; Riel: a derived class must not override with a NOP).
+ * Adopted 0.37.0, from the plan of model smells (refused bequest; Riel: a derived class must not override with a NOP).
  */
 public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Site> {
 

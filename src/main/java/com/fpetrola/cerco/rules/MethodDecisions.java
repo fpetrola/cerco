@@ -3,7 +3,7 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.measure.MethodShape;
 import com.fpetrola.cerco.model.MissingModel;
 
-/** method-decisions: a ceiling of the OOP grammar, candidate. Counts if, conditional, case, loop and each && or ||. */
+/** method-decisions: an OOP grammar ceiling, adopted 0.37.0. Counts if, conditional, case, loop and each && or ||. */
 public final class MethodDecisions extends GrammarCeiling {
   private static final int CEILING = 5;
 
