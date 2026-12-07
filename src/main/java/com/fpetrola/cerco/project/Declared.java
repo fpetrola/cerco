@@ -5,12 +5,27 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * A type of the project as its source declares it: its simple name and its full one, what it extends or implements,
- * its fields with their declared types, its methods, its constants when it is an enum, the top-level type it sits in
- * and its file.
+ * A type of the project as its source declares it: its full name, what it extends or implements, the subtypes it
+ * permits when it is sealed, its fields with their declared types, its methods, its constants when it is an enum,
+ * the top-level type it sits in and its file. Its simple name is the last part of its full one.
  */
-public record Declared(String name, String qualified, Kind kind, List<String> supertypes, Map<String, String> fields,
-    List<Operation> operations, List<String> constants, String top, String file) {
+public record Declared(String qualified, Kind kind, List<String> supertypes, List<String> permits,
+    Map<String, String> fields, List<Operation> operations, List<String> constants, String top, String file) {
+
+  /** What a run before 0.38.0 kept permits nothing. */
+  public Declared {
+    permits = permits == null ? List.of() : permits;
+  }
+
+  /** The simple name: what follows the last dot of the full one. */
+  public String name() {
+    return qualified.substring(qualified.lastIndexOf('.') + 1);
+  }
+
+  /** Whether nothing is made of the type but through a subtype: an interface or an abstract class. */
+  public boolean isAbstract() {
+    return kind.madeBelow();
+  }
 
   /** The package the type is declared in: its full name up to the first type in it. */
   public String home() {
@@ -20,12 +35,23 @@ public record Declared(String name, String qualified, Kind kind, List<String> su
 
   /** Whether the type sits inside another, which can name it bare from anywhere it reaches. */
   public boolean nested() {
-    return !top.equals(name);
+    return !top.equals(name());
   }
 
   /** The Maven module the type lives in: what comes before the source root in its path. */
   public String module() {
     return new Location(file).module();
+  }
+
+  /** The operations this type offers beyond itself: every one that is not private. */
+  public List<Offer> offers() {
+    return operations.stream().filter(operation -> operation.dispatch() != Dispatch.PRIVATE)
+        .map(operation -> new Offer(this, operation)).toList();
+  }
+
+  /** Whether this type declares the method by that name taking that many arguments. */
+  public boolean declares(String operation, int arguments) {
+    return operations.stream().anyMatch(declared -> declared.is(operation, arguments));
   }
 
   public boolean isInterface() {

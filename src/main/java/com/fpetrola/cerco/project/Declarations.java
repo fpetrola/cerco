@@ -28,7 +28,7 @@ final class Declarations extends VoidVisitorAdapter<Consumer<Declared>> {
 
   @Override
   public void visit(ClassOrInterfaceDeclaration type, Consumer<Declared> learnt) {
-    learnt.accept(declared(type, type.isInterface() ? Kind.INTERFACE : Kind.CLASS,
+    learnt.accept(declared(type, kind(type),
         Stream.concat(type.getExtendedTypes().stream(), type.getImplementedTypes().stream()),
         new Members(fields(type), operations(type), List.of())));
     super.visit(type, learnt);
@@ -48,7 +48,8 @@ final class Declarations extends VoidVisitorAdapter<Consumer<Declared>> {
     List<Operation> operations = operations(type);
     type.getParameters().forEach(part -> {
       fields.put(part.getNameAsString(), simple(part.getType()));
-      operations.add(new Operation(part.getNameAsString(), List.of(), simple(part.getType()), Body.OTHER, true));
+      operations.add(new Operation(part.getNameAsString(), List.of(), List.of(), simple(part.getType()), Body.OTHER,
+          true, Dispatch.CONCRETE));
     });
     learnt.accept(declared(type, Kind.RECORD, type.getImplementedTypes().stream(),
         new Members(fields, operations, List.of())));
@@ -65,10 +66,16 @@ final class Declarations extends VoidVisitorAdapter<Consumer<Declared>> {
   /** What a type holds, however its kind declares it. */
   private record Members(Map<String, String> fields, List<Operation> operations, List<String> constants) {
 
+    /** The subtypes a sealed type names, by simple name; nothing for any other type. */
+    private static List<String> permits(TypeDeclaration<?> type) {
+      return type.toClassOrInterfaceDeclaration().map(ClassOrInterfaceDeclaration::getPermittedTypes)
+          .map(permitted -> permitted.stream().map(ClassOrInterfaceType::getNameAsString).toList()).orElse(List.of());
+    }
+
     /** The declaration these are the members of. */
     Declared of(TypeDeclaration<?> type, Kind kind, List<String> supertypes, String top, String file) {
-      return new Declared(type.getNameAsString(), type.getFullyQualifiedName().orElse(type.getNameAsString()), kind,
-          supertypes, fields, operations, constants, top, file);
+      return new Declared(type.getFullyQualifiedName().orElse(type.getNameAsString()), kind, supertypes,
+          permits(type), fields, operations, constants, top, file);
     }
   }
 
@@ -80,7 +87,16 @@ final class Declarations extends VoidVisitorAdapter<Consumer<Declared>> {
   private List<Operation> operations(TypeDeclaration<?> type) {
     return new ArrayList<>(type.getMethods().stream().map(method -> new Operation(method.getNameAsString(),
         method.getParameters().stream().map(Parameter::getType).map(this::simple).toList(),
-        simple(method.getType()), Body.of(method), !method.isStatic() && !method.isPrivate())).toList());
+        method.getParameters().stream().map(Parameter::getNameAsString).toList(), simple(method.getType()),
+        Body.of(method), !method.isStatic() && !method.isPrivate(), Dispatch.of(method))).toList());
+  }
+
+  /** An interface, an abstract class or any other class. */
+  private static Kind kind(ClassOrInterfaceDeclaration type) {
+    if (type.isInterface()) {
+      return Kind.INTERFACE;
+    }
+    return type.isAbstract() ? Kind.ABSTRACT : Kind.CLASS;
   }
 
   private Map<String, String> fields(TypeDeclaration<?> type) {

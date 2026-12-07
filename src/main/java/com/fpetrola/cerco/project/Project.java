@@ -165,6 +165,18 @@ public final class Project {
     return found;
   }
 
+  /** The project types below a type that are no interface: what implements it, abstract classes included. */
+  public Set<String> implementations(String type) {
+    return below(type).stream().filter(one -> !one.equals(type))
+        .filter(one -> declared(one).filter(Declared::isInterface).isEmpty())
+        .collect(Collectors.toCollection(TreeSet::new));
+  }
+
+  /** Every operation a project type offers beyond itself, in the order the types were declared. */
+  public List<Offer> signatures() {
+    return everyone.stream().flatMap(type -> type.offers().stream()).toList();
+  }
+
   /**
    * The largest hierarchy of the project a type belongs to: of the topmost project types above it, the one with the
    * most under it. A type nothing of the project is above or below is a family of one.
@@ -209,8 +221,7 @@ public final class Project {
 
   /** The top-level types of the project that declare a method by that name taking that many arguments. */
   public Set<String> declaring(String operation, int arguments) {
-    return everyone.stream().filter(type -> type.operations().stream()
-            .anyMatch(declared -> declared.is(operation, arguments)))
+    return everyone.stream().filter(type -> type.declares(operation, arguments))
         .map(Declared::top).collect(Collectors.toCollection(TreeSet::new));
   }
 

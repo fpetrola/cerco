@@ -34,6 +34,47 @@ class RecallToleranceTest {
         .map(Operation::inheritable).toList());
   }
 
+  /** What 0.37.0 kept: bodies and inheritance, but no parameter names, dispatch, abstract or permits. */
+  private static final String OF_0_37 = """
+      [{"name":"A","qualified":"p.A","kind":"CLASS","supertypes":[],"fields":{},
+        "operations":[{"name":"g","parameters":["int"],"returns":"void","body":"ABSENT","inheritable":true}],
+        "constants":[],"top":"A","file":"src/main/java/p/A.java","interface":false,"enum":false}]
+      """;
+
+  @Test
+  void whatTheLastVersionKeptIsReadWithNeutralValuesForWhatItDidNotKnow(@TempDir Path kept) throws IOException {
+    Path file = kept.resolve("project.json");
+    Files.writeString(file, OF_0_37);
+    Project project = new Project();
+    assertEquals(Optional.empty(), new Recall(file).remind(project));
+    Declared type = project.everything().get(0);
+    assertEquals("A", type.name());
+    assertEquals(List.of(), type.permits());
+    assertEquals(false, type.isAbstract());
+    Operation g = type.operations().get(0);
+    assertEquals(List.of(Body.ABSENT, true), List.of(g.body(), g.inheritable()));
+    assertEquals(List.of(), g.parameterNames());
+    assertEquals(Dispatch.CONCRETE, g.dispatch());
+  }
+
+  @Test
+  void whatThisRunKeepsComesBackWithNamesDispatchAndPermits(@TempDir Path kept) {
+    Path root = Path.of("/project");
+    Project whole = new Project();
+    whole.learn(new Parser().parse(new SourceFile(root, root.resolve("src/main/java/p/S.java")),
+        "package p; sealed interface S permits T { default void d(int at) {} } final class T implements S {}"));
+    whole.markWhole();
+    Recall recall = new Recall(kept.resolve("project.json"));
+    recall.keep(whole);
+    Project again = new Project();
+    recall.remind(again);
+    Declared s = again.declared("S").orElseThrow();
+    assertEquals(List.of("T"), s.permits());
+    assertEquals(true, s.isAbstract());
+    assertEquals(List.of("at"), s.operations().get(0).parameterNames());
+    assertEquals(Dispatch.DEFAULT, s.operations().get(0).dispatch());
+  }
+
   @Test
   void whatThisRunKeepsComesBackWithItsBodies(@TempDir Path kept) {
     Path root = Path.of("/project");

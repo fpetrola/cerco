@@ -3,16 +3,20 @@ package com.fpetrola.cerco.project;
 import java.util.List;
 
 /**
- * A method as its type declares it: its name, the types it takes and the type it answers with, by simple name; the
- * shape of its body; and whether a subtype inherits it (it is neither static nor private). What a run of 0.35.0 kept
- * has neither: its body reads as {@link Body#OTHER} and it reads as not inheritable, so a query by inheritance finds
- * nothing in it until the next whole run.
+ * A method as its type declares it: its name, the types it takes and their names, the type it answers with, by
+ * simple name; the shape of its body; whether a subtype inherits it (it is neither static nor private); and how a
+ * call to it is dispatched. What a run of 0.35.0 kept has no body nor inheritance: its body reads as
+ * {@link Body#OTHER} and it reads as not inheritable, so a query by inheritance finds nothing in it until the next
+ * whole run. What a run before 0.38.0 kept has no parameter names and reads as {@link Dispatch#CONCRETE}.
  */
-public record Operation(String name, List<String> parameters, String returns, Body body, boolean inheritable) {
+public record Operation(String name, List<String> parameters, List<String> parameterNames, String returns, Body body,
+    boolean inheritable, Dispatch dispatch) {
 
-  /** What an older run kept has no body: it reads as one that does something. */
+  /** What an older run kept lacks what it did not know: each part reads as its neutral value. */
   public Operation {
+    parameterNames = parameterNames == null ? List.of() : parameterNames;
     body = body == null ? Body.OTHER : body;
+    dispatch = dispatch == null ? Dispatch.CONCRETE : dispatch;
   }
 
   public boolean takesNothing() {
