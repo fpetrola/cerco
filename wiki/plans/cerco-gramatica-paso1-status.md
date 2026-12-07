@@ -1,9 +1,9 @@
 # Estado: gramática OOP, primer paso
 
-- **Current Phase**: Implementation (noche autónoma; el usuario delegó las aprobaciones)
-- **Plan Phases**: F0–F3, F5, F6 aprobadas; F4, F7–F9 en curso
-- **Last Action**: revisión APPROVED de fix F2, F3, F5, F6; rama F5/F6 integrada por fast-forward
-- **Next Action**: F4, F7, F8, F9 con mad-hatter; después revisión y F10 (pausa para el usuario)
+- **Current Phase**: pausa de F10 (el usuario decide qué candidatas se adoptan)
+- **Plan Phases**: F0–F10 hechas, de 13
+- **Last Action**: informe de F10 corregido tras la revisión (`cerco-gramatica-paso1-f10-resultados.md`); 0.36.0 instalada en ~/.m2, sin push
+- **Next Action**: el usuario elige reglas; F11 (cerco las cumple) y F12 (catálogo activo)
 
 Decisiones tomadas por Dodo sobre los puntos abiertos del plan (revisables por el usuario):
 1. Corpus Java de referencia: no hay uno bueno. F10 mide prevalencia en cerco, chuin y guia y compara contra
@@ -22,14 +22,14 @@ Decisiones tomadas por Dodo sobre los puntos abiertos del plan (revisables por e
 | F1 | Índice con forma del cuerpo y `Project.inherited` | ✅ Aprobada (a29b0dc) |
 | F2 | Paquete `measure/` con definiciones únicas | ✅ Aprobada (0081623 + fix deb9696) |
 | F3 | Seis techos nuevos como candidatas | ✅ Aprobada (dfbc8e0) |
-| F4 | Espejo en `survey` | 🔄 En curso |
+| F4 | Espejo en `survey` | ✅ Aprobada (5531fb1) |
 | F5 | `overridden-to-nothing` contra el padre + `refused-in-the-root` | ✅ Aprobada (328400d); goldens mixtos justificados |
 | F6 | `optional-asked`, `optional-to-null`, `sentinel-returned` | ✅ Aprobada (bea4614) |
-| F7 | `method-ignores-its-object` + `state-without-behaviour` | 🔄 En curso |
-| F8 | Retirar `middle-man` | 🔄 En curso |
-| F9 | Ajustes de `kept-by-index` y `no-static-method` | 🔄 En curso |
-| F10 | Sondeo y fichas (pausa: el usuario decide) | ⬜ Pendiente |
-| F11 | cerco cumple las reglas a adoptar | ⬜ Pendiente |
+| F7 | `method-ignores-its-object` + `state-without-behaviour` | ✅ Aprobada (e564196) |
+| F8 | Retirar `middle-man` | ✅ Aprobada (1f8fa60) |
+| F9 | Ajustes de `kept-by-index` y `no-static-method` | ✅ Aprobada (055d930, df84d4e + fix 783d9e4) |
+| F10 | Sondeo y fichas (pausa: el usuario decide) | ✅ Hecho (40fb80f, correcciones cd45b56): ⏸️ esperando la decisión del usuario regla por regla |
+| F11 | cerco cumple las reglas a adoptar | ⬜ Espera la decisión de F10 |
 | F12 | Paso al catálogo activo | ⬜ Pendiente |
 
 ## Deudas anotadas por la revisión
