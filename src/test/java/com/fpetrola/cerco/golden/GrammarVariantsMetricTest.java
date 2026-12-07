@@ -61,6 +61,10 @@ class GrammarVariantsMetricTest {
       counts[2] += !ignoring.isEmpty() && ignoring.size() * 10 > all.size() ? 1 : 0;
       counts[3] += ours > 0 && ours * 10 > counted.size() ? 1 : 0;
       counts[4] += ours >= 2 && ours * 10 > all.size() ? 1 : 0;
+      if (ours > 0 && ours * 10 > counted.size()) {
+        System.out.println("  ours " + (ours >= 2 && ours * 10 > all.size() ? "floor2 " : "") + type.getNameAsString()
+            + ": " + ignoring.stream().map(method -> method.getDeclarationAsString(false, false, true)).toList());
+      }
     })));
     long sentinels = new WholeProjectTrial().of(new SentinelReturned(), main).size();
     return String.format("%s: method-ignores-its-object as is %d; floor of 2 %d; over all methods %d;"

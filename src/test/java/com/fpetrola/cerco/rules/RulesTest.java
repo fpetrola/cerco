@@ -86,6 +86,14 @@ class RulesTest {
   }
 
   @Test
+  void anImportedMapEntryIsNotTheEntryItSitsIn() {
+    List<String> keys = keys(new NonPrivateStaticMethod(Settings.DEFAULTS.factoryPrefixes()),
+        "package p; import java.util.Map; class A { static class Entry {"
+            + " static Map.Entry<String, String> pair() { return null; } static A.Entry own() { return null; } } }");
+    assertEquals(List.of("src/main/java/p/A.java|p.A.Entry.pair()"), keys);
+  }
+
+  @Test
   void lengthsAreMeasuredAndJudgedAgainstTheCeiling() {
     StringBuilder code = new StringBuilder("package p; class A {\n void f() {\n");
     for (int i = 0; i < 45; i++) {
