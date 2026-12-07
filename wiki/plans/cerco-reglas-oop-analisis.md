@@ -1,5 +1,7 @@
 # cerco: qué agregar para frenar código sin modelo (síntesis de r1–r6)
 
+> **PROVISIONAL (2026-12-06).** Calibrado contra chuin, guia y oozx, que el usuario no considera buen OOP. Se reevalúa contra una gramática derivada de Smalltalk (`cerco-reglas-oop-gramatica.md`).
+
 > **Fecha**: 2026-12-06. **Base**: cerco 0.35.0. **Qué es**: análisis con propuestas priorizadas, no un plan de
 > implementación. El plan se escribe cuando Fernando elija (§9).
 > **Insumos**: `cerco-reglas-oop-r1-estado.md` … `r6-ideas.md` (se citan como r1…r6). Primera vuelta:

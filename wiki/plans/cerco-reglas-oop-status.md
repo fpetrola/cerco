@@ -8,7 +8,7 @@ diseño sea OOP, como visitor o double dispatch) además de prohibiciones.
 Segunda vuelta sobre la investigación del 2026-11-10 (`doc/reports/Smells que delatan modelos ausentes.md`,
 `doc/plan-smells-de-modelo.md`).
 
-- **Current Phase**: Planning: análisis listo, pausa para el usuario
+- **Current Phase**: Planning: segunda ronda (gramática OOP desde Smalltalk); el análisis actual queda PROVISIONAL: sus referencias de "código con modelo" (chuin, guia, emulator) no son buen OOP según el usuario
 - **Plan Phases**: 4 of 4
 - **Last Action**: síntesis escrita en `cerco-reglas-oop-analisis.md` (top 10, olas 0–4, 13 decisiones)
 - **Next Action**: el usuario decide §9 (ola 0, postura de despacho, juicio de muestras…); después White Knight escribe el plan de la ola elegida
