@@ -828,7 +828,7 @@ unpromised-member	unpromised-member	src/main/java/com/fpetrola/cerco/rules/Walke
 unpromised-member	unpromised-member	src/main/java/com/fpetrola/cerco/rules/WalkedFromOutside.java	41	src/main/java/com/fpetrola/cerco/rules/WalkedFromOutside.java|Site.walker/0	Site.walker (0 parameters) is promised by no interface Site implements	-
 unpromised-member	unpromised-member	src/main/java/com/fpetrola/cerco/rules/WalkedFromOutside.java	42	src/main/java/com/fpetrola/cerco/rules/WalkedFromOutside.java|Site.owner/0	Site.owner (0 parameters) is promised by no interface Site implements	-
 module '' lines 6731 unread 1208 behaviour-not-on-owner=37 variation-as-data=8 dispatch-from-outside=0 structure-walked-from-outside=4 concept-without-a-class=7 value-without-a-type=0 state-without-an-object=0 shape-repeated=0 knowledge-without-one-owner=0 procedure-instead-of-model=15 protocol-by-convention=0 hierarchy-without-is-a=0
-mirror methods 519 depth 1 prefix-only 2 redef/typedec -
+mirror methods 519 depth 1 prefix-only 1 redef/typedec -
 mirror STATEMENTS 1/9/11/21/30
 mirror DECISIONS 0/3/4/6/8
 mirror PARAMETERS 1/2/3/5/6

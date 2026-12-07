@@ -95,8 +95,8 @@ no-conditional-chain  (frozen: 0)
 
 no-static-method  (frozen: 0)
   principle: objects over procedures: behaviour lives with the state it works on
-  what: a non-private static method is a procedure: it has no object, so its inputs travel as parameters and its callers cannot substitute it; factories of the enclosing type and main are the exceptions
-  do: make it an instance method of the type whose data it uses, or turn the parameters it keeps receiving into an object with this as its method; a factory keeps a factory name (of, from, parse, create, valueOf, copyOf) or returns its own type
+  what: a non-private static method is a procedure: it has no object, so its inputs travel as parameters and its callers cannot substitute it; a factory of the enclosing type (it answers that type, or an Optional of it) and main are the exceptions
+  do: make it an instance method of the type whose data it uses, or turn the parameters it keeps receiving into an object with this as its method; a factory returns its own type (or an Optional of it), or keeps a factory name (of, from, parse, create, valueOf, copyOf)
   may hide behaviour-not-on-owner: when a parameter is an object of the project -> an instance method of that object
   may hide value-without-a-type: when it computes on primitives or strings that mean something -> a value object that owns the computation
 

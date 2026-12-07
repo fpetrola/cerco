@@ -108,7 +108,6 @@ no-static-method	smells/ReadingsTest/aProcedureBelongsToTheObjectItIsHanded	src/
 no-static-method	smells/ReadingsTest/aProcedureBelongsToTheObjectItIsHanded	src/main/java/p/F0.java	1	src/main/java/p/F0.java|p.Tools.reset(Speccy, int)	non-private static method p.Tools.reset(Speccy, int)	behaviour-not-on-owner: it takes `Speccy speccy`, an object of this project -> an instance method of that object
 no-static-method	smells/ReadingsTest/aProcedureBelongsToTheObjectItIsHanded	src/main/java/p/F0.java	1	src/main/java/p/F0.java|p.Tools.show(javax.swing.JLabel)	non-private static method p.Tools.show(javax.swing.JLabel)	-
 no-static-method	smells/RulesTest/staticMethodsExceptMainAndFactories	src/main/java/p/A.java	1	src/main/java/p/A.java|p.A.count()	non-private static method p.A.count()	-
-no-static-method	smells/RulesTest/staticMethodsExceptMainAndFactories	src/main/java/p/A.java	1	src/main/java/p/A.java|p.A.maybe()	non-private static method p.A.maybe()	-
 no-utility-class	smells/CandidatesTest/walksAreCountedPerOwnerWhenTheProjectKnowsIt	src/main/java/p/F0.java	1	src/main/java/p/F0.java|p.Tools	type name `Tools` ends in a utility suffix	-
 no-utility-class	smells/ReadingsTest/aLongFileIsReadByTheGroupsItsMethodsFallInto-2	src/main/java/p/X.java	1	src/main/java/p/X.java|p.Tools	type name `Tools` ends in a utility suffix	-
 no-utility-class	smells/ReadingsTest/aProcedureBelongsToTheObjectItIsHanded	src/main/java/p/F0.java	1	src/main/java/p/F0.java|p.Tools	type name `Tools` ends in a utility suffix	-

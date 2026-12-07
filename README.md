@@ -79,7 +79,7 @@ decide por la escritura real, no por la mención.
 | `no-type-keyed-map` | polimorfismo | un `Map` cuya clave es una `Class`: un registro de manejadores por tipo, un service locator |
 | `no-switch` | polimorfismo | cualquier `switch`, sentencia o expresión |
 | `no-conditional-chain` | polimorfismo | una cadena `if` / `else if` de tres o más ramas |
-| `no-static-method` | objetos antes que procedimientos | un método `static` no privado que no es `main` ni una fábrica (`of`, `from`, `parse`, `create`, `valueOf`, `copyOf`, o que devuelve su propio tipo) |
+| `no-static-method` | objetos antes que procedimientos | un método `static` no privado que no es `main` ni una fábrica (devuelve su propio tipo o un `Optional` de él, o se llama `of`, `from`, `parse`, `create`, `valueOf`, `copyOf`) |
 | `no-utility-class` | cohesión | un tipo cuyo nombre termina en Util, Utils, Helper, Helpers, Manager, Impl, Common, Misc o Tools |
 | `no-constant-holder` | cohesión | una clase o interfaz con campos y sin métodos, todos `static final`: una clase utilitaria con otro nombre |
 | `no-swallowed-exception` | honestidad | un `catch` que no relanza ni usa la excepción |

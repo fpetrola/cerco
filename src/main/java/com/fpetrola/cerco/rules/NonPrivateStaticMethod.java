@@ -44,10 +44,11 @@ public final class NonPrivateStaticMethod extends SiteRule<NonPrivateStaticMetho
     return new RuleCard("no-static-method",
         "objects over procedures: behaviour lives with the state it works on",
         "a non-private static method is a procedure: it has no object, so its inputs travel as parameters and "
-            + "its callers cannot substitute it; factories of the enclosing type and main are the exceptions",
+            + "its callers cannot substitute it; a factory of the enclosing type (it answers that type, or an "
+            + "Optional of it) and main are the exceptions",
         "make it an instance method of the type whose data it uses, or turn the parameters it keeps receiving "
-            + "into an object with this as its method; a factory keeps a factory name ("
-            + String.join(", ", factoryPrefixes) + ") or returns its own type",
+            + "into an object with this as its method; a factory returns its own type (or an Optional of it), or "
+            + "keeps a factory name (" + String.join(", ", factoryPrefixes) + ")",
         new Diagnosis("a singleton, or a stateless instance doing the same", OWNED, COMPUTED));
   }
 

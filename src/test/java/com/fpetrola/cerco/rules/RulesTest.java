@@ -77,8 +77,9 @@ class RulesTest {
         "package p; class A { public static void main(String[] a) {} static A of(int x) { return null; }"
             + " public static A build() { return null; } private static int h() { return 1; }"
             + " public static int count() { return 1; } static String parseName(String s) { return s; }"
-            + " static java.util.Optional<A> maybe() { return null; } }");
-    assertEquals(List.of("src/main/java/p/A.java|p.A.count()", "src/main/java/p/A.java|p.A.maybe()"), keys);
+            + " static java.util.Optional<A> maybe() { return null; } static java.util.Optional<String> name() {"
+            + " return null; } static class B { static A.B fresh() { return null; } } }");
+    assertEquals(List.of("src/main/java/p/A.java|p.A.count()", "src/main/java/p/A.java|p.A.name()"), keys);
   }
 
   @Test
