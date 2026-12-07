@@ -34,7 +34,7 @@ Introduce Parameter Object con un nombre débil (`SuggestedName.group`).
 
 | proyecto | grupos | hallazgos | con tipo que ya los guarda | primeros |
 |---|---|---|---|---|
-| cerco | 3 | 11 | 3 | `Node, SwitchNode decision, boolean valued` 4, `Finding, Node, Type type` 4 |
+| cerco | 1 | 3 | 3 | `List<SourceFile> files, List<SourceFile> tests, String label` 3 (corregido en F12: en F9 la cuenta leía también un worktree viejo y daba 3/11) |
 | chuin (`9c8012f`) | 0 | 0 | 0 | |
 | guia (`a2408ac`) | 2 | 9 | 6 | `GroupView, Life, Lifetime, Name, Nodes, Patch, String where` 6 |
 | oozx `emulator` (`0d03449ad`) | 23 | 96 | 20 | `ImmutableOpcodeReference, OpcodeReference, Register` 14, `int carry, int value1, int value2` 12 |
@@ -46,3 +46,16 @@ el grupo maximal (varios tríos de F0 son un solo grupo). Chuin queda en 0: sus 
 int row`) viajan en implementaciones de una misma interfaz. Sin juzgar todavía: queda para la muestra de F12.
 
 En los goldens solo se agregan líneas (el caso nuevo; el corpus de `cerco` no da hallazgos de esta regla).
+
+## 4. Muestra (F12)
+
+Un solo juez (el agente que implementó), sobre el mensaje y una mirada al código; falta el segundo juez del análisis §5.6.
+
+| sitio | lo que dice cerco | juicio | ¿tipo sugerido correcto? |
+|---|---|---|---|
+| cerco `FullScope`, `PartialScope`, `Scope` (constructores) | `files, tests, label` en 3 constructores; `Scope` ya los guarda | discutible | no: es la cadena de constructores de la familia de `Scope` |
+| guia `OfferedAction`, `ShownCollection`, `ShownGroup`, `ShownTree`, `ShownValue`, `Unshown` (6 constructores) | 7 partes juntas | verdadero (6 sitios) | — (sugerencia débil `GroupViewContext`) |
+| vigia `Crew.busy`, `Farm.pass`, `Farm.fail` | `Instant at, String key, String work` | verdadero (3 sitios) | — |
+
+9 de 12 verdaderos; los 3 discutibles son una familia de constructores. r6 los contaba verdaderos; acá se dejan
+discutibles porque el tipo sugerido es el mismo `Scope`.

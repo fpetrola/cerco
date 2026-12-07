@@ -36,3 +36,15 @@ Contra F0 (e) (46 `default void` vacíos en chuin): 20 son visitas de los dos vi
 que no son visitors por la definición estructural y no cuentan. Sin juzgar todavía: queda para la muestra de F12.
 
 En los goldens solo se agregan líneas (el caso nuevo `smells/ModelCandidatesTest/aVisitorThatLeavesVisitsEmptyByDefault`).
+
+## 4. Muestra (F12)
+
+Un solo juez (el agente que implementó), sobre el mensaje y una mirada al código; falta el segundo juez del análisis §5.6.
+
+| sitio | lo que dice cerco | juicio | arreglo |
+|---|---|---|---|
+| chuin `ViewVisitor` 18 de 18 | visitas vacías por default | verdadero: es la corrección E29 de r2 sobre chuin (46 `default void` que apagan la exhaustividad) | visitas sin cuerpo |
+| chuin `MenuVisitor` 2 de 2 | ídem | verdadero (misma corrección) | ídem |
+| oozx `InstructionVisitor` 32 de 83 | ídem | verdadero probable | ídem, o un adaptador explícito para los visitors parciales |
+
+Es una obligación sintáctica (análisis §5.6): sin falso positivo de detección, se mide tasa y deuda (cerco 0).

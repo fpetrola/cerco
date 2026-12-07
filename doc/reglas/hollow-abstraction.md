@@ -37,3 +37,16 @@ La tabla, test por fila en `HollowAbstractionTest`, está en `wiki/plans/cerco-g
 
 En los goldens solo se agregan líneas: el caso nuevo y 24 hallazgos sobre fixtures existentes cuyas familias son
 interfaces vacías (`interface Shape {}`), verdaderos por definición.
+
+## 4. Muestra (F12)
+
+Un solo juez (el agente que implementó), sobre el mensaje y una mirada al código; falta el segundo juez del análisis §5.6.
+
+| sitio | lo que dice cerco | juicio | arreglo |
+|---|---|---|---|
+| oozx `FlagInstruction` (`getFlag()`, 46 tipos) | solo accesores | discutible | interfaz de rol leída por visitors |
+| oozx `JumpInstruction` (`getNextPC()`, 18) | ídem | discutible | ídem |
+| oozx `SourceInstruction` (`getSource()`, 20) | ídem | discutible | ídem |
+| oozx `RegisterPair` (`getHigh()`, `getLow()`, 15) | ídem | falso | las mitades son la estructura del par; el comportamiento está en los registros |
+
+0 verdaderos de 4. Como contrapeso su trabajo es la tabla de salidas (F11), no la deuda.

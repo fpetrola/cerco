@@ -31,18 +31,39 @@ nombre sugerido (`ConceptWord.typeName`).
 
 | proyecto | conceptos | hallazgos (firmas) | con tipo que ya existe | primeros |
 |---|---|---|---|---|
-| cerco | 15 | 193 | 85 | `String rule` 29, `String type` 25, `String file` 18, `String ruleId` 17 |
+| cerco | 13 | 108 | 44 | `String rule` 20, `String type` 19, `String file` 10, `String detail` 9 |
 | chuin (`9c8012f`) | 6 | 45 | 10 | `int column` 10, `int row` 10, `int rows` 8, `int columns` 7 |
 | guia (`a2408ac`) | 5 | 35 | 13 | `String where` 9, `String word` 9, `String path` 8 |
 | oozx `emulator` (`0d03449ad`) | 20 | 225 | 0 | `int address` 44, `int value1` 26, `int value2` 25 |
-| oozx `machine` (`0d03449ad`) | 22 | 254 | 21 | `int address` 42, `int port` 39, `int width` 16 |
+| oozx `machine` (`0d03449ad`) | 22 | 254 (246 desde F10) | 21 | `int address` 42, `int port` 39, `int width` 16 |
 
-Contra F0 (b) sin genéricos (cerco 15/131, chuin 8/91, guia 10/92): los mismos conceptos en cerco; en chuin y guia
+Cifras de cerco corregidas en F12 (en F8 la cuenta leía también un worktree viejo bajo `.claude/worktrees` y daba
+15/193); desde F10 `String ruleId` es de `primitive-where-type-exists`. Contra F0 (b) sin genéricos (cerco 15/131,
+chuin 8/91, guia 10/92): en chuin y guia
 menos conceptos, porque F0 contaba firmas y la regla cuenta miembros distintos (sobrecargas de un mismo nombre
-cuentan una vez en `RepeatedRule`) y descarta `@Override`. Más firmas en cerco que en F0: cerco creció (586
-archivos) y los constructores cuentan. `value1`/`value2` de oozx son nombres numerados que la lista de genéricos no
+cuentan una vez en `RepeatedRule`) y descarta `@Override`. `value1`/`value2` de oozx son nombres numerados que la lista de genéricos no
 cubre: candidatos a falso positivo, para la muestra de F12.
 
 En los goldens solo se agregan líneas: 43 hallazgos sobre `cerco` en cada golden de hallazgos, el caso nuevo, y en
 `reports/survey-corpus.txt` la cuenta `value-without-a-type` pasa de 0 a 6 (módulo `rules`) y de 0 a 37 (módulo
 raíz): las dos líneas de esos módulos se reescriben con la cuenta nueva, no se pierde ninguna.
+
+## 4. Muestra (F12)
+
+Un solo juez (el agente que implementó), sobre el mensaje y una mirada al código; falta el segundo juez del análisis §5.6.
+
+| sitio | lo que dice cerco | juicio | ¿tipo sugerido correcto? |
+|---|---|---|---|
+| cerco `BaselineStore.enlists(String rule)` | 20 firmas; `Rule` ya existe | discutible | no: `rule` es el id de una regla, no una `Rule`; haría falta `RuleId` |
+| cerco `CeilingLedger(..., String rule, ...)` | ídem | discutible | no (ídem) |
+| cerco `Exemption.covers(String rule, ...)` | ídem | discutible | no (ídem) |
+| chuin `Toolkit.window(String title)` | 6 firmas de 5 tipos | discutible | `Title` (sugerido): un rótulo, poco dominio |
+| chuin `Toolkit.scrollPanel(View, int columns, int rows)` | `int columns` en 7 firmas | verdadero | no: sugiere `Columns`; el concepto es el tamaño y `TextSize` existe |
+| chuin `Screen.paint(int, int, int columns, char)` | ídem | verdadero | no (ídem) |
+| guia `DeclaredAction(String path)` | `String path` en 8 firmas de 8 tipos | verdadero | `Path` (sugerido) choca con `java.nio`; el concepto es la ruta declarada |
+| guia `KeyedGrove(String where, ...)` | `String where` en 9 firmas | verdadero probable | — |
+| guia `Chords.key(String chord)` | 4 firmas de 4 tipos | verdadero | `Chord` (sugerido) |
+| guia `KnowledgeReport.word(String file, ...)` | 5 firmas de 3 tipos | discutible | — |
+
+5 verdaderos o probables, 5 discutibles, 0 falsos. El tipo que "ya existe" acierta poco: la palabra pelada encuentra
+un tipo del mismo nombre que no es el concepto (`Rule` para ids de regla).

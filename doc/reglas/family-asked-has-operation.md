@@ -44,3 +44,13 @@ para la muestra de F12.
 
 En los goldens solo se agregan líneas: el caso nuevo `smells/ModelCandidatesTest/...` y tres hallazgos de esta regla
 sobre casos que ya estaban (`NewRulesTest`, dos de `ReadingsTest`).
+
+## 4. Muestra (F12)
+
+Un solo juez (el agente que implementó), sobre el mensaje y una mirada al código; falta el segundo juez del análisis §5.6.
+
+| sitio | lo que dice cerco | juicio | ¿tipo sugerido correcto? |
+|---|---|---|---|
+| oozx `Instruction` (91 subtipos, 8 miembros) | ya acepta `InstructionVisitor`: agregá el caso ahí | verdadero | sí |
+| oozx `OpcodeReferenceBase` (62 subtipos, 21 miembros) | ya acepta `InstructionVisitor` | verdadero | dudoso: es el visitor de las instrucciones, aceptado por alguna referencia; el que haría falta es uno de referencias |
+| oozx `MemoryPart` (4 subtipos, 2 miembros, uno en `bridge`) | visitor, porque pregunta otro módulo | verdadero probable | — (no hay visitor) |

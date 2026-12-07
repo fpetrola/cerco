@@ -39,7 +39,7 @@ la palabra pelada en F10, chuin daba 23 `int row` → `Row` y cerco 11 `int at` 
 
 | proyecto | hallazgos | (a) partes | (b) nombres | primeros de (b) |
 |---|---|---|---|---|
-| cerco | 99 | 78 | 21 | `String ruleId` 21 |
+| cerco | 51 | 41 | 10 | `String ruleId` 10 (corregido en F12: en F10 la cuenta leía también un worktree viejo y daba 99) |
 | chuin (`9c8012f`) | 48 | 48 | 0 | |
 | guia (`a2408ac`) | 41 | 41 | 0 | |
 | oozx `emulator` (`0d03449ad`) | 68 | 68 | 0 | |
@@ -50,7 +50,7 @@ partes de un tipo que tiene más (`Decision decision, Project project` → `At`;
 memory` → `DefaultInstructionFactory`). Esos son candidatos a falso positivo: queda para la muestra de F12 si (a)
 debe pedir que la corrida cubra el tipo entero o casi.
 
-Con la regla, `concept-as-primitive` baja en cerco de 193 a 176, en guia queda 35, en machine de 254 a 246.
+Con la regla, `concept-as-primitive` baja en oozx `machine` de 254 a 246; en chuin y guia no cambia.
 
 ## 4. Goldens
 
@@ -60,3 +60,25 @@ firmas de `String ruleId` del corpus `cerco` (`Ledger.openFor`, `Template.text`,
 paso 4 del plan (gana F10); las 9 vuelven como `primitive-where-type-exists`. Las dos líneas de módulo de
 `survey-corpus.txt` se reescriben con las cuentas nuevas (`concept-without-a-class` 5 → 16 y 7 → 17,
 `value-without-a-type` 37 → 39 en el módulo raíz).
+
+## 5. Muestra (F12)
+
+Un solo juez (el agente que implementó), sobre el mensaje y una mirada al código; falta el segundo juez del análisis §5.6.
+
+| sitio | lo que dice cerco | juicio | ¿tipo sugerido correcto? |
+|---|---|---|---|
+| chuin `Toolkit.area(int column, int row, int columns, int rows)` | partes de `TextArea` | verdadero | sí |
+| chuin `Toolkit.point(int column, int row)` | partes de `TextPoint` | verdadero | sí (es la fábrica de la API, pero en otro tipo) |
+| chuin `Screen.write(int column, int row, String)` | partes de `TextPoint` | verdadero | sí |
+| chuin `MoveWindow` (campos `columns, rows`) | partes de `TextSize` | verdadero | sí |
+| chuin `Toolkit.screen(int columns, int rows)` | partes de `MoveWindow` | concepto verdadero | **no**: `TextSize`; gana `MoveWindow` por el desempate de nombre |
+| chuin `Desktop.bind(Key key, Runnable command)` | partes de `TextStatusItem` | discutible | no |
+| chuin `ChooseFromOpenList` ↔ `ClickFocused` (campos) | cada uno "partes" del otro | falso | — (dos tipos hermanos con los mismos campos) |
+| guia `KeyedGrove` ↔ `KeyedRoster`, `Word` ↔ `Plain`, `Unshown` ↔ `OfferedAction` (campos) | ídem | falso (6 sitios) | — |
+| guia `Text.add(String text, Ink ink)` | partes de `Word` | verdadero | sí |
+| cerco `BaselineStore.counted(String rule, Narrowing)` | partes de `CountedLedger` | falso | — (es quien construye el ledger) |
+| cerco `Evidence` ↔ `FormCheck` (campos) | ídem | falso | — |
+| cerco `Template.text(String id, String ruleId)` | partes de `OwedLedger.Entry` | discutible | — |
+
+Sobre 18 sitios: 7 verdaderos, 3 discutibles, 8 falsos. Casi todos los falsos son la forma de campos (tipos hermanos
+que comparten colaboradores) y métodos que construyen el tipo nombrado.

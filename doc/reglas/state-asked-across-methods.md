@@ -101,3 +101,15 @@ En los goldens no aparece ni se va ningún hallazgo: cambian la lectura de los d
 `smells/CandidatesTest/aFieldTestedInThreeMethodsIsAStateOrAKind` (suman el nombre sugerido) y el "no es arreglo"
 en `rule-cards.txt`. Falta la parte 5 de D11 (la familia existente del tipo del campo): la regla es por archivo y no
 ve el índice.
+
+### Muestra (F12)
+
+Un solo juez (el agente que implementó), sobre el mensaje y una mirada al código; falta el segundo juez del análisis §5.6.
+
+| sitio | lo que dice cerco | juicio | arreglo |
+|---|---|---|---|
+| oozx `ObservableRegister.listening` | probado en 4 métodos (`reading`, `writing`, `incrementing`, `decrementing`) | verdadero | un oyente nulo o un estado "escuchando" que decida una vez |
+| oozx `SpeccyScreen.screen` (`isBorder()`) | probado en 4 métodos | verdadero probable | la vista con borde y la recortada como dos objetos |
+| oozx `AttachedFrame.compact` | probado en 3 métodos | discutible | una forma compacta y una expandida; puede ser un flag de UI legítimo |
+
+3 sitios en 5 proyectos: no alcanza la muestra de 10 del protocolo.
