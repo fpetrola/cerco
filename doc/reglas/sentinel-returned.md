@@ -13,14 +13,25 @@ respuesta). No es arreglo: cambiarla por otra de las tres (`optional-asked`, `op
 
 Origen: gramática OOP, primer paso, pieza 4 (ausencia con alternativa).
 
-## 2. Sondeo
+## 2. Sondeo (cerco 0.36.0 sobre cerco, chuin y guia)
 
-Pendiente de F10. En cerco: 2 sitios (`ConsoleReport.diagnosis`, `SealFile.generics`).
+| proyecto | hallazgos |
+|---|---|
+| cerco | 3 (`""`) |
+| chuin | 1 (`-1`) |
+| guia | 1 (`-1`) |
 
-## 3. Muestra
+## 3. Muestra, juzgada por Claude
 
-Pendiente de F10.
+| sitio | juicio |
+|---|---|
+| `ConsoleReport.listed`, `ConsoleReport.diagnosis`, `Signature.generics` (`""`) | **falsos**: es texto que se concatena, vacío cuando no hay nada que decir; nadie lo compara |
+| `TextDesktop.windowUnder` (chuin, `-1`) | verdadero: el llamador pregunta `< 0` |
+| `PaperStage.Line.at` (guia, `-1`) | verdadero |
 
-## 4. Decisión
+Ninguno es un `compare*` ni un override (los dos casos que la revisión pidió mirar): no aparecieron; un `compareTo` que
+devuelve `-1` sería falso y conviene exceptuarlo por nombre.
 
-Pendiente.
+## 4. Propuesta (decide Fernando)
+
+**Ajustar y volver a medir**: quitar `""` (o exigir que el llamador compare con él), exceptuar `compare*` y `@Override`. Con eso queda solo `-1`.

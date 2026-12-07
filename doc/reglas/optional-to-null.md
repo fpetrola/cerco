@@ -13,14 +13,20 @@ respuesta). No es arreglo: cambiarla por otra de las tres (`optional-asked`, `op
 
 Origen: gramática OOP, primer paso, pieza 4 (ausencia con alternativa).
 
-## 2. Sondeo
+## 2. Sondeo (cerco 0.36.0 sobre cerco, chuin y guia)
 
-Pendiente de F10. En cerco: 4 sitios (`ConditionalChain` ×2, `EnumDecidedOutside`, `SetFromOutside`).
+| proyecto | hallazgos |
+|---|---|
+| cerco | 4 (2 en `ConditionalChain.branches`, misma clave) |
+| chuin | 0 |
+| guia | 0 |
 
-## 3. Muestra
+## 3. Muestra, juzgada por Claude
 
-Pendiente de F10.
+Los cuatro son verdaderos: JavaParser devuelve `Optional` y el código lo vuelve `null` para comparar o recorrer.
+Clave repetida: dos `orElse(null)` en un mismo método comparten `archivo|miembro|orElse(null)`; el baseline contado
+los cuenta por multiplicidad, así que arreglar uno baja la cuenta y no se pierde nada.
 
-## 4. Decisión
+## 4. Propuesta (decide Fernando)
 
-Pendiente.
+**Adoptar** después de F11 (4 sitios en cerco, arreglo barato).

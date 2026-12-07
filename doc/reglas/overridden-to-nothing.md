@@ -57,3 +57,15 @@ Lo que se pierde: los vacíos sobre métodos abstractos o de interfaz. En los go
 `Pass.Made.visit` (cerco queda en cero y la regla se suma a `SelfCheckTest`). Del sondeo viejo de oozx se pierde
 `ReadOnlyMemoryImplementation.reset()` (vacío sobre interfaz). La negativa por la clase, el método que tira en la
 raíz, pasa a `refused-in-the-root`.
+
+## Sondeo 0.36.0 (cerco, chuin, guia)
+
+| proyecto | hallazgos |
+|---|---|
+| cerco | 0 |
+| chuin | 0 |
+| guia | 1 |
+
+Muestra: `guia Unshown.untold()` tira `IllegalArgumentException` sobre el abstracto `Field.untold()`: probable
+verdadero (un campo que "no se muestra" rechaza la operación del supertipo; lo que falta es un tipo más angosto).
+Propuesta: **adoptar** con la letra de la gramática (cerco en cero, ya en `HELD_CANDIDATES`).

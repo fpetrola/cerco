@@ -15,14 +15,18 @@ Modelo que falta: `behaviour-not-on-owner`. No es arreglo: un `describe()` que n
 
 Origen: gramática OOP, primer paso, pieza 2 (P08). En s2, 2,0 % de los tipos son solo datos.
 
-## 2. Sondeo
+## 2. Sondeo (cerco 0.36.0 sobre cerco, chuin y guia)
 
-Pendiente de F10. En cerco da cero (sumada a `SelfCheckTest`).
+| proyecto | hallazgos |
+|---|---|
+| cerco | 0 |
+| chuin | 0 |
+| guia | 0 |
 
-## 3. Muestra
+## 3. Muestra, juzgada por Claude
 
-Pendiente de F10.
+Sin hallazgos. El espejo da 2,9–11 % de tipos solo datos sin exenciones (s2: 2,0 %): los exentos son records, excepciones e inmutables.
 
-## 4. Decisión
+## 4. Propuesta (decide Fernando)
 
-Pendiente.
+**No adoptar todavía** (cero en tres proyectos; ya está en `HELD_CANDIDATES`, cerco no puede empeorar).
