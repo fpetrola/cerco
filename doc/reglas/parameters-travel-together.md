@@ -92,7 +92,75 @@ Plan: `wiki/plans/cerco-gramatica-calibracion-plan.md`; mediciones en
 |---|---|---|---|---|---|---|
 | F0–F4 | (ajustes de `primitive-where-type-exists`; esta regla sin diff) | 3 | 0 | 9 | 66 | 11 |
 | F5 | nombres numerados genéricos (`ConceptName`) | 3 | 0 | 9 | 65 | 11 |
+| F8 | fuera el cableado de constructores | 3 | 0 | 9 | 61 | 8 |
 
 **F5**: sale un solo hallazgo, oozx `AluOperation.calculate3Values(int, int, int)` con el grupo `int value1, int
 value2, int value3` (todo genérico; falso). Los grupos verdaderos de la muestra quedan: `Register, int value1, int
 value2` (6 sitios, `Register` es del proyecto) y los demás.
+
+### Rúbrica de juicio (F8)
+
+Tres preguntas que se contestan mirando el código, sin el mensaje de cerco:
+
+1. ¿Las partes se usan **juntas** en los cuerpos (una operación que las combina, una llamada que las recibe a
+   todas), o cada una va a un lugar distinto (un campo por parte, un colaborador por parte)?
+2. ¿Un tipo con esas partes tendría **alguna operación propia** (algo que hoy se hace afuera con ellas)?
+3. ¿La **misma forma** en otro proyecto se juzgó igual? **Misma forma, mismo juicio.** Con la respuesta a la
+   pregunta abierta 1 (los constructores de una familia cuentan, r6), una cadena de constructores que pasa el grupo
+   a `super(...)` se juzga igual en cerco (`Scope`) y en oozx (`Adc`).
+
+Verdadero: sí a 1 o a 2, y la forma no se juzgó distinto en otro lado. Discutible: no a 1 y a 2 pero el grupo se
+repite con sentido (una firma de un rol, una configuración). Falso: colaboradores que solo se guardan.
+
+### Rejuicio de los 12 grupos de F12 con la rúbrica
+
+| grupo | juicio F12 | juicio F8 | por qué |
+|---|---|---|---|
+| cerco `List<SourceFile> files, List<SourceFile> tests, String label` (cadena de `Scope`) | discutible | **verdadero** | (3) misma forma que `Adc`: una familia que pasa el grupo a su raíz |
+| guia `GroupView, Life, Lifetime, Name, Nodes, Patch, String where` | verdadero | verdadero | (1) se pasan juntas a la raíz; (2) el contexto de una vista |
+| guia/vigia `Instant at, String key, String work` | verdadero | verdadero | (1) se usan juntas en cada evento |
+| oozx `ImmutableOpcodeReference, OpcodeReference, Register` (`Adc`, `Add`…) | verdadero | verdadero | (2) operandos de una operación binaria |
+| oozx `IO, Memory, Register, RegisterPair` (`Cpd`…) | verdadero | verdadero | (1) usados juntos en cada instrucción de bloque |
+| oozx `Register, int value1, int value2` | verdadero | verdadero | (2) operandos de la ALU con su bandera |
+| oozx `OpcodeReference, Register, int n` (`BIT`) | verdadero | verdadero | (2) el bit de una referencia |
+| oozx `Kind, int times, int tstates` | verdadero probable | verdadero | (1) juntos en cada contención; (2) `Contention` |
+| oozx `InstructionFactory, OpcodeConditions, State, boolean clone` | discutible | discutible | no a 1 (cada parte a su campo), no a 2: configuración de fetchers |
+| oozx `EmulatorInternalFrame.iconButton(String iconFile, String text, String tooltip)` | verdadero | verdadero | (1) juntos en cada botón; (2) la descripción de un botón |
+| oozx `BufferedImage picture, ScreenContext, int height, int width` | discutible | discutible | firma de un rol; el tamaño ya viaja en `ScreenContext` |
+| oozx `MemoryBus, SpectrumZ80Clock, Ula` (`ContendedWiring`) | discutible | sale en F8 | cableado: solo constructores de tipos sin familia común |
+
+El juicio de F12 no se borra (tabla de arriba). Con el rejuicio y el ajuste: 11 grupos en la regla, 9 verdaderos y
+2 discutibles.
+
+### F8: cableado de constructores
+
+Definición: un grupo cuyas partes son **todas** de tipos del proyecto y que llevan **solo constructores** de tipos
+que **no** son de una misma familia no es un concepto (colaboradores que se inyectan). Se decide sobre el grupo más
+grande del método: si ese es cableado, el método no tiene hallazgo (no se baja a un grupo más chico; la primera
+versión lo hacía y re-clavaba `TableBasedOpCodeDecoder`). Paso 5 del plan, antes de escribir: en oozx `machine`,
+`MemoryBus, SpectrumZ80Clock, Ula` lo llevan solo los constructores de `ContendedWiring` (`ProcessorWiring`), `Cpu`
+(`Visitable`) y `SpeccyPhaseProcessor` (`PhaseProcessor`): sin métodos ni familia común; la definición lo saca sin
+estirarla.
+
+Medido (`/home/fernando/detodo/cerco-sondas/calibracion/f8/`): salen 7 hallazgos, ninguno nuevo: oozx `machine` los
+3 del sitio de la muestra; oozx `emulator` `RST`, `MemoryPlusRegister8BitReference`,
+`CachedMemoryPlusRegister8BitReference` (`ImmutableOpcodeReference, Memory, Register`: discutibles, colaboradores de
+una instrucción y de dos referencias) y `TableBasedOpCodeDecoder` (`InstructionFactory, Memory, OpcodeConditions,
+State`: falso, configuración). Ninguno verdadero.
+
+### Variante solo medida: la cadena a `super(...)` cuenta una vez (pregunta abierta 1 al revés)
+
+`CalibrationMetricTest.chainsToSuperOfEachProject` (`/home/fernando/detodo/cerco-sondas/calibracion/f8-cadena/`):
+qué grupos dejarían de viajar si los constructores que pasan el grupo entero a `super(...)` no contaran.
+
+| proyecto | hallazgos tras F8 | encadenados | grupos que saldrían |
+|---|---|---|---|
+| cerco | 3 | 2 | `List<SourceFile> files, List<SourceFile> tests, String label` (`Scope`) |
+| chuin | 0 | 0 | — |
+| guia | 9 | 5 | `GroupView, Life, Lifetime, Name, Nodes, Patch, String where` (verdadero) |
+| oozx emulator | 61 | 34 | `ImmutableOpcodeReference, OpcodeReference, Register` (14, `Adc`…, verdadero), `OpcodeReference, Register, int n` (`BIT`, verdadero), `AluOperation, OpcodeReference, Register`, `AluOperation, ImmutableOpcodeReference, OpcodeReference, Register`, `Condition, ImmutableOpcodeReference, Register`, `Condition, Memory, Register`, `InstructionFactory, Memory, OpcodeConditions, OpcodeReference, State`, `InstructionFactory, OpcodeConditions, State, boolean clone`; queda `IO, Memory, Register, RegisterPair` |
+| oozx machine | 8 | 0 | — |
+
+Contar la cadena una vez se llevaría tres verdaderos de la muestra (`Adc`, `BIT`, el de guia) junto con el
+discutible de cerco: es el número para contestar la pregunta 1 en el otro sentido; la regla no cambia.
+
