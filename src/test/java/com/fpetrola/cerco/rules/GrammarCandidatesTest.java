@@ -60,6 +60,17 @@ class GrammarCandidatesTest {
             + " int size() { return 1; } }"));
   }
 
+  /** The body of an enum constant is a subtype of its enum that the index does not hold: left out, not the enum's. */
+  @Test
+  void aMethodOfAnEnumConstantsBodyIsLeftOut() {
+    String source = "package p; enum Op implements Doer { PLUS { public void undo() { throw new Error(); }"
+        + " public void act() { } }; public void act() { go(); } void go() { } }";
+    String above = "package p; interface Doer { void act(); default void undo() { act(); } }";
+    String below = "package p; class Inner { }";
+    assertEquals(List.of(), details(new OverriddenToNothing(), source, above, below));
+    assertEquals(List.of(), details(new RefusedInTheRoot(), source, above, below));
+  }
+
   private List<String> keys(Rule rule, String source) {
     return new WholeProjectTrial().of(rule, List.of(snippets.parse("src/main/java/p/F0.java", source))).stream()
         .map(found -> found.key().text()).toList();

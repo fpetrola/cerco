@@ -1,4 +1,4 @@
-# Ficha: `middle-man` (candidata)
+# Ficha: `middle-man` (retirada)
 
 Estado: **retirada en 0.36.0**.
 

@@ -33,8 +33,10 @@ record Method(CallableDeclaration<?> declaration) {
   }
 
   /**
-   * The simple name of the type that declares it, when a named type does: nothing for a method of an anonymous class,
-   * which belongs to no type of the project.
+   * The simple name of the type that declares it, when a named type does: nothing for a method of an anonymous class
+   * or of the body of an enum constant. Each of those is a subtype the project's index does not hold: the constant's
+   * body overrides its own enum, which no query by supertypes of the enum sees, so it is left out rather than judged
+   * as the enum's.
    */
   Optional<String> ownType() {
     return declaration.getParentNode().flatMap(parent -> declaration.findAncestor(TypeDeclaration.class)

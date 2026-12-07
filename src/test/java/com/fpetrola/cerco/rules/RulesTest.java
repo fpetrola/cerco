@@ -78,8 +78,11 @@ class RulesTest {
             + " public static A build() { return null; } private static int h() { return 1; }"
             + " public static int count() { return 1; } static String parseName(String s) { return s; }"
             + " static java.util.Optional<A> maybe() { return null; } static java.util.Optional<String> name() {"
-            + " return null; } static class B { static A.B fresh() { return null; } } }");
-    assertEquals(List.of("src/main/java/p/A.java|p.A.count()", "src/main/java/p/A.java|p.A.name()"), keys);
+            + " return null; } static class B { static A.B fresh() { return null; } }"
+            + " static class Entry { static java.util.Map.Entry<String, String> pair() { return null; } }"
+            + " static otro.pkg.A other() { return null; } }");
+    assertEquals(List.of("src/main/java/p/A.java|p.A.count()", "src/main/java/p/A.java|p.A.name()",
+        "src/main/java/p/A.java|p.A.Entry.pair()", "src/main/java/p/A.java|p.A.other()"), keys);
   }
 
   @Test

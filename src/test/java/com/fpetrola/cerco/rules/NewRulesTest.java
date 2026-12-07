@@ -382,14 +382,31 @@ class NewRulesTest {
   @Test
   void aTypeThatIsADataStructureIsNotKeptByIndex() {
     List<String> found = details(new KeptByIndex(),
-        "package p; import java.util.*; class Ring extends AbstractList<String> { List<String> items;"
+        "package p; import java.util.AbstractList; import java.util.List; import java.util.Iterator;"
+            + " class Ring extends AbstractList<String> { List<String> items;"
             + " public String get(int i) { return items.get(i); } public int size() { return items.size(); } }"
-            + " class Text implements CharSequence { char[] chars; public char charAt(int i) { return chars[i]; }"
-            + " public int length() { return chars.length; } public CharSequence subSequence(int a, int b) {"
-            + " return this; } }"
+            + " class Text implements java.lang.CharSequence { char[] chars; public char charAt(int i) {"
+            + " return chars[i]; } public int length() { return chars.length; }"
+            + " public CharSequence subSequence(int a, int b) { return this; } }"
             + " class Shelf implements java.util.RandomAccess { List<String> books; String at(int i) {"
-            + " return books.get(i); } }");
+            + " return books.get(i); } }"
+            + " record Pair(List<String> both) implements Iterator<String> { public String at(int i) {"
+            + " return both.get(i); } public boolean hasNext() { return false; } public String next() {"
+            + " return null; } }"
+            + " enum Slots implements java.util.RandomAccess { ONE; int[] used; int at(int i) { return used[i]; } }");
     assertEquals(List.of(), found);
+  }
+
+  @Test
+  void aStructureNamedBareOrAHomonymIsNotLetGo() {
+    List<String> onDemand = details(new KeptByIndex(), "package q; import java.util.*;"
+        + " class Row extends AbstractList<String> { ArrayList<String> cells; public String get(int i) {"
+        + " return cells.get(i); } public int size() { return 0; } }");
+    assertEquals(1, onDemand.size(), onDemand.toString());
+    List<String> lang = details(new KeptByIndex(), "package q; class Line implements Iterable<String> {"
+        + " java.util.List<String> parts; String part(int i) { return parts.get(i); }"
+        + " public java.util.Iterator<String> iterator() { return null; } }");
+    assertEquals(1, lang.size(), lang.toString());
     List<String> homonym = details(new KeptByIndex(), "package q; import java.util.ArrayList;"
         + " class Row implements List { ArrayList<String> cells; Object cell(int i) { return cells.get(i); } }"
         + " interface List { }");

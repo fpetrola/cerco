@@ -18,9 +18,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * A type that works by position: its methods take an int they use to index a collection the type keeps, or check it against the
- * size of that collection to keep it, or answer a
- * position (an OptionalInt, an indexOf) for the caller to keep and hand back. The element at that position has
+ * A type that works by position: its methods take an int they use to index a collection the type keeps, or check it
+ * against the size of that collection to keep it, or answer a position (an OptionalInt, an indexOf) for the caller to
+ * keep and hand back. The element at that position has
  * behaviour of its own and is missing as an object. An int that is a value (a key's number) indexes nothing the type
  * keeps, and is left alone. A type that is a data structure (it extends or implements one of java.util or
  * java.lang) works by position by nature, and is let go by that shape.
@@ -37,7 +37,8 @@ public final class KeptByIndex extends FoundInPlaceRule {
       "callers keep a position and hand it back: the element at that position is missing as an object; give it "
           + "the behaviour and hand it out (or walk the elements with a visitor)",
       new Diagnosis("the same type renamed, or the index wrapped in a record that only carries the int: the "
-          + "position still travels; or implementing Iterable only to pass", new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
+          + "position still travels; or implementing Iterable only to pass",
+          new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
               "callers keep ints and pass them back to the type that gave them",
               "an object per element, with what the index used to look up")));
 
