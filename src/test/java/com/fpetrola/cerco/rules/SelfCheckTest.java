@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The gate's own sources pass every rule of the gate, held higher than the defaults: ceilings of 300 lines a file and
- * 35 a method (0.35.0 ratchet), and the candidates {@code dispatch-by-key} and {@code hollow-abstraction}, which cerco
- * already obeys.
+ * 35 a method (0.35.0 ratchet), and the candidates {@code dispatch-by-key}, {@code family-asked-has-operation},
+ * {@code total-visitor} and {@code hollow-abstraction}, which cerco already obeys.
  *
  * <p>The rules adopted from the grammar in 0.37.0 found sites cerco already had. Those are frozen in
  * {@code src/test/resources/selfcheck/frozen.txt}, one line per site, {@code rule key} or, for a ceiling,
@@ -39,7 +39,8 @@ class SelfCheckTest {
   private static final Settings RATCHET = new Settings(300, 35, Settings.DEFAULTS.utilitySuffixes(),
       Settings.DEFAULTS.factoryPrefixes(), Settings.DEFAULTS.generatedGlobs(), Settings.DEFAULTS.maxExemptions(),
       false, List.of(), true, List.of(), Settings.DEFAULTS.sealedSurface());
-  private static final List<String> HELD_CANDIDATES = List.of("dispatch-by-key", "hollow-abstraction");
+  private static final List<String> HELD_CANDIDATES = List.of("dispatch-by-key", "family-asked-has-operation",
+      "total-visitor", "hollow-abstraction");
   private static final Path FROZEN = Path.of("src/test/resources/selfcheck/frozen.txt");
   private static final Set<String> CEILINGS = Set.of("method-statements", "method-parameters", "method-decisions",
       "type-fields");
