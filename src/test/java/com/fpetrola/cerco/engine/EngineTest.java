@@ -389,4 +389,27 @@ class EngineTest {
     assertTrue(full.green(), full.toString());
     assertEquals(Map.of("src/main/java/p/Wide.java|p.Wide", 61), store(root).ceilinged("type-methods", 60).frozen());
   }
+
+  private String longAndWide(int methods) {
+    return withMethods(methods).replace(" int m0() { return kept + 0; }",
+        " int m0() { " + "kept++; ".repeat(17) + "return kept; }");
+  }
+
+  @Test
+  void rulesTheBaselineDoesNotListWaitForAFullRunAndThenHold(@TempDir Path root) throws IOException {
+    Path wide = write(root, "Wide.java", longAndWide(62));
+    Engine engine = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock).engine();
+    engine.freeze(whole(root));
+    store(root).unfreeze(List.of("method-statements", "type-methods"));
+    Outcome quick = engine.run(new PartialScope("quick", List.of(new SourceFile(root, wide))));
+    assertTrue(quick.green(), quick.toString());
+    assertTrue(quick.notes().stream().anyMatch(note -> note.contains("skipped until a full run")
+        && note.contains("method-statements")), quick.notes().toString());
+    Outcome full = engine.run(whole(root));
+    assertTrue(full.green(), full.toString());
+    assertEquals(Map.of("src/main/java/p/Wide.java|p.Wide", 62), store(root).ceilinged("type-methods", 60).frozen());
+    assertEquals(1, store(root).ceilinged("method-statements", 15).frozen().size());
+    Files.writeString(wide, longAndWide(63));
+    assertFalse(engine.run(whole(root)).green());
+  }
 }
