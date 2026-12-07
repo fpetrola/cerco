@@ -96,6 +96,7 @@ Plan: `wiki/plans/cerco-gramatica-calibracion-plan.md`. Mediciones por hallazgo 
 | F0 | línea de base | 51 | 48 | 41 | 68 | 84 |
 | F1 | fuera la forma (a) sobre campos | 34 | 38 | 24 | 45 | 54 |
 | F2 | fuera el método que construye el tipo | 21 | 31 | 22 | 38 | 47 |
+| F3 | desempate de `Fitting.holding`: récord, después tipo sin operaciones | 21 | 31 | 22 | 38 | 47 |
 
 **F1**: salen 97 hallazgos, todos de lugares que son un tipo (campos); ningún método, ninguna línea de (b). Sale a
 sabiendas el verdadero chuin `MoveWindow` (campos `columns, rows`, partes de `TextSize`). Fuera de la muestra se
@@ -116,4 +117,10 @@ implementaciones `TextToolkit.area` / `point` de chuin (la interfaz `Toolkit`, v
 perdidas fuera de la muestra (cerco: `RunLog.waits` → `Waiting`, `ExemptionEntry.exemption`, `Key.finding`,
 `Where.finding`, `Declarations.Members.of`, `DecisionDiagnosis.read`, `DecisionReader.asked`, `Place.finding`,
 `RuleCatalog.surface`, `TypeTestDiagnosis.read`): 10 falsas, todas fábricas del tipo que nombraban.
+
+**F3**: entre tipos que guardan las partes con la misma cantidad de campos gana el récord, después el tipo cuyas
+operaciones heredables son solo accesores o ninguna (`Declared.hollow()`), después el nombre. Ningún hallazgo sale
+ni entra: en chuin 6 lugares cambian `MoveWindow` por `TextSize` (`Toolkit.screen`, el sitio de la muestra;
+`Toolkit.scrollPanel`, `ScrollPanel.scroll`, `TextScrollPanel.scroll`, `TextToolkit.screen`, `Demo.run`): los 6
+juzgados mejores. En los otros cuatro proyectos, sin cambios; `parameters-travel-together`, sin diff.
 

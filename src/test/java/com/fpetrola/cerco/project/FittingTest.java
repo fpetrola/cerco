@@ -54,6 +54,18 @@ class FittingTest {
     assertEquals(List.of("p.A", "q.A", "p.C"), names(fitting.holding(Set.of("column", "row"))));
   }
 
+  /** Calibration F3: with as many fields, the value wins over the type that does something with them. */
+  @Test
+  void withAsManyFieldsARecordComesFirstThenATypeWithoutOperationsThenByName() {
+    Fitting fitting = of("package p; class MoveWindow { int columns; int rows; void run() {} }",
+        "package p; record TextSize(int columns, int rows) {}");
+    assertEquals(List.of("p.TextSize", "p.MoveWindow"), names(fitting.holding(Set.of("columns", "rows"))));
+    Fitting plain = of("package p; class MoveWindow { int columns; int rows; void run() {} }",
+        "package p; class Size { int columns; int rows; int getColumns() { return columns; } }",
+        "package p; record Area(int columns, int rows) {}");
+    assertEquals(List.of("p.Area", "p.Size", "p.MoveWindow"), names(plain.holding(Set.of("columns", "rows"))));
+  }
+
   @Test
   void noNamesFitNothing() {
     assertEquals(List.of(), names(of("package p; record Point(int column, int row) {}").holding(Set.of())));

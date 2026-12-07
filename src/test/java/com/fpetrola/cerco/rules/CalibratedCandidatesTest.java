@@ -1,11 +1,19 @@
 package com.fpetrola.cerco.rules;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.ParsedFile;
+import com.fpetrola.cerco.model.Settings;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -94,6 +102,38 @@ class CalibratedCandidatesTest {
             + " return new Line(); } }"));
     assertEquals(List.of(), keys(new PrimitiveWhereTypeExists(), point, "package p; class Paint {"
         + " TextPoint at(int column, int row) { return new TextPoint(column, row); } }"));
+  }
+
+  /** F3: chuin's Toolkit.screen(int columns, int rows) named MoveWindow by the alphabet; the value comes first. */
+  @Test
+  void theRecordThatHoldsThePartsIsNamedBeforeATypeThatWorksWithThem() {
+    assertEquals(List.of("src/main/java/p/F2.java|p.Toolkit.screen(int, int)|p.TextSize"),
+        keys(new PrimitiveWhereTypeExists(), "package p; record TextSize(int columns, int rows) {}",
+            "package p; class MoveWindow { private final int columns; private final int rows; MoveWindow(int columns,"
+                + " int rows) { this.columns = columns; this.rows = rows; } void visitWindow(Object window) { } }",
+            "package p; interface Screen {} interface Toolkit { Screen screen(int columns, int rows); }"));
+  }
+
+  /** C1 of the calibration: what F3 changes in Fitting.holding reaches only candidates. */
+  @Test
+  void onlyCandidatesAskWhichTypesHoldAGroup() throws IOException {
+    Path main = Path.of("src/main/java");
+    List<String> asking;
+    try (Stream<Path> files = Files.walk(main)) {
+      asking = files.filter(file -> file.toString().endsWith(".java")).filter(file -> read(file).contains(".holding("))
+          .map(file -> file.getFileName().toString()).sorted().toList();
+    }
+    assertEquals(List.of("ParametersTravelTogether.java", "PrimitiveWhereTypeExists.java"), asking);
+    Set<String> active = new RuleCatalog(Settings.DEFAULTS).ids();
+    assertFalse(active.contains("parameters-travel-together") || active.contains("primitive-where-type-exists"));
+  }
+
+  private static String read(Path file) {
+    try {
+      return Files.readString(file);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   @Test

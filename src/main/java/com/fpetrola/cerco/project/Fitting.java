@@ -20,8 +20,9 @@ public final class Fitting {
 
   /**
    * The types whose fields or components hold all those names: first those that hold exactly them, then the ones
-   * holding fewer others, then by simple name, then by full name. No
-   * names fit nothing: every type would hold them.
+   * holding fewer others; among as many, a record, then a type that hands down nothing but accessors (a value
+   * before a type that does something with the parts); then by simple name, then by full name. No names fit
+   * nothing: every type would hold them.
    */
   public List<Declared> holding(Set<String> names) {
     return holding(names, Set.of());
@@ -37,8 +38,9 @@ public final class Fitting {
     }
     return project.everything().stream().filter(type -> type.fields().keySet().containsAll(names))
         .filter(type -> type.fields().values().containsAll(types))
-        .sorted(Comparator.comparingInt((Declared type) -> type.fields().size()).thenComparing(Declared::name)
-            .thenComparing(Declared::qualified))
+        .sorted(Comparator.comparingInt((Declared type) -> type.fields().size())
+            .thenComparing(type -> !type.isRecord()).thenComparing(type -> !type.hollow())
+            .thenComparing(Declared::name).thenComparing(Declared::qualified))
         .limit(AT_MOST).toList();
   }
 
