@@ -43,7 +43,11 @@ public record Declared(String qualified, Kind kind, List<String> supertypes, Lis
     return new Location(file).module();
   }
 
-  /** The operations this type offers beyond itself: every one that is not private. */
+  /**
+   * The operations this type offers beyond itself: every one that is not private. What a run before 0.38.0 kept
+   * does not say which are private (they read as {@link Dispatch#CONCRETE}), so all of them are offered until the
+   * next whole run.
+   */
   public List<Offer> offers() {
     return operations.stream().filter(operation -> operation.dispatch() != Dispatch.PRIVATE)
         .map(operation -> new Offer(this, operation)).toList();

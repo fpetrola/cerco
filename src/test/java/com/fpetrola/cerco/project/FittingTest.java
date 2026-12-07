@@ -1,0 +1,84 @@
+package com.fpetrola.cerco.project;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.fpetrola.cerco.engine.Parser;
+import com.fpetrola.cerco.model.SourceFile;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** The types of the index that fit a group of names or a concept (plan, paso 2, F2 and D7). */
+class FittingTest {
+  private final Path root = Path.of("/project");
+
+  private Project project(String... sources) {
+    Project project = new Project();
+    for (int i = 0; i < sources.length; i++) {
+      project.learn(new Parser().parse(new SourceFile(root, root.resolve("src/main/java/p/F" + i + ".java")),
+          sources[i]));
+    }
+    project.markWhole();
+    return project;
+  }
+
+  private Fitting of(String... sources) {
+    return new Fitting(project(sources));
+  }
+
+  private List<String> names(List<Declared> types) {
+    return types.stream().map(Declared::qualified).toList();
+  }
+
+  @Test
+  void theTypeWhosePartsAreExactlyTheNamesComesBeforeANineFieldOneThatAlsoHoldsThem() {
+    Fitting fitting = of("package p; class Board { int column; int row; int a; int b; int c; int d; int e; int f;"
+        + " int g; }", "package p; record Point(int column, int row) {}", "package p; class Cell { int row; }");
+    assertEquals(List.of("p.Point", "p.Board"), names(fitting.holding(Set.of("column", "row"))));
+  }
+
+  @Test
+  void atMostThreeFitInAnOrderThatDoesNotChange() {
+    Fitting fitting = of("package p; record D(int column, int row, int z) {}", "package p; record C(int column,"
+        + " int row, int z) {}", "package p; class B { int column; int row; int x; int y; }",
+        "package p; record A(int column, int row, int w) {}", "package q; record A(int column, int row, int w) {}");
+    assertEquals(List.of("p.A", "q.A", "p.C"), names(fitting.holding(Set.of("column", "row"))));
+  }
+
+  @Test
+  void noNamesFitNothing() {
+    assertEquals(List.of(), names(of("package p; record Point(int column, int row) {}").holding(Set.of())));
+  }
+
+  @Test
+  void aConceptNamesTheTypeItIsWithOrWithoutItsSuffix() {
+    Fitting fitting = of("package p; interface Rule {}", "package p; class Game {}", "package p; class Board {}",
+        "package p; import java.io.File; class Uses { File file; }");
+    assertEquals(List.of("p.Rule"), names(fitting.named("rule")));
+    assertEquals(List.of("p.Rule"), names(fitting.named("ruleId")));
+    assertEquals(List.of("p.Game"), names(fitting.named("gameName")));
+    assertEquals(List.of("p.Board"), names(fitting.named("boardKey")));
+    assertEquals(List.of(), names(fitting.named("filePath")), "a library type is no fit");
+    assertEquals(List.of(), names(fitting.named("id")));
+  }
+
+  @Test
+  void theWholeWordComesBeforeItsStem() {
+    Fitting fitting = of("package p; class Rule {}", "package p; class RuleId {}");
+    assertEquals(List.of("p.RuleId", "p.Rule"), names(fitting.named("ruleId")));
+  }
+
+  @Test
+  void aConceptWordKnowsItsStemAndItsType() {
+    assertEquals(List.of("rule", "Rule", "code", "Code"), List.of(new ConceptWord("ruleCode").stem(),
+        new ConceptWord("ruleCode").typeName(), new ConceptWord("code").stem(), new ConceptWord("code").typeName()));
+  }
+
+  @Test
+  void theVisitorsAFamilyAcceptsAreThoseOfTheProject() {
+    Project project = project("package p; interface Ref { void accept(RefVisitor v); } class Reg implements Ref {"
+        + " public void accept(RefVisitor v) {} }");
+    assertEquals(Set.of("RefVisitor"), new Fitting(project).visitors(project.family("Reg")));
+  }
+}

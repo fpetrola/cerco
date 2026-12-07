@@ -61,15 +61,35 @@ class HandedTest {
     assertEquals(Optional.of("a.OwedLedger.Entry"), handed.workedOn(handed.ofTheProject()).map(Declared::qualified));
   }
 
+  /** As guia's CellTable.among (a2408ac, CellTable.java:75): `before` is only an argument and a field read. */
   @Test
-  void aTypeOfTheSamePackageNeedsNoImport() {
-    file("g/Row.java", "package g; class Row { int width() { return 1; } }");
-    file("g/CellTable.java", "package g; import java.util.List; class CellTable {"
-        + " int among(List<Row> siblings, Row before, Object parent) { return siblings.indexOf(before) + before.width(); } }");
+  void aNestedTypeOfTheFileIsTheProjectsAndANameOnlyPassedOnIsUsedButNotSentAMessage() {
+    file("g/CellTable.java", "package g; import java.util.List; class CellTable<K> {"
+        + " private int among(List<Row> siblings, Row before, K parent) { int at = siblings.indexOf(before);"
+        + " if (at < 0) { throw new IllegalArgumentException(\"row [\" + before.key + \"] is not a row of [\""
+        + " + parent + \"]\"); } return at; }"
+        + " private final class Row { K key; boolean open; } }");
     Handed handed = handed("CellTable.java", "among");
     assertEquals(List.of("before"), names(handed.ofTheProject()));
     assertEquals(List.of("siblings", "before"), names(handed.holdingTheProject()));
-    assertEquals(Optional.of("g.Row"), handed.workedOn(handed.ofTheProject()).map(Declared::qualified));
+    assertEquals(Optional.empty(), handed.workedOn(handed.ofTheProject()));
+    assertEquals(List.of("before"), names(handed.used()));
+    assertEquals(Optional.of("g.CellTable.Row"), handed.target().map(Declared::qualified));
+  }
+
+  @Test
+  void aProjectParameterIsUsedBySendingItAMessageReadingItOrPassingItOn() {
+    file("p/A.java", "package p; class A { int size; int a() { return 1; } }");
+    file("p/U.java", "package p; class U { int sent(A a) { return a.a(); } int read(A a) { return a.size; }"
+        + " int passed(A a) { return String.valueOf(a).length(); } int held(A a, A b) { return 1; }"
+        + " int two(A a, A b) { return a.size + b.size; } }");
+    assertEquals(List.of("a"), names(handed("U.java", "sent").used()));
+    assertEquals(List.of("a"), names(handed("U.java", "read").used()));
+    assertEquals(List.of("a"), names(handed("U.java", "passed").used()));
+    assertEquals(List.of(), names(handed("U.java", "held").used()));
+    assertEquals(Optional.empty(), handed("U.java", "held").target());
+    assertEquals(List.of("a", "b"), names(handed("U.java", "two").used()));
+    assertEquals(Optional.empty(), handed("U.java", "two").target(), "two used and none sent a message: no one owner");
   }
 
   @Test

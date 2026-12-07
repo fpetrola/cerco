@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.project.ConceptWord;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -14,7 +15,6 @@ record SuggestedName(String name, String marked) {
   private static final String SUGGESTED = "a suggested name";
   private static final String WEAK = "a weak suggestion";
   private static final Set<String> STATES = Set.of("Status", "State", "Mode", "Kind", "Type", "Phase");
-  private static final Pattern SUFFIX = Pattern.compile("(?<=[a-z0-9])(Id|Name|Key|Code|Type|Path|Size)$");
   private static final Pattern PREPOSITION = Pattern.compile("(?<=[a-z0-9])(Of|For|In|On)$");
   private static final Pattern FIRST_WORD = Pattern.compile("^[a-z0-9]+");
 
@@ -30,12 +30,13 @@ record SuggestedName(String name, String marked) {
 
   /** A primitive that travels by name: the name as a type, short of the suffix that says which part (`ruleId`). */
   static SuggestedName concept(String name) {
-    return new SuggestedName(capitalized(SUFFIX.matcher(name).replaceFirst("")), SUGGESTED);
+    return new SuggestedName(new ConceptWord(name).typeName(), SUGGESTED);
   }
 
   /** Parameters that travel together: the word they all start with, or the project type among them, + Context. */
   static Optional<SuggestedName> group(List<String> names, Optional<String> projectType) {
-    Optional<String> common = FIRST_WORD.matcher(names.get(0)).results().findFirst().map(found -> found.group())
+    Optional<String> common = names.stream().findFirst().flatMap(first -> FIRST_WORD.matcher(first).results()
+        .findFirst()).map(found -> found.group())
         .filter(word -> names.stream().allMatch(name -> name.startsWith(word) && !name.equals(word)));
     return common.map(SuggestedName::capitalized).or(() -> projectType)
         .map(word -> new SuggestedName(word + "Context", WEAK));

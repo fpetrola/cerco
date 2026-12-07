@@ -3,6 +3,22 @@ package com.fpetrola.cerco.golden;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fpetrola.cerco.engine.Outcome;
+import com.fpetrola.cerco.engine.FullScope;
+import com.fpetrola.cerco.engine.PartialScope;
+import com.fpetrola.cerco.engine.Scope;
+import com.fpetrola.cerco.engine.SourceTree;
+import com.fpetrola.cerco.engine.Workspace;
+import com.fpetrola.cerco.hooks.MavenOutput;
+import com.fpetrola.cerco.model.Layout;
+import com.fpetrola.cerco.report.GateVerdict;
+import com.fpetrola.cerco.report.ReportFiles;
+import com.fpetrola.cerco.report.Voice;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.io.TempDir;
 import com.fpetrola.cerco.engine.Parser;
 import com.fpetrola.cerco.hooks.Excerpt;
 import com.fpetrola.cerco.model.Finding;
@@ -23,11 +39,13 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * What the agent reads of each model rule (plan of the second grammar step, D11): a minimal fixture per rule, its
- * findings rendered by the report the hook hands over whole ({@link ConsoleReport}, then {@link Excerpt}), compared
- * byte for byte with {@code messages/<id>.txt}. A candidate does not run in the hook, so its card is added to the
- * active ones for the report, as the self-check adds its held candidates. A companion test checks that each message
- * says the pattern with its data, the model that is missing, the transformation and what is not a fix.
+ * What the agent reads of each model rule (plan of the second grammar step, D11), compared byte for byte with
+ * {@code messages/<id>.txt}. A candidate does not run in the hook: its fixture's findings, taken from a trial of the
+ * rule alone, are rendered by the console report with the candidate's card added to the active ones and cut by
+ * {@link Excerpt}; that is the report and the cut the hook uses, not the run. An active rule goes the whole way: a
+ * full run that keeps the index, an edit, a quick run over the recalled index, the verdict said into a Maven log,
+ * and that log read back by {@link MavenOutput} before the cut. A companion test checks that each message says the
+ * pattern with its data, the model that is missing, the transformation and what is not a fix.
  */
 class ModelMessagesGoldenTest {
   private final Path root = Path.of("/project");
@@ -74,4 +92,52 @@ class ModelMessagesGoldenTest {
       assertTrue(text.contains("  not a fix: "), "what is not a fix: " + text);
     });
   }
+
+  /** An active rule over a project on disk, through the engine and the verdict as the hook reads them. */
+  private String hooked(Path root, String before, String after) throws IOException {
+    Path file = root.resolve("src/main/java/p/Order.java");
+    Files.createDirectories(file.getParent());
+    Files.writeString(file, before);
+    Clock clock = Clock.fixed(Instant.parse("2026-12-07T00:00:00Z"), ZoneOffset.UTC);
+    Workspace workspace = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock);
+    Scope whole = new FullScope("reactor", new SourceTree(root, Settings.DEFAULTS.generatedGlobs())
+        .under(List.of(root.resolve("src/main/java"))));
+    workspace.engine().freeze(whole);
+    assertTrue(workspace.engine().run(whole).green());
+    Files.writeString(file, after);
+    Outcome quick = workspace.engine().run(new PartialScope("quick", List.of(new SourceFile(root, file))));
+    StringBuilder log = new StringBuilder();
+    Voice maven = new Voice() {
+      public void info(String text) {
+        log.append("[INFO] ").append(text).append('\n');
+      }
+
+      public void warn(String text) {
+        log.append("[WARNING] ").append(text).append('\n');
+      }
+
+      public void error(String text) {
+        log.append("[ERROR] ").append(text).append('\n');
+      }
+    };
+    String refusal = new GateVerdict(new ConsoleReport(workspace.rules(), workspace.modelsByRule()), true,
+        new ReportFiles(new Layout(root))).told(quick, maven).orElseThrow();
+    log.append("[ERROR] Failed to execute goal com.github.fpetrola:cerco:1.0:quick (default-cli) on project p: ")
+        .append(refusal).append(" -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors\n");
+    MavenOutput output = new MavenOutput(log.toString());
+    return new Excerpt(output.forAgent(), output.verdict(), Excerpt.LIMIT).text().replaceAll("\\d+ ms\\)", "0 ms)");
+  }
+
+  @Test
+  void anActiveRuleSaysWhatTheAgentReadsThroughTheEngineAndMaven(@TempDir Path root) throws IOException {
+    String text = hooked(root, ORDER.formatted(""), ORDER.formatted(
+        " int c() { if (paid) { return 3; } return 0; }"));
+    new Golden().assertMatches("messages/state-asked-across-methods.txt", text);
+    assertTrue(text.contains("[state-asked-across-methods] 1 new") && text.contains("  not a fix: ")
+        && text.contains("      missing: ") && text.contains("      do: "), text);
+  }
+
+  private static final String ORDER = "package p; class Order { private boolean paid;"
+      + " void pay() { paid = true; } int a() { if (paid) { return 1; } return 0; }"
+      + " int b() { return paid ? 2 : 0; }%s }";
 }

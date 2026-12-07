@@ -55,6 +55,9 @@ class SuggestionTest {
     assertEquals(Optional.of("`ScreenContext` (a weak suggestion)"), SuggestedName.group(List.of("screen", "column",
         "row"), Optional.of("Screen")).map(SuggestedName::said));
     assertEquals(Optional.empty(), SuggestedName.group(List.of("column", "row", "tint"), Optional.empty()));
+    assertEquals(Optional.of("`ScreenContext` (a weak suggestion)"), SuggestedName.group(List.of(),
+        Optional.of("Screen")).map(SuggestedName::said));
+    assertEquals(Optional.empty(), SuggestedName.group(List.of(), Optional.empty()));
     assertEquals("`area()` (a suggested name)", SuggestedName.operation("areaOf").said());
     assertEquals("`price()` (a suggested name)", SuggestedName.operation("priceFor").said());
   }

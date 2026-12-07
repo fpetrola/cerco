@@ -27,6 +27,7 @@ final class IgnoringVariants {
     CONDITIONS.put("resolved", (handed, method) -> !handed.ofTheProject().isEmpty());
     CONDITIONS.put("messaged", (handed, method) -> handed.workedOn(handed.ofTheProject()).isPresent());
     CONDITIONS.put("generic", (handed, method) -> !handed.holdingTheProject().isEmpty());
+    CONDITIONS.put("used", (handed, method) -> !handed.used().isEmpty() && handed.target().isPresent());
   }
 
   /** One ignoring method of a type, and how its type counts. */
@@ -52,7 +53,9 @@ final class IgnoringVariants {
     String name = type.getFullyQualifiedName().orElse(type.getNameAsString());
     counted.stream().filter(method -> !new MethodShape(method).usesItsObject()).forEach(method -> {
       Handed handed = new Handed(method, unit, project);
-      String target = handed.workedOn(handed.ofTheProject()).map(Declared::name).orElse("?");
+      String target = handed.workedOn(handed.ofTheProject()).map(Declared::name)
+          .orElse(handed.target().map(only -> only.name() + "*").orElse("?"))
+          + (handed.used().isEmpty() ? "" : " used");
       sites.add(new Site(name, method.getNameAsString() + "(" + method.getParameters().stream()
           .map(parameter -> parameter.getType().asString()).reduce((a, b) -> a + ", " + b).orElse("") + ")",
           target, handed, method, counted.size(), all.size()));

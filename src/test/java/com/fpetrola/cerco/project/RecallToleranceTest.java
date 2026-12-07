@@ -55,6 +55,8 @@ class RecallToleranceTest {
     assertEquals(List.of(Body.ABSENT, true), List.of(g.body(), g.inheritable()));
     assertEquals(List.of(), g.parameterNames());
     assertEquals(Dispatch.CONCRETE, g.dispatch());
+    assertEquals(List.of("g"), type.offers().stream().map(offer -> offer.operation().name()).toList(),
+        "what an older run kept offers every operation, private or not, until the next whole run");
   }
 
   @Test

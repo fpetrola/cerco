@@ -7,8 +7,10 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
+import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.Type;
 import java.util.Comparator;
@@ -50,6 +52,31 @@ public final class Handed {
   /** The project type of the parameter, among those, sent most messages; nothing when none is sent one. */
   public Optional<Declared> workedOn(List<Parameter> among) {
     return dominant(among).flatMap(parameter -> declared(parameter.getType()));
+  }
+
+  /** The parameters of a project type the method sends a message to, reads a field of, or passes on. */
+  public List<Parameter> used() {
+    return ofTheProject().stream().filter(parameter -> uses(parameter.getNameAsString())).toList();
+  }
+
+  /** A name as the receiver or an argument of a call, an argument of a creation, or before a field it reads. */
+  private boolean uses(String name) {
+    return callable.findFirst(MethodCallExpr.class, call -> call.getScope().filter(scope -> is(scope, name))
+        .isPresent() || call.getArguments().stream().anyMatch(argument -> is(argument, name))).isPresent()
+        || callable.findFirst(ObjectCreationExpr.class, created -> created.getArguments().stream()
+            .anyMatch(argument -> is(argument, name))).isPresent()
+        || callable.findFirst(FieldAccessExpr.class, read -> is(read.getScope(), name)).isPresent();
+  }
+
+  private static boolean is(Expression expression, String name) {
+    return expression.toNameExpr().map(NameExpr::getNameAsString).filter(name::equals).isPresent();
+  }
+
+  /** The owner of a move: the project parameter sent most messages, or else the only one of a project type. */
+  public Optional<Declared> target() {
+    List<Parameter> ours = ofTheProject();
+    return workedOn(ours).or(() -> Optional.of(ours).filter(only -> only.size() == 1)
+        .flatMap(only -> declared(only.get(0).getType())));
   }
 
   /** Where the type of the parameter sent most messages comes from, when it is a class outside the project. */
