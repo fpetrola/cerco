@@ -1,0 +1,11 @@
+cerco RED: 1 new finding(s) in quick (2 files, 0 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), 0 ms)
+
+[total-visitor] 1 new
+  principle: polymorphism: a visitor answers every member of its family
+  do: declare the visits without a body and write the empty case where a visitor means it
+  what is missing is said under each finding; the autopsy names it as `model: <id>`
+  not a fix: an abstract adapter with the same empty bodies, or a default that throws
+  src/main/java/p/Look.java:1  `Look` leaves 2 of its 3 visits empty by default: visit(Square), visit(Star)
+      missing: dispatch-from-outside, because a subtype added to `Shape` or a visitor that forgets one compiles and does nothing
+      do: declare each visit without a body, so every visitor answers every subtype; one that truly does nothing says so in its own body
+Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.

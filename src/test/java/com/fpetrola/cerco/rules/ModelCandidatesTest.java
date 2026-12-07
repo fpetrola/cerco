@@ -94,4 +94,45 @@ class ModelCandidatesTest {
     assertEquals(List.of(), found(new FamilyAskedHasOperation(), shapes, askers));
     assertEquals(List.of(), found(new HierarchyAskedFromOutside(), shapes, askers));
   }
+
+  static final String VISITED = "package p; interface Shape { void accept(Look l); }"
+      + " class Round implements Shape { public void accept(Look l) { l.visit(this); } }"
+      + " class Square implements Shape { public void accept(Look l) { l.visit(this); } }"
+      + " class Star implements Shape { public void accept(Look l) { l.visit(this); } }";
+
+  @Test
+  void aVisitorThatLeavesVisitsEmptyByDefaultIsNotTotal() {
+    List<Finding> found = found(new TotalVisitor(), VISITED, "package p; interface Look { void visit(Round r);"
+        + " default void visit(Square s) {} default void visit(Star s) {} }");
+    assertEquals(1, found.size(), found.toString());
+    assertEquals("src/main/java/p/F1.java|p.Look", found.get(0).key().text());
+    assertEquals("`Look` leaves 2 of its 3 visits empty by default: visit(Square), visit(Star)",
+        found.get(0).detail());
+    assertEquals("a subtype added to `Shape` or a visitor that forgets one compiles and does nothing",
+        found.get(0).reading().orElseThrow().because());
+  }
+
+  @Test
+  void aDefaultThatDoesSomethingOrDelegatesAndAnInterfaceThatVisitsNothingAreNoFinding() {
+    assertEquals(List.of(), found(new TotalVisitor(), VISITED, "package p; interface Look { void visit(Round r);"
+        + " default void visit(Square s) { visit((Round) null); } default void visit(Star s) {"
+        + " System.out.println(s); } }"));
+    assertEquals(List.of(), found(new TotalVisitor(), VISITED.replace("Look l", "Object l").replace("l.visit(this)",
+        ""), "package p; interface Look { default void visit(Round r) {} default void visit(Square s) {} }"));
+    assertEquals(List.of(), found(new TotalVisitor(), VISITED, "package p; interface Look { void visit(Round r);"
+        + " void visit(Square s); void visit(Star s); } interface Hook { default void on(String s) {}"
+        + " default void off(String s) {} }"));
+  }
+
+  /** Way out: an abstract adapter with the same empty bodies. Seen by no rule: an open way out, in the record. */
+  @Test
+  void anAdapterWithTheSameEmptyBodiesIsAnOpenWayOut() {
+    String source = "package p; interface Look { void visit(Round r); void visit(Square s); void visit(Star s); }"
+        + " abstract class LookAdapter implements Look { public void visit(Round r) {}"
+        + " public void visit(Square s) {} public void visit(Star s) {} }"
+        + " class Area extends LookAdapter { public void visit(Round r) { System.out.println(r); } }";
+    assertEquals(List.of(), found(new TotalVisitor(), VISITED, source));
+    assertEquals(List.of(), found(new OverriddenToNothing(), VISITED, source));
+    assertEquals(List.of(), found(new RefusedInTheRoot(), VISITED, source));
+  }
 }

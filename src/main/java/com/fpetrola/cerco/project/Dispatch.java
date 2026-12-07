@@ -27,6 +27,11 @@ public enum Dispatch {
     this.fits = fits;
   }
 
+  /** Whether this is an interface's default, which every implementation gets unless it writes its own. */
+  public boolean byDefault() {
+    return this == DEFAULT;
+  }
+
   /** The way a call to that method is dispatched. */
   public static Dispatch of(MethodDeclaration method) {
     return Stream.of(values()).filter(way -> way.fits.test(method)).findFirst().orElse(CONCRETE);

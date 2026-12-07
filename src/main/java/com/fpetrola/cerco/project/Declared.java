@@ -59,10 +59,15 @@ public record Declared(String qualified, Kind kind, List<String> supertypes, Lis
         .map(operation -> operation.parameters().get(0)).distinct().toList();
   }
 
+  /** Its operations that take one member of the family alone. */
+  public List<Operation> visitsOf(Family family) {
+    return operations.stream().filter(operation -> operation.parameters().size() == 1)
+        .filter(operation -> family.holds(operation.parameters().get(0))).toList();
+  }
+
   /** Whether this is an interface with two or more operations, each taking one member of the family alone. */
   public boolean visits(Family family) {
-    return isInterface() && operations.stream().filter(operation -> operation.parameters().size() == 1)
-        .filter(operation -> family.holds(operation.parameters().get(0))).count() >= 2;
+    return isInterface() && visitsOf(family).size() >= 2;
   }
 
   /** Whether this type declares the method by that name taking that many arguments. */

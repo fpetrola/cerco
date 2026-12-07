@@ -1,0 +1,1 @@
+package p; interface Shape { void accept(Look l); } class Round implements Shape { public void accept(Look l) { l.visit(this); } } class Square implements Shape { public void accept(Look l) { l.visit(this); } } class Star implements Shape { public void accept(Look l) { l.visit(this); } }

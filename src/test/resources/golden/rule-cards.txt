@@ -1045,6 +1045,18 @@ id: family-asked-has-operation
   perFile: false
   baselined: true
 
+id: total-visitor
+  principle: polymorphism: a visitor answers every member of its family
+  description: a visitor of the project declares visits with an empty default body
+  remedy: declare the visits without a body and write the empty case where a visitor means it
+  hypothesis: dispatch-from-outside
+    when: the visits left empty are cases no visitor wrote yet
+    then: declare each visit without a body, so every visitor answers every subtype; one that truly does nothing says so in its own body
+  notAFix: an abstract adapter with the same empty bodies, or a default that throws
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
 id: sealed-surface
   principle: design is agreed before it is built: what one object can ask of another was signed by a person
   description: a type or member that others can use (promises) and that the sealed surface of its module does not have

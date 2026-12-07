@@ -19,6 +19,11 @@ public record Operation(String name, List<String> parameters, List<String> param
     dispatch = dispatch == null ? Dispatch.CONCRETE : dispatch;
   }
 
+  /** A default with no statement: what every implementation that does not write its own silently does. */
+  public boolean emptyByDefault() {
+    return dispatch.byDefault() && body.empty();
+  }
+
   public boolean takesNothing() {
     return parameters.isEmpty();
   }

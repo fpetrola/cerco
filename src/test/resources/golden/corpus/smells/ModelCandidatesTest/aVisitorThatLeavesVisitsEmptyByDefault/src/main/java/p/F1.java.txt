@@ -1,0 +1,1 @@
+package p; interface Look { void visit(Round r); default void visit(Square s) {} default void visit(Star s) {} }

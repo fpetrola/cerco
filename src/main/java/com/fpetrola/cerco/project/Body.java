@@ -47,6 +47,11 @@ public enum Body {
     return this == CONSTANT || this == OTHER;
   }
 
+  /** Whether a method with this body has no statement. */
+  public boolean empty() {
+    return this == EMPTY;
+  }
+
   /** Whether a method with this body only refuses. */
   public boolean refuses() {
     return this == THROWS;

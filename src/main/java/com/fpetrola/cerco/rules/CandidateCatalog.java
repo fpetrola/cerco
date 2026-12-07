@@ -15,7 +15,7 @@ public final class CandidateCatalog {
         new HierarchyAskedFromOutside(), new SetFromOutside(),
         new UnpackedAtTheCall(), new SaidInTwoCalls(), new OneAndMany(), new ToldOneByOne(),
         new SentinelReturned(), new MethodIgnoresItsObject(), new DispatchByKey(), new WalkedByTheVisitor(),
-        new FamilyAskedHasOperation());
+        new FamilyAskedHasOperation(), new TotalVisitor());
   }
 
   /** The candidates to measure along the active rules: those named, every one when `all` is named. */

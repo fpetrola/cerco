@@ -193,9 +193,28 @@ public final class Project {
         .orElseGet(() -> new Family(type, Set.of(type)));
   }
 
+  /**
+   * Every visitor of the project told by its shape, with the family it visits: an interface that a member of a
+   * family takes alone, with two or more operations each taking one member of that family.
+   */
+  public List<Visited> visited() {
+    return everyone.stream().flatMap(visitor -> visitor.takenAlone().stream().filter(this::declares)
+        .map(this::family).filter(visitor::visits).filter(family -> accepts(family, visitor)).limit(1)
+        .map(family -> new Visited(visitor, family))).toList();
+  }
+
+  private boolean accepts(Family family, Declared visitor) {
+    return membersOf(family).stream().anyMatch(member -> member.takenAlone().contains(visitor.name()));
+  }
+
+  /** The members of a family the project declares. */
+  public List<Declared> membersOf(Family family) {
+    return family.members().stream().map(this::declared).flatMap(Optional::stream).toList();
+  }
+
   /** The visitors a family accepts: those any of its members declares `accept` for, by name. */
   public Set<String> visitorsOf(Family family) {
-    return family.members().stream().map(this::declared).flatMap(Optional::stream).map(Declared::visitor)
+    return membersOf(family).stream().map(Declared::visitor)
         .flatMap(Optional::stream).collect(Collectors.toCollection(TreeSet::new));
   }
 

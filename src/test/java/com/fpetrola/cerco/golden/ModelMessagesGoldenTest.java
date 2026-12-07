@@ -32,6 +32,7 @@ import com.fpetrola.cerco.rules.HierarchyAskedFromOutside;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCard;
 import com.fpetrola.cerco.rules.RuleCatalog;
+import com.fpetrola.cerco.rules.TotalVisitor;
 import com.fpetrola.cerco.rules.WholeProjectTrial;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -69,7 +70,14 @@ class ModelMessagesGoldenTest {
             "src/main/java/p/Paint.java", "package p; class Paint {"
                 + " int areaOf(Shape s) { return s instanceof Round ? 1 : 2; }"
                 + " int areaTwice(Shape s) { if (s instanceof Square) { return 4; } return ((Star) s).hashCode(); } }"
-                + " class Draw { int corners(Shape s) { return s instanceof Square ? 4 : 0; } }")));
+                + " class Draw { int corners(Shape s) { return s instanceof Square ? 4 : 0; } }")),
+        new Case(new TotalVisitor(), Map.of(
+            "src/main/java/p/Shape.java", "package p; interface Shape { void accept(Look l); }"
+                + " class Round implements Shape { public void accept(Look l) { l.visit(this); } }"
+                + " class Square implements Shape { public void accept(Look l) { l.visit(this); } }"
+                + " class Star implements Shape { public void accept(Look l) { l.visit(this); } }",
+            "src/main/java/p/Look.java", "package p; interface Look { void visit(Round r);"
+                + " default void visit(Square s) {} default void visit(Star s) {} }")));
   }
 
   private String message(Case one) {

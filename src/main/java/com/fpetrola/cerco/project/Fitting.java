@@ -49,8 +49,8 @@ public final class Fitting {
    * member of the family takes alone, and that has two or more operations each taking one member of the family.
    */
   public List<Declared> accepted(Family family) {
-    return family.members().stream().map(project::declared).flatMap(Optional::stream)
-        .flatMap(member -> member.takenAlone().stream()).distinct().map(project::declared).flatMap(Optional::stream)
+    return project.membersOf(family).stream().flatMap(member -> member.takenAlone().stream()).distinct()
+        .map(project::declared).flatMap(Optional::stream)
         .filter(visitor -> visitor.visits(family)).sorted(Comparator.comparing(Declared::qualified))
         .limit(AT_MOST).toList();
   }
