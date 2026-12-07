@@ -47,6 +47,19 @@ class GrammarCandidatesTest {
     assertEquals(List.of(), found);
   }
 
+  @Test
+  void aMethodOfAnAnonymousClassIsNotTheEnclosingTypes() {
+    String source = "package p; import java.util.*; class Bag { Iterator<String> each() { return new Iterator<>() {"
+        + " public boolean hasNext() { return false; } public String next() { return \"\"; }"
+        + " public void remove() { throw new UnsupportedOperationException(); } }; } void remove() { size(); }"
+        + " int size() { return 1; } }";
+    String below = "package p; class Sack extends Bag { } class Box extends Bag { }";
+    assertEquals(List.of(), details(new RefusedInTheRoot(), source, below));
+    assertEquals(List.of(), details(new OverriddenToNothing(),
+        source.replace("class Bag", "class Bag extends Base"), "package p; class Base { void remove() { size(); }"
+            + " int size() { return 1; } }"));
+  }
+
   private List<String> keys(Rule rule, String source) {
     return new WholeProjectTrial().of(rule, List.of(snippets.parse("src/main/java/p/F0.java", source))).stream()
         .map(found -> found.key().text()).toList();

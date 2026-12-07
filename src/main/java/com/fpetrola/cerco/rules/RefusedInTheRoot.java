@@ -8,7 +8,6 @@ import com.fpetrola.cerco.project.Body;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
-import com.github.javaparser.ast.body.TypeDeclaration;
 import java.util.List;
 import java.util.Set;
 
@@ -39,9 +38,9 @@ public final class RefusedInTheRoot extends PlacesRule<RefusedInTheRoot.Site> {
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
-    unit.findAll(MethodDeclaration.class, this::refuses).forEach(method -> sites.add(new Site(where(file, method,
-        new Method(method).member()), method.getNameAsString(), method.getParameters().size(),
-        method.findAncestor(TypeDeclaration.class).map(TypeDeclaration::getNameAsString).orElse(""))));
+    unit.findAll(MethodDeclaration.class, this::refuses).forEach(method -> new Method(method).ownType()
+        .ifPresent(type -> sites.add(new Site(where(file, method, new Method(method).member()),
+            method.getNameAsString(), method.getParameters().size(), type))));
   }
 
   /** Only in a type the project extends, and only where it does not override something of the project. */

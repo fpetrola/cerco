@@ -2,7 +2,9 @@ package com.fpetrola.cerco.rules;
 
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.body.Parameter;
+import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.type.Type;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -28,6 +30,15 @@ record Method(CallableDeclaration<?> declaration) {
   /** A setter of that variant: the name, and one parameter. */
   boolean sets(Accessor setter) {
     return setter.names(declaration.getNameAsString()) && declaration.getParameters().size() == 1;
+  }
+
+  /**
+   * The simple name of the type that declares it, when a named type does: nothing for a method of an anonymous class,
+   * which belongs to no type of the project.
+   */
+  Optional<String> ownType() {
+    return declaration.getParentNode().flatMap(parent -> declaration.findAncestor(TypeDeclaration.class)
+        .filter(type -> type == parent)).map(TypeDeclaration::getNameAsString);
   }
 
   int line() {

@@ -9,7 +9,6 @@ import com.fpetrola.cerco.project.Body;
 import com.fpetrola.cerco.project.Operation;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.body.MethodDeclaration;
-import com.github.javaparser.ast.body.TypeDeclaration;
 import java.util.List;
 
 /**
@@ -46,10 +45,9 @@ public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Si
 
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
-    unit.findAll(MethodDeclaration.class, this::refuses).forEach(method -> sites.add(new Site(where(file, method,
-        new Method(method).member()), method.getNameAsString(), method.getParameters().size(),
-        method.findAncestor(TypeDeclaration.class).map(TypeDeclaration::getNameAsString).orElse(""),
-        Body.of(method))));
+    unit.findAll(MethodDeclaration.class, this::refuses).forEach(method -> new Method(method).ownType()
+        .ifPresent(type -> sites.add(new Site(where(file, method, new Method(method).member()),
+            method.getNameAsString(), method.getParameters().size(), type, Body.of(method)))));
   }
 
   /** Only what a type of the project promised: an empty callback of a library's listener is that library's width. */
