@@ -4,6 +4,10 @@ import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.VariableDeclarator;
+import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.stmt.ExpressionStmt;
+import com.github.javaparser.ast.stmt.ReturnStmt;
+import com.github.javaparser.ast.stmt.Statement;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -33,7 +37,8 @@ public final class TypeShape {
 
   /**
    * Whether the type only holds data: it has an instance field, and its methods (if any) are all trivial accessors
-   * (named as an accessor or as a field, with at most one statement) or the object protocol. No exemption is made
+   * (named as an accessor or as a field, whose one statement, if any, answers or stores a bare name or a field of
+   * this) or the object protocol. No exemption is made
    * here: a rule about such types says which it lets go.
    */
   public boolean onlyData() {
@@ -50,10 +55,24 @@ public final class TypeShape {
     return Stream.of(ObjectProtocol.values()).anyMatch(one -> one.covers(method));
   }
 
+  /** A statement that answers a name, or stores a name: what an accessor does, and nothing computed. */
+  private boolean reachesAField(Statement statement) {
+    boolean answers = statement.toReturnStmt().flatMap(ReturnStmt::getExpression).filter(this::named).isPresent();
+    boolean stores = statement.toExpressionStmt().map(ExpressionStmt::getExpression)
+        .flatMap(Expression::toAssignExpr).filter(assign -> named(assign.getValue())).isPresent();
+    return answers || stores;
+  }
+
+  private boolean named(Expression expression) {
+    return expression.isNameExpr() || expression.toFieldAccessExpr()
+        .filter(access -> access.getScope().isThisExpr()).isPresent();
+  }
+
   private boolean trivial(MethodDeclaration method, Set<String> fields) {
     String name = method.getNameAsString();
     boolean accessor = fields.contains(name) || ACCESSOR.matcher(name).matches();
-    return accessor && method.getBody().filter(body -> body.getStatements().size() <= 1).isPresent();
+    return accessor && method.getBody().filter(body -> body.getStatements().size() <= 1
+        && body.getStatements().stream().allMatch(this::reachesAField)).isPresent();
   }
 
   /** The shape of each method the type declares itself. */

@@ -910,6 +910,30 @@ id: sentinel-returned
   perFile: true
   baselined: true
 
+id: method-ignores-its-object
+  principle: behaviour lives with the data it uses: a method works on its object
+  description: more than a tenth of the methods of a type use nothing of their object (no field, no this, no other method of it): they work on what they are handed, and the type is only where they were written
+  remedy: move each such method to the type of what it works on, or make that a type of its own
+  hypothesis: behaviour-not-on-owner
+    when: the method works on what it is handed
+    then: the method on the object it works on
+  notAFix: a field read and not used, or the method made a private static one
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: state-without-behaviour
+  principle: behaviour lives with the data it uses: an object does something with what it keeps
+  description: a class keeps instance fields and its methods only get, set or compare them: what the data is for is done by others, who take it out and put it back
+  remedy: find who reads these fields to decide or compute, and move that here as a method named for what it does
+  hypothesis: behaviour-not-on-owner
+    when: others get its fields to work on them
+    then: the work as methods of this class
+  notAFix: a describe() or toString() that nobody calls
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
 id: middle-man
   principle: a class earns its place by what it does, not by standing in front of another
   description: every method of a class, 3 or more of them, only passes the call on to one same field: the class adds a name and a hop, and no behaviour

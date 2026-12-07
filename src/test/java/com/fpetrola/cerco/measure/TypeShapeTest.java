@@ -33,4 +33,14 @@ class TypeShapeTest {
     assertEquals(2, of("record R(int a, int b) { static int count; int sum() { return a + b; } }")
         .fields());
   }
+
+  @Test
+  void onlyDataWhenItsMethodsOnlyGetSetOrAreTheObjectProtocol() {
+    assertEquals(true, of("class A { int a; int getA() { return a; } void setA(int a) { this.a = a; }"
+        + " int a() { return this.a; } public String toString() { return \"a\" + a; } public int hashCode() { return a; }"
+        + " public boolean equals(Object o) { return false; } }").onlyData());
+    assertEquals(false, of("class A { int a; int b; int getSum() { return a + b; } }").onlyData());
+    assertEquals(false, of("class A { int a; int size(String s) { return s.length(); } }").onlyData());
+    assertEquals(false, of("class A { static int a; }").onlyData());
+  }
 }

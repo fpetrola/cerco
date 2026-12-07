@@ -105,4 +105,41 @@ class GrammarCandidatesTest {
     assertEquals(List.of("src/main/java/p/F0.java|p.A.f(int)|-1"), keys(new SentinelReturned(),
         "package p; class A { int f(int x) { if (x > 0) { return x; } return -1; } }"));
   }
+
+  private String methods(int count, String body) {
+    StringBuilder out = new StringBuilder();
+    for (int i = 0; i < count; i++) {
+      out.append(" int m").append(i).append("() { ").append(body).append(" }");
+    }
+    return out.toString();
+  }
+
+  @Test
+  void aTypeWhoseMethodsIgnoreTheirObject() {
+    List<String> found = details(new MethodIgnoresItsObject(),
+        "package p; class A { int n;" + methods(4, "n++; return n;")
+            + " int twice(int x) { int y = x * 2; return y; } }",
+        "package p; class B { int n;" + methods(11, "n++; return n;") + " int twice(int x) { return x * 2; } }",
+        "package p; class C { int n;" + methods(4, "n++; return n;") + " @Override public String toString() {"
+            + " return String.valueOf(1 + 2); } static int s(int x) { return x; } int e() { return 1; }"
+            + " void v() { } void t() { throw new Error(); } }",
+        "package p; interface I { default int twice(int x) { return x * 2; } }");
+    assertEquals(List.of("1 of the 5 methods of p.A use nothing of its object (20%): twice(int)"), found);
+  }
+
+  @Test
+  void aTypeOfStateWithoutBehaviour() {
+    List<String> found = details(new StateWithoutBehaviour(),
+        "package p; class Bean { int a; String b; int getA() { return a; } void setA(int a) { this.a = a; }"
+            + " String getB() { return b; } public boolean equals(Object o) { return o == this; } }",
+        "package p; class Empty { int a; }",
+        "package p; class Sums { int a; int b; int getA() { return a; } int getSum() { return a + b; } }",
+        "package p; class Works { int a; int getA() { return a; } void bump() { a++; } }",
+        "package p; record Point(int x, int y) { }",
+        "package p; class Value { final int a; Value(int a) { this.a = a; } int getA() { return a; } }",
+        "package p; class Failed extends RuntimeException { int code; int getCode() { return code; } }",
+        "package p; interface Named { String NAME = \"n\"; }");
+    assertEquals(List.of("p.Bean keeps 2 fields and does nothing with them: its methods only get, set or compare",
+        "p.Empty keeps 1 fields and does nothing with them: its methods only get, set or compare"), found);
+  }
 }

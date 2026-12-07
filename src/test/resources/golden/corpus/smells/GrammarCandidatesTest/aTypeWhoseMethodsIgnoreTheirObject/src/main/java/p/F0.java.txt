@@ -1,0 +1,1 @@
+package p; class A { int n; int m0() { n++; return n; } int m1() { n++; return n; } int m2() { n++; return n; } int m3() { n++; return n; } int twice(int x) { int y = x * 2; return y; } }
