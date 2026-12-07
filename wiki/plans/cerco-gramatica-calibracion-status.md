@@ -20,3 +20,9 @@
 | F8 | `parameters-travel-together`: rúbrica y cableado de constructores | ⬜ Pendiente |
 | F9 | Mensajes: familia existente en `state-asked-through-queries` | ⬜ Pendiente |
 | F10 | Versión, sondeo, muestra nueva e informe (pausa) | ⬜ Pendiente |
+
+## Para la pausa de F10 (de la revisión de F4, aprobada)
+
+- Deuda: `Declared.constants` guarda también los estáticos de clases y récords (forzado por el techo de 9 componentes de `Declared`); fijar con un test que `enumsWith` y `DecisionDiagnosis.owner` solo miran enums, o separarlos cuando `Declared` pueda crecer. `instanceFields()` de un enum sigue contando sus estáticos.
+- v2 de F4 no saca `Desktop.bind` ni `Template.text`, los dos discutibles que motivaron la fase: decide Fernando.
+- `builds` sin alcance escrito compara por nombre simple.
