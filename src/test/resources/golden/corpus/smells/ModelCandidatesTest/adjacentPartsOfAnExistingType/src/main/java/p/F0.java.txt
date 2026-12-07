@@ -1,0 +1,1 @@
+package p; record Point(int column, int row) {}

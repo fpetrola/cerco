@@ -1087,6 +1087,21 @@ id: parameters-travel-together
   perFile: false
   baselined: true
 
+id: primitive-where-type-exists
+  principle: a type that exists is used: its parts do not travel loose
+  description: adjacent parameters or fields are parts of a type of the project, or a primitive named after one travels in 2 or more places
+  remedy: receive, keep or take the type that already exists
+  hypothesis: concept-without-a-class
+    when: adjacent parts are the parts of a type the project declares
+    then: Preserve Whole Object: receive or keep the type instead of its parts
+  hypothesis: value-without-a-type
+    when: a primitive is named after a type the project declares
+    then: take the type instead of the primitive that stands for it
+  notAFix: the type built and taken apart on the next line
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
 id: sealed-surface
   principle: design is agreed before it is built: what one object can ask of another was signed by a person
   description: a type or member that others can use (promises) and that the sealed surface of its module does not have

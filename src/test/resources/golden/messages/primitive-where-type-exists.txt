@@ -1,0 +1,11 @@
+cerco RED: 1 new finding(s) in quick (2 files, 0 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), 0 ms)
+
+[primitive-where-type-exists] 1 new
+  principle: a type that exists is used: its parts do not travel loose
+  do: receive, keep or take the type that already exists
+  what is missing is said under each finding; the autopsy names it as `model: <id>`
+  not a fix: the type built and taken apart on the next line
+  src/main/java/p/Paint.java:1  `int column, int row` in p.Paint.dot(String, int, int) are the parts of `Point`
+      missing: concept-without-a-class, because `Point(int column, int row)` already holds them: receive the whole
+      do: Preserve Whole Object: receive or keep the type instead of its parts
+Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.

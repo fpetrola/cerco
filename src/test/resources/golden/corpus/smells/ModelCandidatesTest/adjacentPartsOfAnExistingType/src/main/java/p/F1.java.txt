@@ -1,0 +1,1 @@
+package p; class Paint { void dot(String why, int column, int row) { } } class Gate { void judge(String pointName) { } void keep(String pointName) { } }

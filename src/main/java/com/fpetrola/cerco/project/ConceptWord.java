@@ -15,6 +15,11 @@ public record ConceptWord(String word) {
     return SUFFIX.matcher(word).replaceFirst("");
   }
 
+  /** Whether the word names a part of its concept by a suffix: `ruleId` does, `rule` does not. */
+  public boolean suffixed() {
+    return !stem().equals(word);
+  }
+
   /** The type the concept would be: `ruleId` and `rule` are `Rule`. */
   public String typeName() {
     return capitalized(stem());

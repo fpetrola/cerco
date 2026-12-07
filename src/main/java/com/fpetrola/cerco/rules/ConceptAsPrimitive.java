@@ -5,6 +5,7 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
 import com.fpetrola.cerco.model.Where;
+import com.fpetrola.cerco.project.ConceptWord;
 import com.fpetrola.cerco.project.Fitting;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -80,6 +81,12 @@ public final class ConceptAsPrimitive extends RepeatedRule<ConceptAsPrimitive.Ca
 
   private static boolean named(Expression side, String name) {
     return side.toNameExpr().filter(bare -> bare.getNameAsString().equals(name)).isPresent();
+  }
+
+  /** A part of a type the project declares, named by a suffix (`ruleId`), is primitive-where-type-exists's. */
+  @Override
+  protected boolean counts(Carried place, Project project) {
+    return !new ConceptWord(place.name()).suffixed() || new Fitting(project).named(place.name()).isEmpty();
   }
 
   @Override

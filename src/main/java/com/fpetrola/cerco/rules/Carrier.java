@@ -11,6 +11,12 @@ import java.util.stream.Collectors;
 record Carrier(Where where, String type, String method, List<Carrier.Part> parts) implements Place {
   /** One parameter: its type and its name, as written. */
   record Part(String type, String name) {
+    private static final Set<String> PRIMITIVES = Set.of("String", "int", "long");
+
+    /** Whether the part is of a type a concept travels as: a String, an int or a long. */
+    boolean primitive() {
+      return PRIMITIVES.contains(type);
+    }
 
     /** How the part is compared: a type of the project by its type alone, anything else by type and name. */
     String key(Project project) {

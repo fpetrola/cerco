@@ -153,13 +153,6 @@ class ModelCandidatesTest {
   }
 
   @Test
-  void whenTheTypeExistsTheReadingNamesItWithItsSignature() {
-    List<Finding> found = found(new ConceptAsPrimitive(), RULES, "package p; record Rule(String id, int weight) {}");
-    assertEquals("`String rule` travels in 5 signatures; `Rule(String id, int weight)` already exists: take it there",
-        found.get(0).reading().orElseThrow().because());
-  }
-
-  @Test
   void threeSignaturesTwoTypesPrivateOverridesGenericNamesAndOtherTypesAreNoFinding() {
     assertEquals(List.of(), found(new ConceptAsPrimitive(), "package p; class A { void a(String rule) { }"
         + " void b(String rule) { } } class B { void c(String rule) { } void d(String rule) { } }"));
@@ -174,8 +167,8 @@ class ModelCandidatesTest {
   /** Way out: create the type and keep passing the primitive. Still red, and the reading names the type. */
   @Test
   void theTypeCreatedButThePrimitiveStillPassedIsStillRed() {
-    assertEquals(5, found(new ConceptAsPrimitive(), RULES, "package p; final class Rule { private final String text;"
-        + " Rule(String text) { this.text = text; } }").size());
+    assertEquals(5, found(new ConceptAsPrimitive(), RULES, "package p; final class Rule {"
+        + " private final String text; Rule(String text) { this.text = text; } }").size());
   }
 
   /**
@@ -259,5 +252,66 @@ class ModelCandidatesTest {
     assertEquals(List.of(), found(new DataWithoutBehaviour(), source));
     assertEquals(List.of(), found(new UnpackedAtTheCall(), source));
     assertEquals(2, found(new MethodIgnoresItsObject(), source).size());
+  }
+
+  static final String POINT = "package p; record Point(int column, int row) {}";
+
+  @Test
+  void adjacentPartsOfAnExistingTypeAreAFindingThatNamesIt() {
+    List<Finding> found = found(new PrimitiveWhereTypeExists(), POINT, "package p; class Paint {"
+        + " void dot(String why, int column, int row) { } void far(int row, String why, int column) { } }");
+    assertEquals(1, found.size(), found.toString());
+    assertEquals("src/main/java/p/F1.java|p.Paint.dot(String, int, int)|p.Point", found.get(0).key().text());
+    assertEquals("`int column, int row` in p.Paint.dot(String, int, int) are the parts of `Point`",
+        found.get(0).detail());
+    assertEquals("`Point(int column, int row)` already holds them: receive the whole",
+        found.get(0).reading().orElseThrow().because());
+  }
+
+  @Test
+  void adjacentFieldsCountAndTheTypeItselfItsNestedConstructorsAndFactoriesDoNot() {
+    assertEquals(1, found(new PrimitiveWhereTypeExists(), POINT, "package p; class Cursor { int column; int row;"
+        + " }").size());
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), "package p; record Point(int column, int row) {"
+        + " Point moved(int column, int row) { return this; } static class Step { void by(int column, int row) { } } }",
+        "package p; class Cell { Cell(int column, int row) { } static Cell at(int column, int row) { return null; } }"));
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), "package p; record Size(int x, int y) {}",
+        "package p; class Paint { void dot(int x, int y) { } }"));
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), POINT, "package p; class Paint {"
+        + " void dot(long column, int row) { } }"));
+  }
+
+  @Test
+  void anIdOfAnExistingTypeInTwoPlacesIsAFinding() {
+    List<Finding> found = found(new PrimitiveWhereTypeExists(), "package p; class Rule { }",
+        "package p; class Gate { void judge(String ruleId) { } String ruleId; }");
+    assertEquals(2, found.size(), found.toString());
+    assertEquals("`String ruleId` in p.Gate.judge(String) names `Rule`, which exists; 2 places carry it",
+        found.get(0).detail());
+    assertEquals("`Rule` already exists: take it instead of the primitive",
+        found.get(0).reading().orElseThrow().because());
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), "package p; class Rule { }",
+        "package p; class Gate { void judge(String ruleId) { } }"));
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), "package p; class File { }",
+        "package p; import java.io.File; class Gate { void a(String filePath) { } void b(String filePath) { } }"));
+  }
+
+  /** F8 and F10 on the same signature for the same concept (`ruleId` with `Rule`): F10 wins, the type exists. */
+  @Test
+  void whenTheTypeExistsASuffixedNameIsTheSecondRulesAndNotTheFirsts() {
+    String ids = RULES.replace("rule", "ruleId");
+    assertEquals(List.of(), found(new ConceptAsPrimitive(), ids, "package p; record Rule(String id, int weight) {}"));
+    assertEquals(4, found(new PrimitiveWhereTypeExists(), ids,
+        "package p; record Rule(String id, int weight) {}").size());
+    assertEquals(5, found(new ConceptAsPrimitive(), ids).size());
+  }
+
+  @Test
+  void whenTheTypeExistsTheReadingNamesItWithItsSignature() {
+    List<Finding> found = found(new ConceptAsPrimitive(), RULES, "package p; record Rule(String id, int weight) {}");
+    assertEquals("`String rule` travels in 5 signatures; `Rule(String id, int weight)` already exists: take it there",
+        found.get(0).reading().orElseThrow().because());
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), RULES,
+        "package p; record Rule(String id, int weight) {}"));
   }
 }

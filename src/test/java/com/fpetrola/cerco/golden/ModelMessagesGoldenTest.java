@@ -31,6 +31,7 @@ import com.fpetrola.cerco.rules.ConceptAsPrimitive;
 import com.fpetrola.cerco.rules.FamilyAskedHasOperation;
 import com.fpetrola.cerco.rules.HierarchyAskedFromOutside;
 import com.fpetrola.cerco.rules.ParametersTravelTogether;
+import com.fpetrola.cerco.rules.PrimitiveWhereTypeExists;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCard;
 import com.fpetrola.cerco.rules.RuleCatalog;
@@ -88,6 +89,9 @@ class ModelMessagesGoldenTest {
             "src/main/java/p/Report.java", "package p; class Report { void show(String rule) {"
                 + " System.out.println(\"[\" + rule + \"]\"); } }",
             "src/main/java/p/Rule.java", "package p; record Rule(String id, int weight) {}")),
+        new Case(new PrimitiveWhereTypeExists(), Map.of(
+            "src/main/java/p/Point.java", "package p; record Point(int column, int row) {}",
+            "src/main/java/p/Paint.java", "package p; class Paint { void dot(String why, int column, int row) { } }")),
         new Case(new ParametersTravelTogether(), Map.of(
             "src/main/java/p/Board.java", "package p; class Grid {} class Board {"
                 + " void put(int row, int column, Grid grid) { } void take(Grid where, int column, int row) { } }",

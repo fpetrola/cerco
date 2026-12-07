@@ -16,7 +16,8 @@ public final class CandidateCatalog {
         new UnpackedAtTheCall(), new SaidInTwoCalls(), new OneAndMany(), new ToldOneByOne(),
         new SentinelReturned(), new MethodIgnoresItsObject(), new DispatchByKey(), new WalkedByTheVisitor(),
         new FamilyAskedHasOperation(), new TotalVisitor(),
-        new ConceptAsPrimitive(), new ParametersTravelTogether());
+        new ConceptAsPrimitive(), new ParametersTravelTogether(),
+        new PrimitiveWhereTypeExists());
   }
 
   /** The candidates to measure along the active rules: those named, every one when `all` is named. */
