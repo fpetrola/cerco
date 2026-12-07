@@ -3,8 +3,6 @@ package com.fpetrola.cerco.measure;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
-import com.github.javaparser.ast.body.Parameter;
-import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.BinaryExpr;
 import com.github.javaparser.ast.expr.ConditionalExpr;
 import com.github.javaparser.ast.expr.LambdaExpr;
@@ -12,7 +10,6 @@ import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.SuperExpr;
 import com.github.javaparser.ast.expr.ThisExpr;
-import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.stmt.DoStmt;
 import com.github.javaparser.ast.stmt.ForEachStmt;
 import com.github.javaparser.ast.stmt.ForStmt;
@@ -27,12 +24,12 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * What one method or constructor measures. Its own code only: what a local or anonymous class inside it declares is
- * measured apart, as that class's. The lambdas it writes are its own code.
+ * What one method or constructor measures. It holds the callable and walks it each time it is asked. Statements,
+ * decisions and nesting count its own code only: what a local or anonymous class inside it declares is measured
+ * apart, as that class's; the lambdas it writes are its own code. Whether it uses its object looks at all it writes.
  */
 public final class MethodShape {
   /** Whom a method made of one call hands its work to. */
@@ -73,17 +70,21 @@ public final class MethodShape {
     return nested.stream().mapToInt(node -> (int) above(node).filter(nested::contains).count()).max().orElse(0);
   }
 
-  /** Whether it names this or super, calls a method with no receiver, or names something not its own local. */
+  /**
+   * Whether it names this or super, calls a method with no receiver, or names something of the object (see
+   * {@link NameScope}). Anything written in it counts, what a local or anonymous class inside it writes included: a
+   * method that hands its object to such a class uses it.
+   */
   public boolean usesItsObject() {
-    Set<String> locals = locals();
+    NameScope bindings = new NameScope(callable);
     return callable.findFirst(ThisExpr.class).isPresent() || callable.findFirst(SuperExpr.class).isPresent()
         || callable.findFirst(MethodCallExpr.class, call -> call.getScope().isEmpty()).isPresent()
-        || callable.findFirst(NameExpr.class, name -> !locals.contains(name.getNameAsString())).isPresent();
+        || callable.findFirst(NameExpr.class, bindings::ofTheObject).isPresent();
   }
 
   /** Whom it hands its work to, when its only statement is one call. */
   public Forward forwards() {
-    return new Forwarding(callable, locals()).target();
+    return new Forwarding(callable, new NameScope(callable)).target();
   }
 
   /** The control structures and lambdas with a block, but for an if that is the else of another. */
@@ -95,14 +96,6 @@ public final class MethodShape {
     own(IfStmt.class).flatMap(branch -> branch.getElseStmt().flatMap(Statement::toIfStmt).stream())
         .forEach(structures::remove);
     return structures;
-  }
-
-  /** The names its parameters, its locals, its lambdas and its patterns bind. */
-  private Set<String> locals() {
-    return Stream.of(callable.findAll(Parameter.class).stream().map(Parameter::getNameAsString),
-            callable.findAll(VariableDeclarator.class).stream().map(VariableDeclarator::getNameAsString),
-            callable.findAll(TypePatternExpr.class).stream().map(TypePatternExpr::getNameAsString))
-        .flatMap(names -> names).collect(Collectors.toSet());
   }
 
   /** The nodes of a kind that are this callable's own code, not that of a class declared inside it. */

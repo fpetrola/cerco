@@ -66,4 +66,11 @@ class ProjectInheritedTest {
         "package p; interface I { default void clear() { } }");
     assertEquals(Optional.of("I.clear:EMPTY"), above(project, "C", "clear", 0));
   }
+
+  @Test
+  void aRecordsAccessorIsInheritableAndDoesSomething() {
+    Project project = of("package p; record R(int size) { }");
+    assertEquals(java.util.List.of("size:OTHER:true"), project.declared("R").orElseThrow().operations().stream()
+        .map(one -> one.name() + ":" + one.body() + ":" + one.inheritable()).toList());
+  }
 }

@@ -145,4 +145,77 @@ class MethodShapeTest {
     assertEquals(MethodShape.Forward.NONE, of("int f(String s) { return s.length(); }").forwards());
     assertEquals(MethodShape.Forward.NONE, of("int f() { g(); return g(); } int g() { return 1; }").forwards());
   }
+
+  @Test
+  void aTypeOrAnothersConstantIsNotTheObject() {
+    assertFalse(of("int f(int x) { System.out.println(x); return Math.max(x, Integer.MAX_VALUE); }").usesItsObject());
+    assertFalse(of("Object f(int x) { return java.util.Optional.empty(); }").usesItsObject());
+    assertFalse(of("int f(int x) { return x + MAX; }").usesItsObject());
+  }
+
+  @Test
+  void anOwnConstantInUpperCaseIsTheObject() {
+    assertTrue(of("static final int MAX = 1; int f(int x) { return x + MAX; }").usesItsObject());
+  }
+
+  @Test
+  void aLambdaParameterNamedAsAFieldHoldsOnlyInItsLambda() {
+    assertTrue(of("int f(java.util.List<Integer> xs) { xs.forEach(field -> field.hashCode()); return field; }")
+        .usesItsObject());
+    assertFalse(of("void f(java.util.List<Integer> xs) { xs.forEach(field -> field.hashCode()); }").usesItsObject());
+  }
+
+  @Test
+  void aLocalHoldsOnlyInItsBlock() {
+    assertTrue(of("int f(int x) { if (x > 0) { int field = 1; x += field; } return field; }").usesItsObject());
+  }
+
+  @Test
+  void namingSuperUsesTheObject() {
+    assertTrue(of("String f() { return super.toString(); }").usesItsObject());
+  }
+
+  @Test
+  void whatAnAnonymousClassWritesCountsForUsingTheObject() {
+    assertTrue(of("Runnable f() { return new Runnable() { public void run() { System.out.println(field); } }; }")
+        .usesItsObject());
+  }
+
+  @Test
+  void aLocalClassIsMeasuredApart() {
+    MethodShape shape = of("int f(int x) { class L { int g() { if (x > 0) { return 1; } return 2; } }"
+        + " return new L().g(); }");
+    assertEquals(2, shape.statements());
+    assertEquals(0, shape.decisions());
+    assertEquals(0, shape.nesting());
+  }
+
+  @Test
+  void aSwitchGoesOneDeeper() {
+    assertEquals(2, of("int f(int x) { switch (x) { case 1: if (x > 0) { return 1; } default: return 0; } }")
+        .nesting());
+    assertEquals(1, of("int f(int x) { return switch (x) { case 1 -> 1; default -> 0; }; }").nesting());
+  }
+
+  @Test
+  void anArrowArmIsAStatementAndCaseWithTwoLabelsIsOneDecision() {
+    MethodShape shape = of("int f(int x) { return switch (x) { case 1, 2 -> 1; case 3 -> 3; default -> 0; }; }");
+    assertEquals(4, shape.statements());
+    assertEquals(2, shape.decisions());
+  }
+
+  @Test
+  void aConstructorIsMeasuredLikeAMethod() {
+    MethodShape shape = of("A(int a, int b) { if (a > b) { field = a; } }");
+    assertEquals(2, shape.parameters());
+    assertEquals(2, shape.statements());
+    assertEquals(1, shape.decisions());
+    assertTrue(shape.usesItsObject());
+  }
+
+  @Test
+  void aConstructorMadeOfOneCallForwardsToItselfAndACallOnSuperDoesNotForward() {
+    assertEquals(MethodShape.Forward.SELF, of("A() { g(); } void g() {}").forwards());
+    assertEquals(MethodShape.Forward.NONE, of("String f() { return super.toString(); }").forwards());
+  }
 }

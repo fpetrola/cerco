@@ -30,6 +30,8 @@ class RecallToleranceTest {
     Project project = new Project();
     assertEquals(Optional.empty(), new Recall(file).remind(project));
     assertEquals(List.of(Body.OTHER, Body.OTHER), bodies(project));
+    assertEquals(List.of(false, false), project.everything().get(0).operations().stream()
+        .map(Operation::inheritable).toList());
   }
 
   @Test

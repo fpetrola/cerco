@@ -4,25 +4,25 @@ import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
-import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
 import com.github.javaparser.ast.stmt.Statement;
 import java.util.Optional;
-import java.util.Set;
 
 /**
- * The one call a method is made of, and whom it goes to: the object itself (no receiver, or this), one of its fields
- * (a name that is not a local, written in lower case, or this.field), or anyone else.
+ * The one call a method or constructor is made of, and whom it goes to: the object itself (no receiver, or this), one
+ * of its fields (a bare name of the object, as {@link NameScope} tells, or this.field), or anyone else. A call on
+ * super goes to the inherited code, not to the object as it answers: it is not a forward. A constructor made of one
+ * call forwards too; whoever counts forwards of methods leaves constructors out.
  */
 final class Forwarding {
   private final CallableDeclaration<?> callable;
-  private final Set<String> locals;
+  private final NameScope bindings;
 
-  Forwarding(CallableDeclaration<?> callable, Set<String> locals) {
+  Forwarding(CallableDeclaration<?> callable, NameScope bindings) {
     this.callable = callable;
-    this.locals = locals;
+    this.bindings = bindings;
   }
 
   MethodShape.Forward target() {
@@ -38,8 +38,7 @@ final class Forwarding {
   }
 
   private boolean field(Expression receiver) {
-    boolean named = receiver.toNameExpr().map(NameExpr::getNameAsString)
-        .filter(name -> !locals.contains(name) && Character.isLowerCase(name.charAt(0))).isPresent();
+    boolean named = receiver.toNameExpr().filter(bindings::ofTheObject).isPresent();
     boolean ofThis = receiver.toFieldAccessExpr().map(FieldAccessExpr::getScope).filter(Expression::isThisExpr)
         .isPresent();
     return named || ofThis;

@@ -43,10 +43,6 @@ public record Declared(String name, String qualified, Kind kind, List<String> su
         .filter(parameter -> parameter.endsWith("Visitor")).findFirst();
   }
 
-  public boolean declares(String operation) {
-    return operations.stream().anyMatch(declared -> declared.name().equals(operation));
-  }
-
   /** The declared type of a field of this type, by simple name. */
   public Optional<String> field(String name) {
     return Optional.ofNullable(fields.get(name));
