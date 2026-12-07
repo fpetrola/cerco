@@ -82,3 +82,17 @@ Diez sitios de oozx, uno o dos por grupo:
 
 Por grupo en oozx (9 grupos de la muestra): 6 verdaderos, 3 discutibles, 0 falsos. Con cerco/guia: 8 de 12 grupos
 verdaderos, por debajo del 8 de 10 del protocolo.
+
+## 5. Calibración (segunda vuelta)
+
+Plan: `wiki/plans/cerco-gramatica-calibracion-plan.md`; mediciones en
+`/home/fernando/detodo/cerco-sondas/calibracion/<fase>/`.
+
+| fase | ajuste | cerco | chuin | guia | oozx emulator | oozx machine |
+|---|---|---|---|---|---|---|
+| F0–F4 | (ajustes de `primitive-where-type-exists`; esta regla sin diff) | 3 | 0 | 9 | 66 | 11 |
+| F5 | nombres numerados genéricos (`ConceptName`) | 3 | 0 | 9 | 65 | 11 |
+
+**F5**: sale un solo hallazgo, oozx `AluOperation.calculate3Values(int, int, int)` con el grupo `int value1, int
+value2, int value3` (todo genérico; falso). Los grupos verdaderos de la muestra quedan: `Register, int value1, int
+value2` (6 sitios, `Register` es del proyecto) y los demás.

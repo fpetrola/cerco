@@ -11,8 +11,11 @@ record ConceptName(String name) {
   private static final Set<String> GENERIC = Set.of("value", "text", "name", "index", "id", "key", "count", "size",
       "length", "line", "message", "s", "i", "n", "x", "y", "offset", "start", "end");
 
-  /** Too general to stand for a concept of the domain. */
+  /**
+   * Too general to stand for a concept of the domain, with or without a number at its end: `value1` is `value`
+   * numbered (calibration F5); `address1` is still `address`.
+   */
   boolean generic() {
-    return GENERIC.contains(name);
+    return GENERIC.contains(name.replaceFirst("\\d+$", ""));
   }
 }

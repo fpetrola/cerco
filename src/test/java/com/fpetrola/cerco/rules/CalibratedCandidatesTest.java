@@ -174,6 +174,43 @@ class CalibratedCandidatesTest {
             .stream().filter(key -> !key.endsWith("|ruleId")).toList());
   }
 
+  /** F5: a generic name with a number at its end is still generic; a concept with a number is still a concept. */
+  @Test
+  void aNumberedGenericNameIsGeneric() {
+    assertEquals(List.of(true, true, true, false, false, false), List.of("value1", "text2", "x1", "address1",
+        "port2", "row").stream().map(name -> new ConceptName(name).generic()).toList());
+  }
+
+  private static String numbered(String name) {
+    return "package p; class Alu { void add(int " + name + ") { } void sub(int " + name + ") { } } class Bus {"
+        + " void put(int " + name + ") { } } class Port { void out(int " + name + ") { } }";
+  }
+
+  @Test
+  void aNumberedGenericNameIsNoConceptButANumberedConceptIs() {
+    assertEquals(List.of(), found(new ConceptAsPrimitive(), numbered("value1")));
+    assertEquals(4, found(new ConceptAsPrimitive(), numbered("address1")).size());
+  }
+
+  private static String carried(String group) {
+    return "package p; class Register {} class Alu { void add(" + group + ") { } void sub(" + group + ") { } }"
+        + " class Flags { void set(" + group + ") { } }";
+  }
+
+  /** oozx's true groups keep a part that is not generic; only an all-generic group is left out. */
+  @Test
+  void aGroupOfNumberedGenericNamesIsLeftOutUnlessAPartIsNot() {
+    assertEquals(3, found(new ParametersTravelTogether(), carried("Register r, int value1, int value2")).size());
+    assertEquals(3, found(new ParametersTravelTogether(), carried("int carry, int value1, int value2")).size());
+    assertEquals(List.of(), found(new ParametersTravelTogether(), carried("int value1, int value2, int x")));
+  }
+
+  @Test
+  void aRunOfNumberedGenericNamesIsNotThePartsOfAType() {
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), "package p; record Pair(int value1, int value2) {}",
+        "package p; interface Alu { void add(int value1, int value2); }"));
+  }
+
   /** C1 of the calibration: what F3 changes in Fitting.holding reaches only candidates (Fitting aside). */
   @Test
   void onlyCandidatesAskWhichTypesHoldAGroup() {

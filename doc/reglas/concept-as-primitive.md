@@ -68,3 +68,17 @@ Un solo juez (el agente que implementó), sobre el mensaje y una mirada al códi
 
 5 verdaderos o probables, 5 discutibles, 0 falsos. El tipo que "ya existe" acierta poco: la palabra pelada encuentra
 un tipo del mismo nombre que no es el concepto (`Rule` para ids de regla).
+
+## 5. Calibración (segunda vuelta)
+
+Plan: `wiki/plans/cerco-gramatica-calibracion-plan.md`; mediciones en
+`/home/fernando/detodo/cerco-sondas/calibracion/<fase>/`.
+
+| fase | ajuste | cerco | chuin | guia | oozx emulator | oozx machine |
+|---|---|---|---|---|---|---|
+| F0–F4 | (ajustes de `primitive-where-type-exists`; esta regla sin diff) | 109 | 45 | 35 | 225 | 246 |
+| F5 | un nombre genérico con número final sigue siendo genérico (`ConceptName`) | 109 | 45 | 35 | 170 | 246 |
+
+**F5**: salen 55 hallazgos, todos de oozx `emulator` (`int value1` 26, `int value2` 25, `int value3` 4), todos con
+dígito final y raíz genérica; las 10 primeras (`calculate2Values1Boolean`, `calculate3Values`, `execute` de las
+operaciones de la ALU) juzgadas falsas: `value` numerado no nombra un concepto. `address1` sigue siendo concepto.
