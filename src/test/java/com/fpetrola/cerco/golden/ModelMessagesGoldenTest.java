@@ -29,7 +29,6 @@ import com.fpetrola.cerco.report.ConsoleReport;
 import com.fpetrola.cerco.report.Summary;
 import com.fpetrola.cerco.rules.ConceptAsPrimitive;
 import com.fpetrola.cerco.rules.FamilyAskedHasOperation;
-import com.fpetrola.cerco.rules.HierarchyAskedFromOutside;
 import com.fpetrola.cerco.rules.HollowAbstraction;
 import com.fpetrola.cerco.rules.ParametersTravelTogether;
 import com.fpetrola.cerco.rules.PrimitiveWhereTypeExists;
@@ -63,13 +62,7 @@ class ModelMessagesGoldenTest {
   }
 
   private List<Case> cases() {
-    return List.of(new Case(new HierarchyAskedFromOutside(), Map.of(
-        "src/main/java/p/Ref.java", "package p; interface Ref { void accept(RefVisitor v); }"
-            + " class Reg implements Ref {} class Mem implements Ref {} class Ind extends Mem {}",
-        "src/main/java/p/Use.java", "package p; class Use {"
-            + " int size(Ref r) { return r instanceof Reg ? 1 : 2; }"
-            + " Mem memory(Ref r) { return (Mem) r; } }")),
-        new Case(new StateAskedThroughQueries(), Map.of(
+    return List.of(new Case(new StateAskedThroughQueries(), Map.of(
             "src/main/java/p/Order.java", "package p; class Order { private Status status = Status.NEW;"
                 + " boolean isPaid() { return status == Status.PAID; } void pay() { status = Status.PAID; }"
                 + " int a() { if (isPaid()) { return 1; } return 0; } int b() { return status == Status.SENT ? 2 : 0; }"

@@ -82,7 +82,7 @@ class ModelCandidatesTest {
   }
 
   /**
-   * Way out: an isX() per subtype asked from outside. Neither rule of the family sees it; hollow-abstraction (F11)
+   * Way out: an isX() per subtype asked from outside. family-asked-has-operation does not see it; hollow-abstraction (F11)
    * does, when the root offers only those accessors.
    */
   @Test
@@ -95,7 +95,6 @@ class ModelCandidatesTest {
     String askers = "package p; class Paint { int areaOf(Shape s) { return s.isRound() ? 1 : 2; }"
         + " int corners(Shape s) { return s.isSquare() ? 4 : 0; } }";
     assertEquals(List.of(), found(new FamilyAskedHasOperation(), shapes, askers));
-    assertEquals(List.of(), found(new HierarchyAskedFromOutside(), shapes, askers));
     assertEquals(1, found(new HollowAbstraction(), shapes, askers).size());
   }
 

@@ -865,6 +865,33 @@ id: state-without-behaviour
   perFile: true
   baselined: true
 
+id: family-asked-has-operation
+  principle: polymorphism: a family asked about its members from outside lacks an operation or a visitor
+  description: a family of the project with 3 or more subtypes is asked its type (instanceof, casts) in 2 or more members outside it, and offers nothing that answers them
+  remedy: declare the operation in the root when the members asking live in its module; a visitor the family accepts when some do not, or add the case to the visitor it already accepts
+  hypothesis: dispatch-from-outside
+    when: every member that asks lives in the module of the family
+    then: Replace Type Test with Polymorphism: declare the operation in the root and implement it in each subtype
+  hypothesis: dispatch-from-outside
+    when: some member that asks lives in another module, or the family already accepts a visitor
+    then: a visitor the family accepts, one visit per subtype; each asking member becomes one visitor
+  notAFix: an isCircle() or a kind() per subtype asked instead, a switch over a sealed family, or an accept per subtype that each caller still takes apart
+  alsoAnswers: [hierarchy-asked-from-outside]
+  perFile: false
+  baselined: true
+
+id: total-visitor
+  principle: polymorphism: a visitor answers every member of its family
+  description: a visitor of the project declares visits with an empty default body
+  remedy: declare the visits without a body and write the empty case where a visitor means it
+  hypothesis: dispatch-from-outside
+    when: the visits left empty are cases no visitor wrote yet
+    then: declare each visit without a body, so every visitor answers every subtype; one that truly does nothing says so in its own body
+  notAFix: an abstract adapter with the same empty bodies, or a default that throws
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
 id: constant-argument
   principle: a parameter is a variation somebody uses; one nobody varies is a branch nobody takes
   description: every call of a method in the project passes the same literal for one of its parameters: the method keeps a variation, and usually a branch, that the model does not have
@@ -894,24 +921,6 @@ id: unused-member
   description: a private field that is written and never read, a private method nobody calls, or a method that is not private and that neither main nor a test of the project calls
   remedy: delete it, with the code that only fed it; when a consumer outside the project uses it, a test that uses it the same way keeps it alive and says why it is there
   notAFix: 
-  alsoAnswers: []
-  perFile: false
-  baselined: true
-
-id: hierarchy-asked-from-outside
-  principle: polymorphism: a family that is asked about its members from outside lacks an operation
-  description: the subtypes of one hierarchy of the project are tested (instanceof, casts) in 2 or more members outside the hierarchy: each place keeps its own copy of what every member means
-  remedy: give the family the operation (a method on the common type) when the places do one thing; when they do several, or the hierarchy cannot see their module, a visitor the family accepts, one per place
-  hypothesis: dispatch-from-outside
-    when: the places do the same one thing per subtype
-    then: a method on the common type, implemented by each subtype
-  hypothesis: dispatch-from-outside
-    when: the places do different things, or the family cannot depend on their module
-    then: a visitor the family accepts; each place becomes one visitor (reuse it if the family has one)
-  hypothesis: variation-as-data
-    when: the tested type is a role (an interface some members play)
-    then: a method every member answers, with the empty answer in the common type
-  notAFix: a kind() enum, an isX() per subtype, a map keyed by Class, a sealed switch, or the tests moved into one helper: the family is still asked from outside
   alsoAnswers: []
   perFile: false
   baselined: true
@@ -1028,33 +1037,6 @@ id: walked-by-the-visitor
   notAFix: a getter of the parts called from the visitor: the same walk, done by hand
   alsoAnswers: []
   perFile: true
-  baselined: true
-
-id: family-asked-has-operation
-  principle: polymorphism: a family asked about its members from outside lacks an operation or a visitor
-  description: a family of the project with 3 or more subtypes is asked its type (instanceof, casts) in 2 or more members outside it, and offers nothing that answers them
-  remedy: declare the operation in the root when the members asking live in its module; a visitor the family accepts when some do not, or add the case to the visitor it already accepts
-  hypothesis: dispatch-from-outside
-    when: every member that asks lives in the module of the family
-    then: Replace Type Test with Polymorphism: declare the operation in the root and implement it in each subtype
-  hypothesis: dispatch-from-outside
-    when: some member that asks lives in another module, or the family already accepts a visitor
-    then: a visitor the family accepts, one visit per subtype; each asking member becomes one visitor
-  notAFix: an isCircle() or a kind() per subtype asked instead, a switch over a sealed family, or an accept per subtype that each caller still takes apart
-  alsoAnswers: []
-  perFile: false
-  baselined: true
-
-id: total-visitor
-  principle: polymorphism: a visitor answers every member of its family
-  description: a visitor of the project declares visits with an empty default body
-  remedy: declare the visits without a body and write the empty case where a visitor means it
-  hypothesis: dispatch-from-outside
-    when: the visits left empty are cases no visitor wrote yet
-    then: declare each visit without a body, so every visitor answers every subtype; one that truly does nothing says so in its own body
-  notAFix: an abstract adapter with the same empty bodies, or a default that throws
-  alsoAnswers: []
-  perFile: false
   baselined: true
 
 id: concept-as-primitive

@@ -19,14 +19,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
  * A family of the project, of three or more subtypes, whose type is asked (instanceof, casts) in two or more members
  * outside it: the family lacks the operation those members compute, or the visitor they would be (postura B of the
- * OOP analysis). One finding per family, at its root. Candidate of the second step of the grammar; it lives beside
- * hierarchy-asked-from-outside, which reports each place, until one of the two is adopted.
+ * OOP analysis). One finding per family, at its root. Measured as a candidate of the second step of the grammar in
+ * 0.38.0 and adopted in 0.39.0 in place of hierarchy-asked-from-outside, which reported each place and is retired: an
+ * autopsy that asked for that one is answered by this one.
  */
 public final class FamilyAskedHasOperation extends ProjectRule<FamilyAskedHasOperation.Seen> {
   private static final int MEMBERS = 2;
@@ -51,7 +53,8 @@ public final class FamilyAskedHasOperation extends ProjectRule<FamilyAskedHasOpe
       "declare the operation in the root when the members asking live in its module; a visitor the family "
           + "accepts when some do not, or add the case to the visitor it already accepts",
       new Diagnosis("an isCircle() or a kind() per subtype asked instead, a switch over a sealed family, or an "
-          + "accept per subtype that each caller still takes apart", METHOD, VISITOR));
+          + "accept per subtype that each caller still takes apart", METHOD, VISITOR),
+      Set.of("hierarchy-asked-from-outside"));
 
   public FamilyAskedHasOperation() {
     super(CARD);

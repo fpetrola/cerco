@@ -15,7 +15,8 @@ import java.util.stream.Collectors;
  * A visitor of the project that leaves visits empty by default: a subtype added to the family, or a visitor that
  * forgets one, compiles and does nothing, so the visitor no longer says every case is answered. A visitor is told by
  * its shape (Fitting's definition): an interface a member of a family takes alone, with two or more operations each
- * taking one member of that family. Candidate of the second step of the grammar.
+ * taking one member of that family. Measured as a candidate of the second step of the grammar in 0.38.0, adopted in
+ * 0.39.0.
  */
 public final class TotalVisitor extends TypeLineRule {
 

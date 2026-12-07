@@ -52,6 +52,7 @@ condition-repeated
 data-without-behaviour
 enum-decided-across
 enum-decided-outside
+family-asked-has-operation
 file-length
 flag-argument
 flag-driven-from-outside
@@ -97,6 +98,7 @@ refiltered-by-type
 refused-in-the-root
 state-asked-across-methods
 state-without-behaviour
+total-visitor
 type-fields
 type-methods
 unpromised-member
@@ -253,6 +255,7 @@ condition-repeated
 data-without-behaviour
 enum-decided-across
 enum-decided-outside
+family-asked-has-operation
 file-length
 flag-argument
 flag-driven-from-outside
@@ -298,6 +301,7 @@ refiltered-by-type
 refused-in-the-root
 state-asked-across-methods
 state-without-behaviour
+total-visitor
 type-fields
 type-methods
 unpromised-member

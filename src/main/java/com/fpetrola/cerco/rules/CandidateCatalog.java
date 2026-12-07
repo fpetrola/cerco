@@ -12,10 +12,9 @@ public final class CandidateCatalog {
   /** Every candidate, freshly built, in the order the survey lists them. */
   public List<Rule> all() {
     return List.of(new ConstantArgument(), new StaticFilledByInstance(), new UnusedMember(),
-        new HierarchyAskedFromOutside(), new SetFromOutside(),
+        new SetFromOutside(),
         new UnpackedAtTheCall(), new SaidInTwoCalls(), new OneAndMany(), new ToldOneByOne(),
         new SentinelReturned(), new MethodIgnoresItsObject(), new DispatchByKey(), new WalkedByTheVisitor(),
-        new FamilyAskedHasOperation(), new TotalVisitor(),
         new ConceptAsPrimitive(), new ParametersTravelTogether(),
         new PrimitiveWhereTypeExists(), new HollowAbstraction(),
         new StateAskedThroughQueries());

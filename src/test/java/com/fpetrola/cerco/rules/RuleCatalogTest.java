@@ -52,4 +52,19 @@ class RuleCatalogTest {
     assertFalse(catalog.ids().contains("unused-member"));
     assertEquals(candidates, catalog.toSurvey(List.of()).stream().map(Rule::id).toList());
   }
+
+  /**
+   * 0.39.0: the two dispatch rules of the second step of the grammar gate, and family-asked-has-operation takes the
+   * place of hierarchy-asked-from-outside, which is retired: an autopsy that asked for the old one is answered.
+   */
+  @Test
+  void theDispatchRulesOfTheModelGateAndTheFamilyReplacesTheHierarchyAskedFromOutside() {
+    List<String> candidates = new CandidateCatalog().all().stream().map(Rule::id).toList();
+    assertTrue(catalog.ids().containsAll(List.of("family-asked-has-operation", "total-visitor")));
+    assertFalse(candidates.contains("family-asked-has-operation"));
+    assertFalse(candidates.contains("total-visitor"));
+    assertFalse(candidates.contains("hierarchy-asked-from-outside"));
+    assertFalse(catalog.ids().contains("hierarchy-asked-from-outside"));
+    assertTrue(catalog.known().contains("hierarchy-asked-from-outside"));
+  }
 }

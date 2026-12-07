@@ -401,6 +401,19 @@ state-without-behaviour  (frozen: 0)
   do: find who reads these fields to decide or compute, and move that here as a method named for what it does
   may hide behaviour-not-on-owner: when others get its fields to work on them -> the work as methods of this class
 
+family-asked-has-operation  (frozen: 0)
+  principle: polymorphism: a family asked about its members from outside lacks an operation or a visitor
+  what: a family of the project with 3 or more subtypes is asked its type (instanceof, casts) in 2 or more members outside it, and offers nothing that answers them
+  do: declare the operation in the root when the members asking live in its module; a visitor the family accepts when some do not, or add the case to the visitor it already accepts
+  may hide dispatch-from-outside: when every member that asks lives in the module of the family -> Replace Type Test with Polymorphism: declare the operation in the root and implement it in each subtype
+  may hide dispatch-from-outside: when some member that asks lives in another module, or the family already accepts a visitor -> a visitor the family accepts, one visit per subtype; each asking member becomes one visitor
+
+total-visitor  (frozen: 0)
+  principle: polymorphism: a visitor answers every member of its family
+  what: a visitor of the project declares visits with an empty default body
+  do: declare the visits without a body and write the empty case where a visitor means it
+  may hide dispatch-from-outside: when the visits left empty are cases no visitor wrote yet -> declare each visit without a body, so every visitor answers every subtype; one that truly does nothing says so in its own body
+
 Exemptions: .cerco/sealed/exemptions.yaml, each with a rule, a target glob, a reason, a category (false-positive, migration, decision) and one limit (until, untilVersion or budget), signed by a human with `mvn cerco:approve` at a terminal. The file looks like this:
 
 exemptions:

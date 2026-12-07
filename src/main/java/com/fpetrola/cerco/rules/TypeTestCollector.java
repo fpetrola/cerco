@@ -16,8 +16,7 @@ import java.util.Optional;
 
 /**
  * The tests of a type a file makes (instanceof, casts), outside `equals`, and which of them ask a family of the
- * project from outside it: what hierarchy-asked-from-outside reports place by place and family-asked-has-operation
- * reports family by family.
+ * project from outside it: what family-asked-has-operation reports family by family.
  */
 final class TypeTestCollector {
   private static final int SUBTYPES = 2;
