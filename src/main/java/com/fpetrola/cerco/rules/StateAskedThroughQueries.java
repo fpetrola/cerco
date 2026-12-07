@@ -4,6 +4,8 @@ import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
+import com.fpetrola.cerco.project.Declared;
+import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -22,9 +25,10 @@ import java.util.TreeSet;
  * its own class asks about in three or more methods, counting a yes-or-no query of it, a query of it against a named
  * constant, `equals` against a constant, `this.x` beside a local `x`, and a query of the class that only tests it
  * (see {@link QuestionReader}); different questions about one field add up. A field the plain forms already ask in
- * three methods is the active rule's, not this one's. Candidate, measured apart from the active rule.
+ * three methods is the active rule's, not this one's. When the field is already of a family of the project, the
+ * reading names that family instead of a new type (calibration F9). Candidate, measured apart from the active rule.
  */
-public final class StateAskedThroughQueries extends FoundInPlaceRule {
+public final class StateAskedThroughQueries extends SiteRule<StateAskedThroughQueries.Asked> {
   private static final int METHODS = 3;
   private static final Hypothesis STATE = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "the field changes while the object lives, and methods behave by it",
@@ -43,13 +47,35 @@ public final class StateAskedThroughQueries extends FoundInPlaceRule {
           + "test, a state type that only answers isX(), a map from each value to a lambda, or the tests gathered "
           + "in one private method every other calls", STATE, KIND));
 
+  /** A field asked about: its finding as the file reads it, the field's declared type, and the reading's opening. */
+  record Asked(Finding finding, String fieldType, String opening) {
+  }
+
   public StateAskedThroughQueries() {
     super(CARD);
   }
 
   @Override
-  protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
-    List<Finding> findings = new ArrayList<>();
+  protected Finding found(Asked site) {
+    return site.finding();
+  }
+
+  /** The file's reading, unless the field's type is a family of the project: then that family is the model. */
+  @Override
+  protected Function<Asked, Optional<Reading>> reader(List<Asked> sites, Project project) {
+    return site -> project.declared(site.fieldType()).filter(type -> type.isAbstract() && subtypes(type, project) >= 2)
+        .flatMap(type -> site.finding().reading().map(said -> new Reading(said.model(), site.opening() + "; "
+            + new Suggestion(type).text() + " is already a family of the project (" + subtypes(type, project)
+            + " subtypes): its members can take what the tests decide", said.then())));
+  }
+
+  private static int subtypes(Declared type, Project project) {
+    return project.below(type.name()).size() - 1;
+  }
+
+  @Override
+  protected List<Asked> sites(ParsedFile file, CompilationUnit unit) {
+    List<Asked> findings = new ArrayList<>();
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
       QuestionReader questions = new QuestionReader(type);
       Map<String, Set<String>> asking = new TreeMap<>();
@@ -71,27 +97,37 @@ public final class StateAskedThroughQueries extends FoundInPlaceRule {
     return findings;
   }
 
-  private Finding found(ParsedFile file, TypeDeclaration<?> type, Map.Entry<String, Set<String>> asked,
+  private Asked found(ParsedFile file, TypeDeclaration<?> type, Map.Entry<String, Set<String>> asked,
       Map<String, Set<String>> through) {
     String field = asked.getKey();
     Set<String> methods = asked.getValue();
-    return finding(file, type, "`" + field + "` is asked in " + methods.size() + " methods of "
+    String declared = type.getFieldByName(field).map(one -> one.getElementType().asString()).orElse("");
+    return new Asked(finding(file, type, "`" + field + "` is asked in " + methods.size() + " methods of "
         + new DeclaredType(type).name() + ": " + clipped(String.join(", ", methods))
         + Optional.ofNullable(through.get(field)).map(queries -> "; through " + String.join(", ", queries))
             .orElse(""), new DeclaredType(type).name() + "." + field)
-        .read(read(type, field, methods.size()));
+        .read(read(type, field, opening(field, methods.size(), changed(type, field)))), declared,
+        opening(field, methods.size(), changed(type, field)));
+  }
+
+  /** What the reading says before it names the model: whether the field changes, and in how many methods. */
+  private String opening(String field, int methods, Optional<String> changed) {
+    return changed.map(where -> "`" + field + "` is changed in " + where + " and tested in " + methods
+        + " methods").orElseGet(() -> "`" + field + "` is never changed by a method and is tested in " + methods
+        + " methods");
+  }
+
+  private Optional<String> changed(TypeDeclaration<?> type, String field) {
+    return type.getMethods().stream().filter(method -> !method.findAll(AssignExpr.class,
+        assignment -> named(assignment.getTarget()).filter(field::equals).isPresent()).isEmpty())
+        .map(method -> method.getNameAsString() + "()").findFirst();
   }
 
   /** A field some method assigns is a state on the move; one only its construction sets is a kind. */
-  private Reading read(TypeDeclaration<?> type, String field, int methods) {
-    Optional<String> changed = type.getMethods().stream().filter(method -> !method.findAll(AssignExpr.class,
-        assignment -> named(assignment.getTarget()).filter(field::equals).isPresent()).isEmpty())
-        .map(method -> method.getNameAsString() + "()").findFirst();
+  private Reading read(TypeDeclaration<?> type, String field, String opening) {
     String owner = type.getNameAsString();
-    return changed.map(where -> STATE.because("`" + field + "` is changed in " + where + " and tested in " + methods
-        + " methods; " + SuggestedName.state(owner, field).said())).orElseGet(() -> KIND.because("`" + field
-        + "` is never changed by a method and is tested in " + methods + " methods; "
-        + SuggestedName.strategy(owner, field).said()));
+    return changed(type, field).map(where -> STATE.because(opening + "; " + SuggestedName.state(owner, field).said()))
+        .orElseGet(() -> KIND.because(opening + "; " + SuggestedName.strategy(owner, field).said()));
   }
 
   /** `field` or `this.field` as a name. */

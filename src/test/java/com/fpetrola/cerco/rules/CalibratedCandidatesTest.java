@@ -241,6 +241,33 @@ class CalibratedCandidatesTest {
         + " void c(String iconFile, String text, String tooltip) { } }").size());
   }
 
+  private static final String READER = "package p; class Reader { Mode mode; int a() { return mode.isRaw() ? 1 : 0; }"
+      + " int b() { while (!mode.isRaw()) { return 2; } return 0; } int c() { if (mode.hasEcho() || mode.isRaw()) {"
+      + " return 3; } return 0; } }";
+
+  /** F9 (D11, part 5): the field asked is already of a family of the project; that family is named, not a new one. */
+  @Test
+  void aFieldOfAFamilyOfTheProjectNamesTheFamily() {
+    List<Finding> found = found(new StateAskedThroughQueries(), READER, "package p; interface Mode {"
+        + " boolean isRaw(); boolean hasEcho(); } class Raw implements Mode { public boolean isRaw() { return true; }"
+        + " public boolean hasEcho() { return false; } } class Cooked implements Mode { public boolean isRaw() {"
+        + " return false; } public boolean hasEcho() { return true; } }");
+    assertEquals("`mode` is never changed by a method and is tested in 3 methods; `Mode { boolean isRaw(); boolean"
+        + " hasEcho(); }` is already a family of the project (2 subtypes): its members can take what the tests"
+        + " decide", found.get(0).reading().orElseThrow().because());
+  }
+
+  @Test
+  void aFieldOfAnEnumOrOfOneImplementationReadsAsBefore() {
+    String before = "`mode` is never changed by a method and is tested in 3 methods; `ReaderStrategy` (a suggested"
+        + " name)";
+    assertEquals(before, found(new StateAskedThroughQueries(), READER, "package p; enum Mode { RAW; boolean isRaw()"
+        + " { return true; } boolean hasEcho() { return false; } }").get(0).reading().orElseThrow().because());
+    assertEquals(before, found(new StateAskedThroughQueries(), READER, "package p; interface Mode {"
+        + " boolean isRaw(); boolean hasEcho(); } class Raw implements Mode { public boolean isRaw() { return true; }"
+        + " public boolean hasEcho() { return false; } }").get(0).reading().orElseThrow().because());
+  }
+
   /** C1 of the calibration: what F3 changes in Fitting.holding reaches only candidates (Fitting aside). */
   @Test
   void onlyCandidatesAskWhichTypesHoldAGroup() {
