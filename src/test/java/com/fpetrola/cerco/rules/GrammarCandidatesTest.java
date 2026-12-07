@@ -93,6 +93,18 @@ class GrammarCandidatesTest {
   }
 
   @Test
+  void isEmptyCountsOnlyOnANameTheMethodSeesAsOptional() {
+    List<String> found = details(new OptionalAsked(),
+        "package p; import java.util.*; class A { Optional<String> kept;"
+            + " String f(List<String> o) { if (o.isEmpty()) { return \"\"; } return o.get(0); }"
+            + " String g(Optional<String> o) { return o.orElse(\"\"); }"
+            + " String h(Supplier o) { if (o.isEmpty()) { return \"\"; } return o.get(); }"
+            + " String k() { if (kept.isEmpty()) { return \"\"; } return kept.get(); } }"
+            + " interface Supplier { boolean isEmpty(); String get(); }");
+    assertEquals(List.of("`kept` is asked whether it is there and then taken, in p.A.k()"), found);
+  }
+
+  @Test
   void anOptionalTurnedBackIntoNull() {
     List<String> found = details(new OptionalToNull(),
         "package p; import java.util.*; class A { String f(Optional<String> o) { return o.orElse(null); }"

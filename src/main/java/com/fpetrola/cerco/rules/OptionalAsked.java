@@ -5,6 +5,7 @@ import com.fpetrola.cerco.model.ParsedFile;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.CallableDeclaration;
+import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.Expression;
@@ -36,10 +37,9 @@ public final class OptionalAsked extends FoundInPlaceRule {
 
   @Override
   protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
-    Set<String> optionals = optionals(unit);
     Map<String, MethodCallExpr> taken = new LinkedHashMap<>();
     unit.findAll(MethodCallExpr.class, call -> TAKEN.contains(call.getNameAsString()) && call.getArguments().isEmpty())
-        .forEach(call -> receiver(call).filter(of -> asked(call, of, optionals))
+        .forEach(call -> receiver(call).filter(of -> asked(call, of))
             .ifPresent(of -> taken.putIfAbsent(new Spot(call).member() + "|" + of, call)));
     return taken.values().stream().map(call -> {
       String of = receiver(call).orElse("");
@@ -50,8 +50,9 @@ public final class OptionalAsked extends FoundInPlaceRule {
   }
 
   /** Whether the method a take sits in also asks the same receiver whether it is there. */
-  private boolean asked(MethodCallExpr take, String of, Set<String> optionals) {
+  private boolean asked(MethodCallExpr take, String of) {
     Optional<CallableDeclaration> owner = take.findAncestor(CallableDeclaration.class);
+    Set<String> optionals = owner.map(this::optionals).orElse(Set.of());
     return owner.stream().flatMap(method -> method.findAll(MethodCallExpr.class).stream())
         .filter(call -> call.getArguments().isEmpty() && receiver(call).filter(of::equals).isPresent())
         .filter(call -> sameOwner(call, owner))
@@ -68,14 +69,21 @@ public final class OptionalAsked extends FoundInPlaceRule {
     return call.getScope().map(Expression::toString);
   }
 
-  /** The names the file declares with type Optional: parameters, locals and fields. */
-  private Set<String> optionals(CompilationUnit unit) {
-    return Stream.concat(
-            unit.findAll(Parameter.class, one -> optional(one.getTypeAsString())).stream()
+  /**
+   * The names declared with type Optional where a method sees them: its parameters and locals, and the fields of the
+   * type it is declared in. Another method's local of the same name is not one.
+   */
+  private Set<String> optionals(Node method) {
+    Stream<String> fields = method.getParentNode().stream().flatMap(type -> type.findAll(FieldDeclaration.class,
+            field -> field.getParentNode().filter(up -> up == type).isPresent()).stream())
+        .flatMap(field -> field.getVariables().stream()).filter(one -> optional(one.getTypeAsString()))
+        .map(VariableDeclarator::getNameAsString);
+    return Stream.of(
+            method.findAll(Parameter.class, one -> optional(one.getTypeAsString())).stream()
                 .map(Parameter::getNameAsString),
-            unit.findAll(VariableDeclarator.class, one -> optional(one.getTypeAsString())).stream()
-                .map(VariableDeclarator::getNameAsString))
-        .collect(Collectors.toSet());
+            method.findAll(VariableDeclarator.class, one -> optional(one.getTypeAsString())).stream()
+                .map(VariableDeclarator::getNameAsString), fields)
+        .flatMap(names -> names).collect(Collectors.toSet());
   }
 
   private boolean optional(String type) {
