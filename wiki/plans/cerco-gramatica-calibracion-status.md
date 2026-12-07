@@ -1,15 +1,15 @@
 # Estado: gramática OOP, calibración de las reglas de conceptos
 
-- **Current Phase**: Planning
+- **Current Phase**: Implementation
 - **Plan Phases**: 0 of 11 (F0–F10)
-- **Last Action**: plan escrito en `cerco-gramatica-calibracion-plan.md`
-- **Next Action**: el usuario aprueba el plan y contesta sus preguntas abiertas
+- **Last Action**: plan aprobado por el usuario (2026-12-07) con las recomendaciones de sus preguntas abiertas: cadena a `super` cuenta y se juzga; fuera la forma de campos; juez ciego en F10; `state-asked-across-methods` no se toca
+- **Next Action**: F0–F4
 
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
 |---|---|---|
-| F0 | Arnés de medición y línea de base | ⬜ Pendiente |
+| F0 | Arnés de medición y línea de base | 🔄 En curso |
 | F1 | `primitive-where-type-exists`: fuera la forma de campos | ⬜ Pendiente |
 | F2 | `primitive-where-type-exists`: fuera los métodos que construyen el tipo | ⬜ Pendiente |
 | F3 | `primitive-where-type-exists`: desempate récord / tipo sin operaciones | ⬜ Pendiente |
