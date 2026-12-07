@@ -3,19 +3,11 @@ package com.fpetrola.cerco.rules;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
-import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Family;
 import com.fpetrola.cerco.project.Fitting;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.ast.Node;
-import com.github.javaparser.ast.body.TypeDeclaration;
-import com.github.javaparser.ast.expr.CastExpr;
-import com.github.javaparser.ast.expr.InstanceOfExpr;
-import com.github.javaparser.ast.type.ClassOrInterfaceType;
-import com.github.javaparser.ast.type.Type;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -25,19 +17,10 @@ import java.util.Set;
  * model smells: in oozx it finds OpcodeReference tested
  * from nine files of the emulator, which already has a visitor for its instructions.
  */
-public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAskedFromOutside.Test> {
+public final class HierarchyAskedFromOutside extends RepeatedRule<TypeTestCollector.Test> {
   private static final int MEMBERS = 2;
-  private static final int SUBTYPES = 2;
 
-  /** A test of a type: where, in which member of which type, and how. */
-  public record Test(Where where, String enclosingType, String tested, String how)
-      implements Place {
-
-    /** The test as written: how, and for what type. */
-    String asked() {
-      return how + " " + tested;
-    }
-  }
+  private final TypeTestCollector collector = new TypeTestCollector();
 
   public HierarchyAskedFromOutside() {
     super(CARD, MEMBERS);
@@ -63,35 +46,25 @@ public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAsked
           + "tests moved into one helper: the family is still asked from outside", METHOD, VISITOR, ROLE));
 
   @Override
-  protected void gather(ParsedFile file, CompilationUnit unit, List<Test> tests) {
-    unit.findAll(InstanceOfExpr.class).forEach(test -> keep(file, test, test.getType(), "instanceof", tests));
-    unit.findAll(CastExpr.class).forEach(test -> keep(file, test, test.getType(), "cast", tests));
-  }
-
-  private void keep(ParsedFile file, Node test, Type type, String how, List<Test> tests) {
-    boolean inEquals = new Spot(test).insideEquals();
-    simpleName(type).filter(tested -> !inEquals).ifPresent(tested -> tests.add(new Test(where(file, test,
-        new Spot(test).member()), test.findAncestor(TypeDeclaration.class)
-        .map(TypeDeclaration::getNameAsString).orElse(""), tested, how)));
+  protected void gather(ParsedFile file, CompilationUnit unit, List<TypeTestCollector.Test> tests) {
+    collector.gather(file, unit, tests);
   }
 
   /** A test counts when what it tests belongs to a family of the project and is asked from outside that family. */
   @Override
-  protected boolean counts(Test test, Project project) {
-    Family family = project.family(test.tested());
-    return project.declares(test.tested()) && family.members().size() > SUBTYPES
-        && !family.holds(test.enclosingType());
+  protected boolean counts(TypeTestCollector.Test test, Project project) {
+    return collector.counts(test, project);
   }
 
   @Override
-  protected String what(Test test, Project project) {
+  protected String what(TypeTestCollector.Test test, Project project) {
     return project.family(test.tested()).root();
   }
 
   @Override
-  protected Finding found(Test test, Shared<Test> shared, Project project) {
+  protected Finding found(TypeTestCollector.Test test, Shared<TypeTestCollector.Test> shared, Project project) {
     Family family = project.family(test.tested());
-    long outside = shared.places().stream().map(Test::enclosingType).distinct().count();
+    long outside = shared.places().stream().map(TypeTestCollector.Test::enclosingType).distinct().count();
     Set<String> visitors = new Fitting(project).visitors(family);
     String evidence = family.root() + " (" + family.subtypes() + " subtypes) is tested in " + shared.members()
         + " members of " + outside + " types outside it"
@@ -102,9 +75,5 @@ public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAsked
         + evidence, family.root(), test.asked()).read(visitors.stream().findFirst()
         .map(accepted -> VISITOR.because(kind + " though it already accepts `" + accepted + "`"))
         .orElseGet(() -> VISITOR.because(kind)));
-  }
-
-  private Optional<String> simpleName(Type type) {
-    return type.toClassOrInterfaceType().map(ClassOrInterfaceType::getNameAsString);
   }
 }

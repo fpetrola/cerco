@@ -1030,6 +1030,21 @@ id: walked-by-the-visitor
   perFile: true
   baselined: true
 
+id: family-asked-has-operation
+  principle: polymorphism: a family asked about its members from outside lacks an operation or a visitor
+  description: a family of the project with 3 or more subtypes is asked its type (instanceof, casts) in 2 or more members outside it, and offers nothing that answers them
+  remedy: declare the operation in the root when the members asking live in its module; a visitor the family accepts when some do not, or add the case to the visitor it already accepts
+  hypothesis: dispatch-from-outside
+    when: every member that asks lives in the module of the family
+    then: Replace Type Test with Polymorphism: declare the operation in the root and implement it in each subtype
+  hypothesis: dispatch-from-outside
+    when: some member that asks lives in another module, or the family already accepts a visitor
+    then: a visitor the family accepts, one visit per subtype; each asking member becomes one visitor
+  notAFix: an isCircle() or a kind() per subtype asked instead, a switch over a sealed family, or an accept per subtype that each caller still takes apart
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
 id: sealed-surface
   principle: design is agreed before it is built: what one object can ask of another was signed by a person
   description: a type or member that others can use (promises) and that the sealed surface of its module does not have

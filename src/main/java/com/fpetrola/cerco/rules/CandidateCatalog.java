@@ -14,7 +14,8 @@ public final class CandidateCatalog {
     return List.of(new ConstantArgument(), new StaticFilledByInstance(), new UnusedMember(),
         new HierarchyAskedFromOutside(), new SetFromOutside(),
         new UnpackedAtTheCall(), new SaidInTwoCalls(), new OneAndMany(), new ToldOneByOne(),
-        new SentinelReturned(), new MethodIgnoresItsObject(), new DispatchByKey(), new WalkedByTheVisitor());
+        new SentinelReturned(), new MethodIgnoresItsObject(), new DispatchByKey(), new WalkedByTheVisitor(),
+        new FamilyAskedHasOperation());
   }
 
   /** The candidates to measure along the active rules: those named, every one when `all` is named. */

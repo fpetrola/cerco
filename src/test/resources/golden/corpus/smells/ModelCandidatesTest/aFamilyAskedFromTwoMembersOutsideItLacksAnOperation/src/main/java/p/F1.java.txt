@@ -1,0 +1,1 @@
+package p; class Paint { int areaOf(Shape s) { return s instanceof Round ? 1 : 2; } int areaTwice(Shape s) { if (s instanceof Square) { return 4; } return ((Star) s).hashCode(); } } class Draw { int corners(Shape s) { return s instanceof Square ? 4 : 0; } }

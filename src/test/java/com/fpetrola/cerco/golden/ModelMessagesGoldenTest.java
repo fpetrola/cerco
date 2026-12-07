@@ -27,6 +27,7 @@ import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.report.ConsoleReport;
 import com.fpetrola.cerco.report.Summary;
+import com.fpetrola.cerco.rules.FamilyAskedHasOperation;
 import com.fpetrola.cerco.rules.HierarchyAskedFromOutside;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCard;
@@ -61,7 +62,14 @@ class ModelMessagesGoldenTest {
             + " class Reg implements Ref {} class Mem implements Ref {} class Ind extends Mem {}",
         "src/main/java/p/Use.java", "package p; class Use {"
             + " int size(Ref r) { return r instanceof Reg ? 1 : 2; }"
-            + " Mem memory(Ref r) { return (Mem) r; } }")));
+            + " Mem memory(Ref r) { return (Mem) r; } }")),
+        new Case(new FamilyAskedHasOperation(), Map.of(
+            "src/main/java/p/Shape.java", "package p; interface Shape {} class Round implements Shape {}"
+                + " class Square implements Shape {} class Star implements Shape {}",
+            "src/main/java/p/Paint.java", "package p; class Paint {"
+                + " int areaOf(Shape s) { return s instanceof Round ? 1 : 2; }"
+                + " int areaTwice(Shape s) { if (s instanceof Square) { return 4; } return ((Star) s).hashCode(); } }"
+                + " class Draw { int corners(Shape s) { return s instanceof Square ? 4 : 0; } }")));
   }
 
   private String message(Case one) {

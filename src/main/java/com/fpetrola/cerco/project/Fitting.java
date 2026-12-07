@@ -2,6 +2,7 @@ package com.fpetrola.cerco.project;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -43,7 +44,18 @@ public final class Fitting {
             .sorted(Comparator.comparing(Declared::qualified))).limit(AT_MOST).toList();
   }
 
-  /** The visitors a family already accepts. */
+  /**
+   * The visitors a family accepts, told by their shape and not by their name: an interface of the project that a
+   * member of the family takes alone, and that has two or more operations each taking one member of the family.
+   */
+  public List<Declared> accepted(Family family) {
+    return family.members().stream().map(project::declared).flatMap(Optional::stream)
+        .flatMap(member -> member.takenAlone().stream()).distinct().map(project::declared).flatMap(Optional::stream)
+        .filter(visitor -> visitor.visits(family)).sorted(Comparator.comparing(Declared::qualified))
+        .limit(AT_MOST).toList();
+  }
+
+  /** The visitors a family already accepts, by name. */
   public Set<String> visitors(Family family) {
     return project.visitorsOf(family);
   }

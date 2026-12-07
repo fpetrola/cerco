@@ -53,6 +53,18 @@ public record Declared(String qualified, Kind kind, List<String> supertypes, Lis
         .map(operation -> new Offer(this, operation)).toList();
   }
 
+  /** The types its operations of one parameter take: what it could accept or visit. */
+  public List<String> takenAlone() {
+    return operations.stream().filter(operation -> operation.parameters().size() == 1)
+        .map(operation -> operation.parameters().get(0)).distinct().toList();
+  }
+
+  /** Whether this is an interface with two or more operations, each taking one member of the family alone. */
+  public boolean visits(Family family) {
+    return isInterface() && operations.stream().filter(operation -> operation.parameters().size() == 1)
+        .filter(operation -> family.holds(operation.parameters().get(0))).count() >= 2;
+  }
+
   /** Whether this type declares the method by that name taking that many arguments. */
   public boolean declares(String operation, int arguments) {
     return operations.stream().anyMatch(declared -> declared.is(operation, arguments));

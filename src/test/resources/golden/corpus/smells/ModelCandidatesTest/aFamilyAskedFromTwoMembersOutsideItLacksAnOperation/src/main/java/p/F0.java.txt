@@ -1,0 +1,1 @@
+package p; interface Shape {} class Round implements Shape {} class Square implements Shape {} class Star implements Shape {}

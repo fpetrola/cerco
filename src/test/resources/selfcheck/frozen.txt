@@ -31,7 +31,6 @@ method-parameters src/main/java/com/fpetrola/cerco/rules/DecisionReader.java|com
 optional-to-null src/main/java/com/fpetrola/cerco/rules/EnumDecidedOutside.java|com.fpetrola.cerco.rules.EnumDecidedOutside.cases(Node)|orElse(null)
 method-decisions src/main/java/com/fpetrola/cerco/rules/EnumDecidedOutside.java|com.fpetrola.cerco.rules.EnumDecidedOutside.constants(BinaryExpr) 7
 optional-asked src/main/java/com/fpetrola/cerco/rules/EnumDecidedOutside.java|com.fpetrola.cerco.rules.EnumDecidedOutside.constants(BinaryExpr)|constant
-method-parameters src/main/java/com/fpetrola/cerco/rules/HierarchyAskedFromOutside.java|com.fpetrola.cerco.rules.HierarchyAskedFromOutside.keep(ParsedFile, Node, Type, String, List) 5
 method-decisions src/main/java/com/fpetrola/cerco/rules/KeptByIndex.java|com.fpetrola.cerco.rules.KeptByIndex.indexes(MethodDeclaration, Set) 7
 method-decisions src/main/java/com/fpetrola/cerco/rules/MutableStaticField.java|com.fpetrola.cerco.rules.MutableStaticField.sites(ParsedFile, CompilationUnit) 6
 method-decisions src/main/java/com/fpetrola/cerco/rules/PluralName.java|com.fpetrola.cerco.rules.PluralName.signals(TypeDeclaration) 6

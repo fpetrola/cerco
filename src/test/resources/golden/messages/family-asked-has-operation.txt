@@ -1,0 +1,11 @@
+cerco RED: 1 new finding(s) in quick (2 files, 0 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), 0 ms)
+
+[family-asked-has-operation] 1 new
+  principle: polymorphism: a family asked about its members from outside lacks an operation or a visitor
+  do: declare the operation in the root when the members asking live in its module; a visitor the family accepts when some do not, or add the case to the visitor it already accepts
+  what is missing is said under each finding; the autopsy names it as `model: <id>`
+  not a fix: an isCircle() or a kind() per subtype asked instead, a switch over a sealed family, or an accept per subtype that each caller still takes apart
+  src/main/java/p/Shape.java:1  `Shape` (3 subtypes) is asked its type in 3 members outside it: p.Draw.corners(Shape), p.Paint.areaOf(Shape), p.Paint.areaTwice(Shape)
+      missing: dispatch-from-outside, because `Shape` is asked in 3 members, all in its module; `areaTwice()` (a suggested name)
+      do: Replace Type Test with Polymorphism: declare the operation in the root and implement it in each subtype
+Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.
