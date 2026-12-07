@@ -1,9 +1,16 @@
 # Estado: gramática OOP, calibración de las reglas de conceptos
 
-- **Current Phase**: Pausa (F10 hecha)
+- **Current Phase**: Complete (calibración cerrada sin adopción)
 - **Plan Phases**: 11 of 11 (F0–F10)
 - **Last Action**: F10 (2026-12-07): 0.40.0 instalada, sondeo de los cinco proyectos, muestra nueva con juez ciego (acuerdo 13 de 29), informe `cerco-gramatica-calibracion-f10-resultados.md`. Ninguna de las tres llega al 8 de 10 de verdaderos; nada adoptado
-- **Next Action**: decisiones de Fernando (informe de F10, sección 7): por regla adoptar / seguir candidata / descartar, mensajes cambiados, cadena a `super`, `TextListBox.Row`, `Declared.constants`
+- **Next Action**: plan de resolución de tipos (`cerco-resolucion-tipos-plan.md`)
+
+## Decisiones del usuario tras F10 (2026-12-07)
+
+- `concept-as-primitive` y `parameters-travel-together` siguen candidatas (solo `survey`).
+- `primitive-where-type-exists` no se adopta: queda como lectura en `survey`; se reevalúa con resolución de tipos.
+- Siguiente paso: resolución de tipos real (symbol solver), con plan propio.
+- Siguen sin decidir: `Desktop.bind`/`Template.text`, `TextListBox.Row` como valor, la cadena de `Scope`, la deuda de `Declared.constants`.
 
 ## Tabla de estado
 
