@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,8 +49,11 @@ class CalibrationMetricTest {
     Path out = Path.of(System.getProperty("cerco.calibration.out", "target/calibration"));
     List<Rule> rules = new RuleCatalog(Settings.DEFAULTS).toSurvey(RULES);
     StringBuilder counts = new StringBuilder();
-    for (Path root : roots()) {
-      String name = name(root);
+    List<Path> roots = roots();
+    List<String> names = names(roots);
+    for (int at = 0; at < roots.size(); at++) {
+      Path root = roots.get(at);
+      String name = names.get(at);
       List<Surveyed> modules = new Survey(rules).take(modules(root, "src/main/java"),
           sources(root, "src/test/java"));
       Files.createDirectories(out.resolve(name));
@@ -67,8 +71,8 @@ class CalibrationMetricTest {
 
   /**
    * F4 of the calibration, measured without touching the rule: for each finding of the form (a) of
-   * primitive-where-type-exists, how many parts the run has against the fields of the type it names, and whether the
-   * type is a record or hands down nothing but accessors. Writes {@code <project>/coverage.txt}, a line per finding:
+   * primitive-where-type-exists, how many parts the run has against the instance fields of the type it names, and
+   * whether the type is a record or hands down nothing but accessors. Writes {@code <project>/coverage.txt}, a line per finding:
    * {@code key TAB parts/fields TAB record TAB hollow TAB v1 TAB v2 TAB v3}, where v1 is the run covers every field,
    * v2 every field but one, v3 the type is a record or hollow.
    */
@@ -76,7 +80,10 @@ class CalibrationMetricTest {
   void coverageOfTheRunsOfEachProject() throws IOException {
     Path out = Path.of(System.getProperty("cerco.calibration.out", "target/calibration"));
     List<Rule> rules = new RuleCatalog(Settings.DEFAULTS).toSurvey(List.of("primitive-where-type-exists"));
-    for (Path root : roots()) {
+    List<Path> roots = roots();
+    List<String> names = names(roots);
+    for (int at = 0; at < roots.size(); at++) {
+      Path root = roots.get(at);
       Map<String, List<SourceFile>> modules = modules(root, "src/main/java");
       Project project = new Project();
       new Feed(new Parser(), new Generated()).each(modules.values().stream().flatMap(List::stream).toList(),
@@ -86,8 +93,8 @@ class CalibrationMetricTest {
           .flatMap(module -> module.of("primitive-where-type-exists").stream())
           .filter(finding -> finding.reading().filter(reading -> reading.model() == MissingModel
               .CONCEPT_WITHOUT_A_CLASS).isPresent()).map(finding -> coverage(finding, project)).sorted().toList();
-      Files.createDirectories(out.resolve(name(root)));
-      Files.write(out.resolve(name(root)).resolve("coverage.txt"), lines);
+      Files.createDirectories(out.resolve(names.get(at)));
+      Files.write(out.resolve(names.get(at)).resolve("coverage.txt"), lines);
     }
   }
 
@@ -96,9 +103,9 @@ class CalibrationMetricTest {
     Declared type = project.everything().stream().filter(one -> one.qualified().equals(text.substring(text
         .lastIndexOf('|') + 1))).findFirst().orElseThrow();
     String run = finding.detail().substring(1, finding.detail().indexOf('`', 1));
-    long parts = type.fields().keySet().stream().filter(name -> Pattern.compile("(^|\\s)" + Pattern.quote(name)
+    long parts = type.fields().keySet().stream().filter(name -> !type.constants().contains(name)).filter(name -> Pattern.compile("(^|\\s)" + Pattern.quote(name)
         + "(,|$)").matcher(run).find()).count();
-    int fields = type.fields().size();
+    int fields = type.instanceFields();
     return String.join("\t", text, parts + "/" + fields, "" + type.isRecord(), "" + type.hollow(), "" + (parts
         == fields), "" + (parts >= fields - 1), "" + (type.isRecord() || type.hollow()));
   }
@@ -117,11 +124,18 @@ class CalibrationMetricTest {
         .split(",")).filter(dir -> !dir.isBlank()).map(dir -> Path.of(dir).toAbsolutePath())).toList();
   }
 
-  /** cerco, chuin, guia; oozx's two halves as oozx-emulator and oozx-machine. */
-  private static String name(Path root) {
-    String last = root.getFileName().toString();
-    return root.getParent() != null && root.getParent().getFileName().toString().equals("oozx") ? "oozx-" + last
-        : last;
+  /**
+   * The name a project's files are written under: its directory's, or, for a module surveyed alone (its parent is a
+   * Maven project, as oozx's emulator and machine), the parent's and its own. Two roots by the same name would
+   * overwrite each other's files: that stops the run.
+   */
+  private static List<String> names(List<Path> roots) {
+    List<String> names = roots.stream().map(root -> Files.isRegularFile(root.getParent().resolve("pom.xml"))
+        ? root.getParent().getFileName() + "-" + root.getFileName() : root.getFileName().toString()).toList();
+    if (new HashSet<>(names).size() < names.size()) {
+      throw new IllegalStateException("two projects would write under the same name: " + names);
+    }
+    return names;
   }
 
   private static Map<String, List<SourceFile>> modules(Path root, String kind) throws IOException {

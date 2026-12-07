@@ -34,7 +34,9 @@ más son `frameSize` → `MachineTimings.Frame` (campos de `Sound` y `JavaSoundD
 cifra de F12 salió de una medición suelta ("la regla sola"), escrita en F10 del paso 2. Se probó sin tests oídos y
 con la regla sola: sigue en 84. El código de la regla, `Fitting`, `ConceptWord` y `Loose` no cambiaron desde
 entonces. Como cerco, chuin y guia, que sí tienen `survey`, dan exacto, el arnés mide lo mismo que `survey`; la
-diferencia de oozx se atribuye a aquella medición y la línea de base es 84.
+diferencia de oozx se atribuye a aquella medición y la línea de base es 84. **Para F10**: el 82 de F12 no se puede
+reproducir (no quedó el comando ni la salida de aquella medición); la cifra de oozx `machine` que vale como
+"antes" es 84.
 
 ## Muestra fijada
 

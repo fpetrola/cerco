@@ -10,7 +10,7 @@ import java.util.stream.IntStream;
 
 /**
  * Parts written loose in one place, parameters of a method or fields of a type, in order: where, the types the place
- * sits in (itself the innermost), the types it builds by simple name (what a method answers or makes with
+ * sits in (itself the innermost), the types it builds by name as written (what a method answers or makes with
  * {@code new}), its parts, and what its file imports by simple name.
  */
 record Loose(Where where, List<String> owners, Set<String> builds, List<Carrier.Part> parts,
@@ -29,9 +29,12 @@ record Loose(Where where, List<String> owners, Set<String> builds, List<Carrier.
     return owners.contains(where.member());
   }
 
-  /** Whether the place builds the type, answering it or making it with {@code new}: there the parts become it. */
+  /**
+   * Whether the place builds the type, answering it or making it with {@code new}: there the parts become it. A name
+   * written with a scope ({@code Book.Entry}) has to end the type's full name.
+   */
   boolean builds(Declared type) {
-    return builds.contains(type.name());
+    return builds.stream().anyMatch(built -> type.qualified().equals(built) || type.qualified().endsWith("." + built));
   }
 
   /**

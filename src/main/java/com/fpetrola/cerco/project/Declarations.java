@@ -30,7 +30,7 @@ final class Declarations extends VoidVisitorAdapter<Consumer<Declared>> {
   public void visit(ClassOrInterfaceDeclaration type, Consumer<Declared> learnt) {
     learnt.accept(declared(type, kind(type),
         Stream.concat(type.getExtendedTypes().stream(), type.getImplementedTypes().stream()),
-        new Members(fields(type), operations(type), List.of())));
+        new Members(fields(type), operations(type), statics(type))));
     super.visit(type, learnt);
   }
 
@@ -52,7 +52,7 @@ final class Declarations extends VoidVisitorAdapter<Consumer<Declared>> {
           true, Dispatch.CONCRETE));
     });
     learnt.accept(declared(type, Kind.RECORD, type.getImplementedTypes().stream(),
-        new Members(fields, operations, List.of())));
+        new Members(fields, operations, statics(type))));
     super.visit(type, learnt);
   }
 
@@ -104,6 +104,13 @@ final class Declarations extends VoidVisitorAdapter<Consumer<Declared>> {
     type.getFields().forEach(declaration -> declaration.getVariables()
         .forEach(field -> fields.put(field.getNameAsString(), simple(field.getType()))));
     return fields;
+  }
+
+  /** The fields of the type that are not its instances', by name: static ones, and every field of an interface. */
+  private List<String> statics(TypeDeclaration<?> type) {
+    boolean face = type.toClassOrInterfaceDeclaration().filter(ClassOrInterfaceDeclaration::isInterface).isPresent();
+    return type.getFields().stream().filter(declaration -> face || declaration.isStatic())
+        .flatMap(declaration -> declaration.getVariables().stream()).map(field -> field.getNameAsString()).toList();
   }
 
   /** The outermost type a declaration sits in; itself when it is not nested. */

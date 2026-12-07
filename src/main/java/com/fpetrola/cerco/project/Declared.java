@@ -6,8 +6,9 @@ import java.util.Optional;
 
 /**
  * A type of the project as its source declares it: its full name, what it extends or implements, the subtypes it
- * permits when it is sealed, its fields with their declared types, its methods, its constants when it is an enum,
- * the top-level type it sits in and its file. Its simple name is the last part of its full one.
+ * permits when it is sealed, its fields with their declared types, its methods, its constants (an enum's, or the
+ * static fields of any other type), the top-level type it sits in and its file. Its simple name is the last part of
+ * its full one.
  */
 public record Declared(String qualified, Kind kind, List<String> supertypes, List<String> permits,
     Map<String, String> fields, List<Operation> operations, List<String> constants, String top, String file) {
@@ -15,6 +16,11 @@ public record Declared(String qualified, Kind kind, List<String> supertypes, Lis
   /** What a run before 0.38.0 kept permits nothing. */
   public Declared {
     permits = permits == null ? List.of() : permits;
+  }
+
+  /** How many of its fields each instance keeps: its fields and a record's components, not its static fields. */
+  public int instanceFields() {
+    return isEnum() ? fields.size() : (int) fields.keySet().stream().filter(name -> !constants.contains(name)).count();
   }
 
   /** The simple name: what follows the last dot of the full one. */

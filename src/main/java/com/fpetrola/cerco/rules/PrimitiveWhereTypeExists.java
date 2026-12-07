@@ -83,11 +83,14 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
         .filter(type -> type.getNameAsString().equals(method.getType().asString())).isPresent();
   }
 
-  /** The types a method builds, by simple name: the one it answers and those it makes with {@code new}. */
+  /**
+   * The types a method builds, by name as written, with its scope when it has one: the one it answers and those it
+   * makes with {@code new}.
+   */
   private Set<String> builds(MethodDeclaration method) {
     return Stream.concat(Stream.of(method.getType()).filter(Type::isClassOrInterfaceType)
-        .map(type -> type.asClassOrInterfaceType().getNameAsString()), method.findAll(ObjectCreationExpr.class)
-        .stream().map(made -> made.getType().getNameAsString())).collect(Collectors.toSet());
+        .map(type -> type.asClassOrInterfaceType().getNameWithScope()), method.findAll(ObjectCreationExpr.class)
+        .stream().map(made -> made.getType().getNameWithScope())).collect(Collectors.toSet());
   }
 
   private List<Carrier.Part> fields(TypeDeclaration<?> type) {
@@ -131,8 +134,8 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
 
   /**
    * The longest run of a method's parameters that are, by name and type, two or more parts of one type of the
-   * project, all of its fields or all but one; when the longest run held by a type leaves out more, there is no
-   * finding, not a shorter run of another type. Fields are not: two types that keep the same collaborators are
+   * project, all of its instance fields or all but one; a run whose type keeps many more gives way to a shorter one.
+   * Fields are not: two types that keep the same collaborators are
    * siblings, not each other's parts. Nor is a method that builds a type holding a run of them: there the parts
    * become the whole.
    */
@@ -145,8 +148,8 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
       return Optional.empty();
     }
     return runs.stream().flatMap(run -> holders(run, fitting).filter(place::mayTake).limit(1)
-        .map(type -> Optional.of(type).filter(one -> run.size() >= one.fields().size() - LEFT_OUT)
-            .map(one -> found(place, run, one)))).findFirst().flatMap(finding -> finding);
+        .filter(type -> run.size() >= type.instanceFields() - LEFT_OUT).map(type -> found(place, run, type)))
+        .findFirst();
   }
 
   /** The types of the project that hold the run, each part by name and type. */

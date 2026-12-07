@@ -263,8 +263,10 @@ cuántas. Suite verde.
 fábricas, que hoy solo ve estáticos que devuelven su propio tipo.
 
 **Definición**: un método **construye** el tipo `T` cuando devuelve `T` o cuando su cuerpo tiene `new T(...)`. Para
-ese método, `T` no es un tipo que el lugar pueda tomar (como hoy no lo es el tipo donde está anidado); si otro tipo
-guarda las partes, ese sí se informa.
+ese método, `T` no es un tipo que el lugar pueda tomar (como hoy no lo es el tipo donde está anidado), y si `T`
+guarda una corrida de sus parámetros, la forma (a) **no informa nada** para ese método (corregido en F2: informar
+otro tipo que guardara las partes cambiaba 4 lugares a tipos peores). Un método que construye un tipo ajeno a sus
+partes sigue informando el que las guarda.
 
 **Archivos**: `rules/PrimitiveWhereTypeExists.java`, `rules/Loose.java` (los tipos que el lugar construye, junto
 a `owners`), `T/rules/CalibratedCandidatesTest.java`, goldens, ficha.

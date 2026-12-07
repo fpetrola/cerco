@@ -13,8 +13,8 @@ Las partes de un tipo que el proyecto ya declara, pasadas o guardadas sueltas. D
   hermanos, no las partes uno del otro (era la fuente de casi todos los falsos de la muestra de F12).
   **Desde F2**, un método que construye un tipo que guarda una corrida de sus parámetros (lo devuelve o hace `new`)
   no recibe hallazgo de (a), y el tipo que construye no se le dice en (b). **Desde F4**, la corrida tiene que cubrir
-  todos los campos del tipo o todos menos uno; si la corrida más larga deja afuera más, no hay hallazgo (no se
-  prueba una más corta con otro tipo).
+  todos los campos de instancia del tipo (no los estáticos) o todos menos uno; si la corrida más larga deja afuera
+  más, se prueban las más cortas (`(Screen screen, int column, int row, …)` → `TextPoint` y no `Painter`).
 - **(b) primitivo nombrado por el tipo con un sufijo** (`String ruleId`, `gameName` con `Rule`, `Game` en el
   proyecto) en 2 o más lugares (parámetros o campos). Modelo `value-without-a-type`.
 
@@ -101,7 +101,7 @@ Plan: `wiki/plans/cerco-gramatica-calibracion-plan.md`. Mediciones por hallazgo 
 | F1 | fuera la forma (a) sobre campos | 34 | 38 | 24 | 45 | 54 |
 | F2 | fuera el método que construye el tipo | 21 | 31 | 22 | 38 | 47 |
 | F3 | desempate de `Fitting.holding`: récord, después tipo sin operaciones | 21 | 31 | 22 | 38 | 47 |
-| F4 | la corrida cubre el tipo entero o todo menos un campo (v2) | 17 | 25 | 9 | 5 | 39 |
+| F4 | la corrida cubre el tipo entero o todo menos un campo (v2) | 17 | 30 | 9 | 5 | 40 |
 
 **F1**: salen 97 hallazgos, todos de lugares que son un tipo (campos); ningún método, ninguna línea de (b). Sale a
 sabiendas el verdadero chuin `MoveWindow` (campos `columns, rows`, partes de `TextSize`). Fuera de la muestra se
@@ -151,17 +151,23 @@ casos de §3 (`Decision decision, Project project` → `At`; `Register flag, Reg
 `DefaultInstructionFactory`) ya no están desde F2.
 
 v1 y v3 pierden un "queda" (`Text.add`): no cumplen C2. v2 es la única que no pierde ninguno: saca 64 líneas, todas
-fuera de la muestra; de las 10 primeras del orden (cerco `Exemption.covers` → `Finding` 2/7, `Project.answerOf` →
+fuera de la muestra; de las 10 primeras del orden (cerco `Exemption.covers` → `Finding` 2/6, `Project.answerOf` →
 `RepeatedStatements.Site`, `ExplainText.render` → `AutopsyDebt`, `Vocabulary.onlyIn` → `ReachedThrough.Site`;
-chuin `Toolkit.console` → `TextConsole` 2/6, cinco `highlight` / `paint(Screen, int, int, …)` → `Painter` 3/18;
+chuin `Toolkit.console` → `TextConsole` 2/4, cinco `highlight` / `paint(Screen, int, int, …)` → `Painter` 3/16;
 nada de guia ni oozx entra en las 10) se juzgaron 8 falsas y 2 discutibles (`Exemption.covers`, `Toolkit.console`),
 ninguna verdadera (`Painter` es un visitante que dibuja: la posición en pantalla no es "sus partes").
 
-**F4, adoptada v2**: es la única variante que no pierde ningún "queda" de la muestra; no saca ningún discutible de
-la muestra (`Desktop.bind`, `Template.text` siguen: son 2 de 3 campos). La regla implementada saca exactamente las
-64 líneas que la variante medida (sin ninguna clave nueva: si la corrida más larga no cubre su tipo, no se prueba
-una más corta). Sobre los cinco proyectos, la forma (a) pasa de 138 a 74 hallazgos; la mitad de lo que sale es oozx
-`emulator` (`Memory.write(int, int)` y parecidos → `MemoryPlusRegister8BitReference`, 2 de 7 campos; los
-`PhaseProcessorBase` → `Contention`). La ficha de la regla (`RuleCard`) no cambia: su texto sigue siendo
-verdadero.
-
+**F4, adoptada v2** (corregida tras la revisión): es la única variante que no pierde ningún "queda" de la muestra;
+no saca ningún discutible de la muestra (`Desktop.bind`, `Template.text` siguen: son 2 de 3 campos). Cuenta solo
+campos de instancia (`Declared.instanceFields()`: los estáticos y los de una interfaz quedan afuera; la tabla de
+variantes, rehecha así, no cambia ninguna cifra, solo denominadores como 2/7 → 2/6). Si la corrida más larga no
+cubre su tipo, se prueban las más cortas: 6 lugares se re-clavan (pares sale/entra): cinco de chuin
+`(Screen, int column, int row, …)` `Painter` → `TextPoint` (juzgados verdaderos: la misma forma que `Screen.write`)
+y oozx `Scaler.at(int[], int width, int height, int, int)` `WindowState` → `EmptyIcon` (falso antes y después).
+Salen 58 hallazgos, todos fuera de la muestra; de las 10 primeras perdidas (cerco `Exemption.covers`,
+`Project.answerOf`, `ExplainText.render`, `Vocabulary.onlyIn`; chuin `Toolkit.console`; guia
+`Binding.FieldNeeds.group` / `nodes` / `rows`, `Nodes.group` → `Unshown` 2/7): 8 falsas, 2 discutibles
+(`Exemption.covers`, `Toolkit.console`), ninguna verdadera. La mitad de lo que sale es oozx `emulator`
+(`Memory.write(int, int)` y parecidos → `MemoryPlusRegister8BitReference`, 2 de 7; los `PhaseProcessorBase` →
+`Contention`, 2–5 de 7). Lo que un método construye se compara con el nombre escrito y su alcance (`Book.Entry` no
+es `Ledger.Entry`); sin alcance sigue siendo por nombre simple. La ficha de la regla (`RuleCard`) no cambia.

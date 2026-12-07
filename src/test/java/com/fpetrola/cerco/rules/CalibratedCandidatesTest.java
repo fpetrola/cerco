@@ -3,17 +3,16 @@ package com.fpetrola.cerco.rules;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import com.fpetrola.cerco.engine.Parser;
+import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Settings;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
+import com.github.javaparser.ast.expr.MethodCallExpr;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -125,26 +124,68 @@ class CalibratedCandidatesTest {
             + " int offset; }", "package p; interface Memory { void write(int address, int value); }"));
   }
 
-  /** C1 of the calibration: what F3 changes in Fitting.holding reaches only candidates. */
+  /** F4 review: a type's static fields are not its parts, and do not count against the coverage of a run. */
   @Test
-  void onlyCandidatesAskWhichTypesHoldAGroup() throws IOException {
-    Path main = Path.of("src/main/java");
-    List<String> asking;
-    try (Stream<Path> files = Files.walk(main)) {
-      asking = files.filter(file -> file.toString().endsWith(".java")).filter(file -> read(file).contains(".holding("))
-          .map(file -> file.getFileName().toString()).sorted().toList();
-    }
+  void staticFieldsOfTheTypeDoNotCountAgainstTheRun() {
+    String write = "package p; interface Screen { void write(int column, int row, String text); }";
+    assertEquals(List.of("src/main/java/p/F1.java|p.Screen.write(int, int, String)|p.TextPoint"),
+        keys(new PrimitiveWhereTypeExists(), "package p; record TextPoint(int column, int row) { static final int"
+            + " ORIGIN = 0; static final int LIMIT = 9; }", write));
+    assertEquals(List.of("src/main/java/p/F1.java|p.Screen.write(int, int, String)|p.TextPoint"),
+        keys(new PrimitiveWhereTypeExists(), "package p; final class TextPoint { static final TextPoint ZERO = null;"
+            + " static int made; static int lost; int column; int row; }", write));
+  }
+
+  /** The longest run held by a type that it covers wins: the four of TextArea, not the two of TextPoint. */
+  @Test
+  void aLongRunThatCoversItsTypeHidesTheShorterOnes() {
+    assertEquals(List.of("src/main/java/p/F1.java|p.Toolkit.area(int, int, int, int)|p.TextArea"),
+        keys(new PrimitiveWhereTypeExists(), "package p; record TextArea(int column, int row, int columns, int rows)"
+            + " {} record TextPoint(int column, int row) {}", "package p; interface Area {} interface Toolkit {"
+            + " Area area(int column, int row, int columns, int rows); }"));
+  }
+
+  /** chuin's Painter keeps a screen and a position among 18 fields: the position is still a TextPoint. */
+  @Test
+  void aLongRunThatLeavesOutMuchOfItsTypeGivesWayToAShorterOne() {
+    assertEquals(List.of("src/main/java/p/F2.java|p.Caption.highlight(Screen, int, int, Tint)|p.TextPoint"),
+        keys(new PrimitiveWhereTypeExists(), "package p; interface Screen {} class Tint {} record TextPoint(int"
+            + " column, int row) {}", "package p; class Painter { Screen screen; int column; int row; int a; int b;"
+            + " int c; void paint() { } }", "package p; interface Caption { void highlight(Screen screen, int column,"
+            + " int row, Tint tint); }"));
+  }
+
+  /** F2 in the form (b): the method that builds Rule is not told to take it; the other two places are. */
+  @Test
+  void anIdInTheMethodThatBuildsItsTypeIsNotNamed() {
+    assertEquals(List.of("src/main/java/p/F1.java|p.Gate.a(String)|p.Rule|ruleId",
+        "src/main/java/p/F1.java|p.Gate.b(String)|p.Rule|ruleId"), keys(new PrimitiveWhereTypeExists(),
+        "package p; class Rule { }", "package p; class Gate { Rule make(String ruleId) { return new Rule(); }"
+            + " void a(String ruleId) { } void b(String ruleId) { } }"));
+  }
+
+  /** What a method builds is compared with the scope it is written with: Book.Entry is not Ledger.Entry. */
+  @Test
+  void buildingAHomonymWrittenWithItsScopeLeavesTheOtherTypeTold() {
+    assertEquals(List.of("src/main/java/p/F1.java|p.Template.text(String, String)|p.Ledger.Entry"),
+        keys(new PrimitiveWhereTypeExists(), "package p; class Ledger { record Entry(String id, String ruleId) {} }"
+            + " class Book { record Entry(int page, int line, int column) {} }", "package p; class Template {"
+            + " Book.Entry text(String id, String ruleId) { return new Book.Entry(1, 2, 3); } }")
+            .stream().filter(key -> !key.endsWith("|ruleId")).toList());
+  }
+
+  /** C1 of the calibration: what F3 changes in Fitting.holding reaches only candidates (Fitting aside). */
+  @Test
+  void onlyCandidatesAskWhichTypesHoldAGroup() {
+    Path root = Path.of("").toAbsolutePath();
+    List<String> asking = new Parser().parseAll(new SourceTree(root, List.of()).under(List.of(root.resolve(
+        "src/main/java")))).stream().filter(file -> file.unit().stream().flatMap(unit -> unit.findAll(
+            MethodCallExpr.class, call -> call.getNameAsString().equals("holding")).stream()).findAny().isPresent())
+        .map(file -> Path.of(file.name()).getFileName().toString()).filter(name -> !name.equals("Fitting.java"))
+        .sorted().toList();
     assertEquals(List.of("ParametersTravelTogether.java", "PrimitiveWhereTypeExists.java"), asking);
     Set<String> active = new RuleCatalog(Settings.DEFAULTS).ids();
     assertFalse(active.contains("parameters-travel-together") || active.contains("primitive-where-type-exists"));
-  }
-
-  private static String read(Path file) {
-    try {
-      return Files.readString(file);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
   }
 
   @Test
