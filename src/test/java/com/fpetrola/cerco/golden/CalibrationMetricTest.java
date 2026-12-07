@@ -14,6 +14,8 @@ import com.fpetrola.cerco.project.Declared;
 import com.fpetrola.cerco.project.Project;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCatalog;
+import com.github.javaparser.ast.body.ConstructorDeclaration;
+import com.github.javaparser.ast.stmt.ExplicitConstructorInvocationStmt;
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -96,6 +98,46 @@ class CalibrationMetricTest {
       Files.createDirectories(out.resolve(names.get(at)));
       Files.write(out.resolve(names.get(at)).resolve("coverage.txt"), lines);
     }
+  }
+
+  /**
+   * F8 of the calibration, a variant only measured: which findings of parameters-travel-together are constructors
+   * that pass every part of their group on to {@code super(...)}. Writes {@code <project>/chain.txt}, a line per
+   * finding: {@code key TAB chained}. Counting such a chain once, at its root, is the other answer to the open
+   * question 1 of the plan.
+   */
+  @Test
+  void chainsToSuperOfEachProject() throws IOException {
+    Path out = Path.of(System.getProperty("cerco.calibration.out", "target/calibration"));
+    List<Rule> rules = new RuleCatalog(Settings.DEFAULTS).toSurvey(List.of("parameters-travel-together"));
+    List<Path> roots = roots();
+    List<String> names = names(roots);
+    for (int at = 0; at < roots.size(); at++) {
+      Path root = roots.get(at);
+      List<String> lines = new Survey(rules).take(modules(root, "src/main/java"), sources(root, "src/test/java"))
+          .stream().flatMap(module -> module.of("parameters-travel-together").stream())
+          .map(finding -> finding.key().text() + "\t" + chained(root, finding)).sorted().toList();
+      Files.createDirectories(out.resolve(names.get(at)));
+      Files.write(out.resolve(names.get(at)).resolve("chain.txt"), lines);
+    }
+  }
+
+  private boolean chained(Path root, Finding finding) {
+    String text = finding.key().text();
+    List<String> group = List.of(text.substring(text.lastIndexOf('|') + 1).split(", "));
+    return new Parser().parse(new SourceFile(root, root.resolve(finding.file()))).unit().stream()
+        .flatMap(unit -> unit.findAll(ConstructorDeclaration.class, made -> made.getBegin().map(begin -> begin.line
+            <= finding.line()).orElse(false) && made.getEnd().map(end -> end.line >= finding.line()).orElse(false))
+            .stream()).findFirst().map(made -> passesOn(made, group)).orElse(false);
+  }
+
+  /** Whether the constructor hands every parameter of the group to super(...). */
+  private static boolean passesOn(ConstructorDeclaration made, List<String> group) {
+    List<String> parts = made.getParameters().stream().filter(parameter -> group.contains(parameter.getType()
+        .asString()) || group.contains(parameter.getType().asString() + " " + parameter.getNameAsString()))
+        .map(parameter -> parameter.getNameAsString()).toList();
+    return made.getBody().findAll(ExplicitConstructorInvocationStmt.class, call -> !call.isThis()).stream()
+        .anyMatch(call -> call.getArguments().stream().map(Object::toString).toList().containsAll(parts));
   }
 
   private String coverage(Finding finding, Project project) {

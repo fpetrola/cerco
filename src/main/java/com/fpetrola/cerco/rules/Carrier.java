@@ -54,6 +54,16 @@ record Carrier(Where where, String type, String method, List<Carrier.Part> parts
         .filter(name -> !name.equals(below));
   }
 
+  /** Its type's simple name. */
+  String simpleType() {
+    return type.substring(type.lastIndexOf('.') + 1);
+  }
+
+  /** Whether it is a constructor of its type. */
+  boolean constructs() {
+    return method.equals(simpleType());
+  }
+
   Set<String> keys(Project project) {
     return parts.stream().map(part -> part.key(project)).collect(Collectors.toCollection(TreeSet::new));
   }

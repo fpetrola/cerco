@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.project.Family;
 import com.fpetrola.cerco.project.Project;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -26,10 +27,14 @@ final class CarrierIndex {
     carriers.forEach(carrier -> keys.put(carrier, carrier.keys(project)));
   }
 
-  /** The largest group this carrier shares that travels, the first by its text on a tie. */
+  /**
+   * The largest group this carrier shares that travels, the first by its text on a tie; none when that group is
+   * collaborators wired in.
+   */
   Optional<Set<String>> largest(Carrier carrier) {
     return shared(carrier).stream().filter(this::travels).filter(group -> !allGeneric(carrier, group))
-        .max(Comparator.comparingInt(Set<String>::size).thenComparing(String::valueOf, Comparator.reverseOrder()));
+        .max(Comparator.comparingInt(Set<String>::size).thenComparing(String::valueOf, Comparator.reverseOrder()))
+        .filter(group -> !wiring(group));
   }
 
   /** The members that carry the group, each once, in order. */
@@ -52,6 +57,22 @@ final class CarrierIndex {
 
   private boolean travels(Set<String> group) {
     return methods(group) >= METHODS && types(group) >= TYPES;
+  }
+
+  /**
+   * Whether the group is collaborators wired in, not a concept (calibration F8): every part of a project type, and
+   * only constructors carry it, of types that are not of one family.
+   */
+  private boolean wiring(Set<String> group) {
+    List<Carrier> carrying = keys.entrySet().stream().filter(entry -> entry.getValue().containsAll(group))
+        .map(Map.Entry::getKey).toList();
+    return group.stream().allMatch(project::declares) && carrying.stream().allMatch(Carrier::constructs)
+        && !oneFamily(carrying);
+  }
+
+  private boolean oneFamily(List<Carrier> carrying) {
+    Family family = project.family(carrying.get(0).simpleType());
+    return carrying.stream().allMatch(carrier -> family.holds(carrier.simpleType()));
   }
 
   private boolean allGeneric(Carrier carrier, Set<String> group) {

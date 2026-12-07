@@ -211,6 +211,36 @@ class CalibratedCandidatesTest {
         "package p; interface Alu { void add(int value1, int value2); }"));
   }
 
+  private static final String PARTS = "package p; class MemoryBus {} class Ula {} class Clock {} class State {}"
+      + " class Display {} abstract class Instruction {} interface Wiring {}";
+
+  /** F8: oozx's ContendedWiring, Cpu and SpeccyPhaseProcessor: collaborators injected into unrelated types. */
+  @Test
+  void collaboratorsWiredIntoConstructorsOfUnrelatedTypesAreNoConcept() {
+    assertEquals(List.of(), found(new ParametersTravelTogether(), PARTS, "package p; class ContendedWiring"
+        + " implements Wiring { ContendedWiring(MemoryBus bus, Ula ula, Display display, Clock clock) { } }"
+        + " class Cpu { Cpu(State state, MemoryBus bus, Display display, Ula ula, Clock clock) { } }"
+        + " class PhaseProcessor { PhaseProcessor(State state, MemoryBus bus, Ula ula, Clock clock) { } }"));
+  }
+
+  /** What stays: a family of constructors (oozx's Adc, Add...), a primitive among them, a method that carries them. */
+  @Test
+  void aFamilyOfConstructorsAPrimitivePartOrAMethodKeepTheGroup() {
+    String family = "package p; class Adc extends Instruction { Adc(MemoryBus bus, Ula ula, Clock clock) { } }"
+        + " class Add extends Instruction { Add(MemoryBus bus, Ula ula, Clock clock) { } } class Sub extends"
+        + " Instruction { Sub(MemoryBus bus, Ula ula, Clock clock) { } }";
+    assertEquals(3, found(new ParametersTravelTogether(), PARTS, family).size());
+    assertEquals(3, found(new ParametersTravelTogether(), PARTS, "package p; class A { A(MemoryBus bus, Ula ula,"
+        + " String where) { } } class B { B(MemoryBus bus, Ula ula, String where) { } } class C { C(MemoryBus bus,"
+        + " Ula ula, String where) { } }").size());
+    assertEquals(3, found(new ParametersTravelTogether(), PARTS, "package p; class A { A(MemoryBus bus, Ula ula,"
+        + " Clock clock) { } } class B { B(MemoryBus bus, Ula ula, Clock clock) { } } class C { void run(MemoryBus"
+        + " bus, Ula ula, Clock clock) { } }").size());
+    assertEquals(3, found(new ParametersTravelTogether(), "package p; class A { void a(String iconFile, String"
+        + " text, String tooltip) { } void b(String iconFile, String text, String tooltip) { } } class B {"
+        + " void c(String iconFile, String text, String tooltip) { } }").size());
+  }
+
   /** C1 of the calibration: what F3 changes in Fitting.holding reaches only candidates (Fitting aside). */
   @Test
   void onlyCandidatesAskWhichTypesHoldAGroup() {
