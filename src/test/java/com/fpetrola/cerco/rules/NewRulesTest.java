@@ -380,6 +380,24 @@ class NewRulesTest {
   }
 
   @Test
+  void aTypeThatIsADataStructureIsNotKeptByIndex() {
+    List<String> found = details(new KeptByIndex(),
+        "package p; import java.util.*; class Ring extends AbstractList<String> { List<String> items;"
+            + " public String get(int i) { return items.get(i); } public int size() { return items.size(); } }"
+            + " class Text implements CharSequence { char[] chars; public char charAt(int i) { return chars[i]; }"
+            + " public int length() { return chars.length; } public CharSequence subSequence(int a, int b) {"
+            + " return this; } }"
+            + " class Shelf implements java.util.RandomAccess { List<String> books; String at(int i) {"
+            + " return books.get(i); } }");
+    assertEquals(List.of(), found);
+    List<String> homonym = details(new KeptByIndex(), "package q; import java.util.ArrayList;"
+        + " class Row implements List { ArrayList<String> cells; Object cell(int i) { return cells.get(i); } }"
+        + " interface List { }");
+    assertEquals(1, homonym.size(), homonym.toString());
+    assertTrue(homonym.get(0).startsWith("Row works by position: cell(int)"), homonym.toString());
+  }
+
+  @Test
   void aFrozenPluralNameThatLostItsSignalsStaysOwed(@org.junit.jupiter.api.io.TempDir java.nio.file.Path baseline)
       throws java.io.IOException {
     java.nio.file.Files.writeString(baseline.resolve("plural-name.txt"),

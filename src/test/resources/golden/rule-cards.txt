@@ -728,7 +728,7 @@ id: kept-by-index
   hypothesis: concept-without-a-class
     when: callers keep ints and pass them back to the type that gave them
     then: an object per element, with what the index used to look up
-  notAFix: the same type renamed, or the index wrapped in a record that only carries the int: the position still travels
+  notAFix: the same type renamed, or the index wrapped in a record that only carries the int: the position still travels; or implementing Iterable only to pass
   alsoAnswers: []
   perFile: true
   baselined: true

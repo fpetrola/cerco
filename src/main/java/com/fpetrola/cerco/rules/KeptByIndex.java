@@ -22,7 +22,8 @@ import java.util.stream.Collectors;
  * size of that collection to keep it, or answer a
  * position (an OptionalInt, an indexOf) for the caller to keep and hand back. The element at that position has
  * behaviour of its own and is missing as an object. An int that is a value (a key's number) indexes nothing the type
- * keeps, and is left alone.
+ * keeps, and is left alone. A type that is a data structure (it extends or implements one of java.util or
+ * java.lang) works by position by nature, and is let go by that shape.
  */
 public final class KeptByIndex extends FoundInPlaceRule {
   private static final Pattern MANY = Pattern.compile(".*\\[\\]|(java\\.util\\.)?(List|ArrayList|LinkedList)(<.*>)?");
@@ -36,7 +37,7 @@ public final class KeptByIndex extends FoundInPlaceRule {
       "callers keep a position and hand it back: the element at that position is missing as an object; give it "
           + "the behaviour and hand it out (or walk the elements with a visitor)",
       new Diagnosis("the same type renamed, or the index wrapped in a record that only carries the int: the "
-          + "position still travels", new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
+          + "position still travels; or implementing Iterable only to pass", new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
               "callers keep ints and pass them back to the type that gave them",
               "an object per element, with what the index used to look up")));
 
@@ -47,7 +48,11 @@ public final class KeptByIndex extends FoundInPlaceRule {
   @Override
   protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> found = new ArrayList<>();
+    DataStructure structure = new DataStructure(unit);
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
+      if (structure.is(type)) {
+        continue;
+      }
       Set<String> kept = type.getFields().stream().filter(this::many)
           .flatMap(field -> field.getVariables().stream()).map(variable -> variable.getNameAsString())
           .collect(Collectors.toSet());
