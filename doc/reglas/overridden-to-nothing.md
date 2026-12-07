@@ -1,6 +1,7 @@
 # Ficha: `overridden-to-nothing` (adoptada en 0.37.0)
 
-Estado: **adoptada en 0.37.0**, por decisión del usuario el 2026-12-07. Lo que sigue es la medición de cuando era candidata.
+Estado: **adoptada en 0.37.0**, por decisión del usuario el 2026-12-07. Lo que sigue es la medición de cuando era candidata;
+entonces se la juzgó precisa pero que no separa (ver §2 y §4), salvedad que la adopción no cambia.
 
 ## 1. Definición
 

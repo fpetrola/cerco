@@ -9,6 +9,7 @@ import com.fpetrola.cerco.baseline.BaselineStore;
 import com.fpetrola.cerco.baseline.Multiset;
 import com.fpetrola.cerco.exemptions.Approval;
 import com.fpetrola.cerco.model.Digest;
+import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.Narrowing;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
@@ -410,6 +411,8 @@ class EngineTest {
     assertEquals(Map.of("src/main/java/p/Wide.java|p.Wide", 62), store(root).ceilinged("type-methods", 60).frozen());
     assertEquals(1, store(root).ceilinged("method-statements", 15).frozen().size());
     Files.writeString(wide, longAndWide(63));
-    assertFalse(engine.run(whole(root)).green());
+    Outcome grown = engine.run(whole(root));
+    assertFalse(grown.green());
+    assertEquals(List.of("type-methods"), grown.fresh().stream().map(Finding::rule).toList(), grown.toString());
   }
 }

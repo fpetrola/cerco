@@ -64,7 +64,7 @@ class SelfCheckTest {
         .map(SelfCheckTest::entry).toList();
     if (Boolean.getBoolean("selfcheck.freeze")) {
       Files.write(FROZEN, pruned(frozen, found));
-      assertFalse(true, "lista reescrita, revisar diff de " + FROZEN);
+      assertFalse(true, "list rewritten, review the diff of " + FROZEN);
     }
     List<String> unmatched = less(frozen, found);
     assertEquals(List.of(), less(found, frozen).stream()
