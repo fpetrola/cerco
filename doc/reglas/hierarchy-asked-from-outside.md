@@ -2,6 +2,9 @@
 
 Estado: **retirada en 0.39.0**, por decisión del usuario el 2026-12-07.
 
+Una autopsia que la pidió queda contestada por `family-asked-has-operation` (`alsoAnswers`), aunque su caso fuera
+una familia de 2 subtipos o con `accept`, que la nueva no mira.
+
 Motivo: la reemplaza `family-asked-has-operation`, adoptada en 0.39.0 (D4 del plan del paso 2): la misma pregunta de
 tipo desde afuera, contada por familia (3 o más subtipos, 2 o más miembros de afuera, sin operación ni `accept` que
 la conteste) en vez de por sitio; en oozx, 54 lugares pasan a 3 familias. Los sitios quedan en el detalle del

@@ -124,9 +124,10 @@ Desde 0.39.0 frenan dos reglas del segundo paso de la gramática, las de despach
 familia de 3 o más subtipos a la que se le pregunta el tipo, `instanceof` o casts, desde 2 o más miembros de afuera:
 le falta la operación o el visitor) y `total-visitor` (un visitor que deja visitas vacías por `default`). La de
 familia reemplaza a la candidata `hierarchy-asked-from-outside`, que se retira: como era candidata, ninguna línea de
-base ni excepción la tenía, y una autopsia que la pidió queda contestada por la nueva. Un proyecto con baseline ve
-congeladas las dos en su primera corrida completa con 0.39.0; hasta ese primer `audit`, `quick` las saltea y lo dice
-en una nota.
+base ni excepción la tenía, y una autopsia que la pidió queda contestada por la nueva (aunque la nueva es más angosta:
+no mira familias de 2 subtipos). Las dos son reglas de proyecto: `quick` y el hook por archivo no las juzgan; un
+proyecto con baseline las ve congeladas en su primera corrida completa (`audit` o `verify`) con 0.39.0, y desde ahí
+frenan solo en corridas completas.
 
 Las reglas **candidatas** (hoy diecisiete, cada una con su ficha en `doc/reglas/`; 0.38.0 sumó siete del segundo
 paso de la gramática, las que piden un modelo, y 0.39.0 adoptó dos de ellas) no frenan: se miden con `survey` y entran al catálogo cuando su

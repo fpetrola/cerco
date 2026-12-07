@@ -1,9 +1,9 @@
 # Estado: gramática OOP, paso 2 (presencia condicionada)
 
-- **Current Phase**: F14 cerrada (0.39.0)
+- **Current Phase**: paso 2 completo (0.39.0 aprobada); sigue la segunda vuelta de calibración
 - **Plan Phases**: F0–F14 hechas, de 15
 - **Last Action**: F13 (cf9caf7) y F14 (aadd084, 42fc9b5, 16d52fb); 0.39.0 instalada en ~/.m2, sin push
-- **Next Action**: segunda vuelta de calibración de las tres de conceptos
+- **Next Action**: plan de la segunda vuelta de calibración de `concept-as-primitive`, `parameters-travel-together` y `primitive-where-type-exists`
 
 Informe para decidir: `cerco-gramatica-paso2-f12-resultados.md`. Mensajes: `src/test/resources/golden/messages/`.
 
