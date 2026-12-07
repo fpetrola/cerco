@@ -13,9 +13,11 @@ record ConceptName(String name) {
 
   /**
    * Too general to stand for a concept of the domain, with or without a number at its end: `value1` is `value`
-   * numbered (calibration F5); `address1` is still `address`.
+   * numbered (calibration F5); `address1` is still `address`. A letter with a number is not: `x1, y1, x2, y2` are the
+   * corners of a segment or a rectangle, a concept that travels.
    */
   boolean generic() {
-    return GENERIC.contains(name.replaceFirst("\\d+$", ""));
+    String root = name.replaceFirst("\\d+$", "");
+    return GENERIC.contains(name) || root.length() > 1 && GENERIC.contains(root);
   }
 }

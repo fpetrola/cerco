@@ -63,14 +63,18 @@ public final class StateAskedThroughQueries extends SiteRule<StateAskedThroughQu
   /** The file's reading, unless the field's type is a family of the project: then that family is the model. */
   @Override
   protected Function<Asked, Optional<Reading>> reader(List<Asked> sites, Project project) {
-    return site -> project.declared(site.fieldType()).filter(type -> type.isAbstract() && subtypes(type, project) >= 2)
+    return site -> project.declared(site.fieldType()).filter(type -> type.isAbstract() && made(type, project) >= 2)
         .flatMap(type -> site.finding().reading().map(said -> new Reading(said.model(), site.opening() + "; "
-            + new Suggestion(type).text() + " is already a family of the project (" + subtypes(type, project)
+            + new Suggestion(type).text() + " is already a family of the project (" + made(type, project)
             + " subtypes): its members can take what the tests decide", said.then())));
   }
 
-  private static int subtypes(Declared type, Project project) {
-    return project.below(type.name()).size() - 1;
+  /**
+   * How many classes of the project implement or extend the type, at any depth, sub-interfaces left out. The
+   * project knows types by simple name: two homonyms in different packages share their subtypes.
+   */
+  private static int made(Declared type, Project project) {
+    return project.implementations(type.name()).size();
   }
 
   @Override
@@ -102,12 +106,13 @@ public final class StateAskedThroughQueries extends SiteRule<StateAskedThroughQu
     String field = asked.getKey();
     Set<String> methods = asked.getValue();
     String declared = type.getFieldByName(field).map(one -> one.getElementType().asString()).orElse("");
+    Optional<String> changed = changed(type, field);
+    String opening = opening(field, methods.size(), changed);
     return new Asked(finding(file, type, "`" + field + "` is asked in " + methods.size() + " methods of "
         + new DeclaredType(type).name() + ": " + clipped(String.join(", ", methods))
         + Optional.ofNullable(through.get(field)).map(queries -> "; through " + String.join(", ", queries))
             .orElse(""), new DeclaredType(type).name() + "." + field)
-        .read(read(type, field, opening(field, methods.size(), changed(type, field)))), declared,
-        opening(field, methods.size(), changed(type, field)));
+        .read(read(type.getNameAsString(), field, opening, changed.isPresent())), declared, opening);
   }
 
   /** What the reading says before it names the model: whether the field changes, and in how many methods. */
@@ -124,10 +129,9 @@ public final class StateAskedThroughQueries extends SiteRule<StateAskedThroughQu
   }
 
   /** A field some method assigns is a state on the move; one only its construction sets is a kind. */
-  private Reading read(TypeDeclaration<?> type, String field, String opening) {
-    String owner = type.getNameAsString();
-    return changed(type, field).map(where -> STATE.because(opening + "; " + SuggestedName.state(owner, field).said()))
-        .orElseGet(() -> KIND.because(opening + "; " + SuggestedName.strategy(owner, field).said()));
+  private Reading read(String owner, String field, String opening, boolean moves) {
+    return moves ? STATE.because(opening + "; " + SuggestedName.state(owner, field).said())
+        : KIND.because(opening + "; " + SuggestedName.strategy(owner, field).said());
   }
 
   /** `field` or `this.field` as a name. */

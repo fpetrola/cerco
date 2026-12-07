@@ -174,10 +174,10 @@ class CalibratedCandidatesTest {
             .stream().filter(key -> !key.endsWith("|ruleId")).toList());
   }
 
-  /** F5: a generic name with a number at its end is still generic; a concept with a number is still a concept. */
+  /** F5: a generic word with a number is still generic, a letter with a number is not (review: x1, y1 are corners). */
   @Test
   void aNumberedGenericNameIsGeneric() {
-    assertEquals(List.of(true, true, true, false, false, false), List.of("value1", "text2", "x1", "address1",
+    assertEquals(List.of(true, true, false, false, false, false), List.of("value1", "text2", "x1", "address1",
         "port2", "row").stream().map(name -> new ConceptName(name).generic()).toList());
   }
 
