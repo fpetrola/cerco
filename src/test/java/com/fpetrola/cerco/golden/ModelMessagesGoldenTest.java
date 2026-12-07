@@ -36,6 +36,7 @@ import com.fpetrola.cerco.rules.PrimitiveWhereTypeExists;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCard;
 import com.fpetrola.cerco.rules.RuleCatalog;
+import com.fpetrola.cerco.rules.StateAskedThroughQueries;
 import com.fpetrola.cerco.rules.TotalVisitor;
 import com.fpetrola.cerco.rules.WholeProjectTrial;
 import java.nio.file.Path;
@@ -68,6 +69,11 @@ class ModelMessagesGoldenTest {
         "src/main/java/p/Use.java", "package p; class Use {"
             + " int size(Ref r) { return r instanceof Reg ? 1 : 2; }"
             + " Mem memory(Ref r) { return (Mem) r; } }")),
+        new Case(new StateAskedThroughQueries(), Map.of(
+            "src/main/java/p/Order.java", "package p; class Order { private Status status = Status.NEW;"
+                + " boolean isPaid() { return status == Status.PAID; } void pay() { status = Status.PAID; }"
+                + " int a() { if (isPaid()) { return 1; } return 0; } int b() { return status == Status.SENT ? 2 : 0; }"
+                + " int c() { return isPaid() ? 3 : 0; } } enum Status { NEW, PAID, SENT }")),
         new Case(new FamilyAskedHasOperation(), Map.of(
             "src/main/java/p/Shape.java", "package p; interface Shape {} class Round implements Shape {}"
                 + " class Square implements Shape {} class Star implements Shape {}",
@@ -172,14 +178,15 @@ class ModelMessagesGoldenTest {
   @Test
   void anActiveRuleSaysWhatTheAgentReadsThroughTheEngineAndMaven(@TempDir Path root) throws IOException {
     String text = hooked(root, ORDER.formatted(""), ORDER.formatted(
-        " int c() { return isPaid() ? 3 : 0; }"));
+        " int c() { return status == Status.NEW ? 3 : 0; }"));
     new Golden().assertMatches("messages/state-asked-across-methods.txt", text);
     assertTrue(text.contains("[state-asked-across-methods] 1 new") && text.contains("  not a fix: ")
         && text.contains("      missing: ") && text.contains("      do: "), text);
   }
 
   private static final String ORDER = "package p; class Order { private Status status = Status.NEW;"
-      + " boolean isPaid() { return status == Status.PAID; } void pay() { status = Status.PAID; }"
-      + " int a() { if (isPaid()) { return 1; } return 0; } int b() { return status == Status.SENT ? 2 : 0; }%s }"
+      + " void pay() { status = Status.PAID; }"
+      + " int a() { if (status == Status.PAID) { return 1; } return 0; }"
+      + " int b() { return status == Status.SENT ? 2 : 0; }%s }"
       + " enum Status { NEW, PAID, SENT }";
 }

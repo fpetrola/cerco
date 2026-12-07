@@ -15,7 +15,8 @@ comparación, concatenación) hechas sobre el parámetro en esos cuerpos.
   operadores binarios, como dice el plan. Anotado como conservador.
 - `RepeatedRule` gana un gancho `enough(Shared)` para pedir los 3 tipos además de los 4 miembros.
 
-Modelo que falta: `value-without-a-type`. Lectura: si el índice tiene un tipo con el nombre del concepto
+El detalle nombra las tres primeras firmas (y cuántas más) y desglosa las operaciones: aritmética, comparación y
+concatenación (un `+` sobre un `String`). Modelo que falta: `value-without-a-type`. Lectura: si el índice tiene un tipo con el nombre del concepto
 (`Fitting.named`), se lo nombra con su firma ("already exists: take it there"); si no, Introduce Value Object con el
 nombre sugerido (`ConceptWord.typeName`).
 

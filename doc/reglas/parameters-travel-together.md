@@ -13,12 +13,18 @@ clave `archivo|<miembro>|<grupo>`.
 - Sobrecargas del mismo nombre en el mismo tipo cuentan una vez; constructores de una jerarquía sí cuentan.
 - Un grupo cuyos nombres son todos genéricos (`ConceptName`) no cuenta.
 - Métodos de 3 a 9 parámetros, privados incluidos, como la sonda F0 (c).
-- **Desvío conservador**: un `@Override` no cuenta (cuenta una vez, donde se declara la firma), como en F8. Sin eso,
-  cerco daba 76 hallazgos, casi todos los ganchos de `GatheringRule`/`RepeatedRule` repetidos en cada regla.
+- **Criterio único para una firma decidida en otro lado** (revisión de F12): un método que implementa una operación
+  del proyecto, con `@Override` o sin él, cuenta una vez, en el tipo de más arriba que la declara, y solo ese sitio
+  da hallazgo. Un `@Override` sobre un método de librería no cuenta. Los constructores no heredan: los de una familia
+  cuentan cada uno, encadenados con `super(...)` o no (plan, r6), y la raíz de la familia del método **nunca** es el
+  tipo que sugiere la lectura (en cerco, `Scope` ya no se sugiere para la cadena de `FullScope`/`PartialScope`).
+  Sin descartar las implementaciones, cerco daba 76 hallazgos (los ganchos de `GatheringRule`), oozx `machine` 17
+  (las 6 implementaciones de `Scaler.scale` sin `@Override`).
 - Grupos: las intersecciones de a pares de los métodos, y las de esas entre sí hasta que no aparece nada nuevo
   (`CarrierIndex`). Es `PlacesRule`, no `RepeatedRule`: el grupo de cada método depende de los demás.
 
-Modelo que falta: `concept-without-a-class`. Lectura: el tipo que ya guarda esas partes (`Fitting.holding`, que
+El detalle nombra los métodos que llevan el grupo (los tres primeros y cuántos más). Modelo que falta:
+`concept-without-a-class`. Lectura: el tipo que ya guarda esas partes (`Fitting.holding`, que
 ahora acepta las partes de tipo del proyecto por su tipo, cualquiera sea el nombre del campo), con su firma; si no,
 Introduce Parameter Object con un nombre débil (`SuggestedName.group`).
 
@@ -34,28 +40,45 @@ Introduce Parameter Object con un nombre débil (`SuggestedName.group`).
 
 | proyecto | grupos | hallazgos | con tipo que ya los guarda | primeros |
 |---|---|---|---|---|
-| cerco | 1 | 3 | 3 | `List<SourceFile> files, List<SourceFile> tests, String label` 3 (corregido en F12: en F9 la cuenta leía también un worktree viejo y daba 3/11) |
+| cerco | 1 | 3 | 0 | `List<SourceFile> files, List<SourceFile> tests, String label` 3 (en F9 la cuenta leía también un worktree viejo y daba 3/11) |
 | chuin (`9c8012f`) | 0 | 0 | 0 | |
 | guia (`a2408ac`) | 2 | 9 | 6 | `GroupView, Life, Lifetime, Name, Nodes, Patch, String where` 6 |
-| oozx `emulator` (`0d03449ad`) | 23 | 96 | 20 | `ImmutableOpcodeReference, OpcodeReference, Register` 14, `int carry, int value1, int value2` 12 |
-| oozx `machine` (`0d03449ad`) | 4 | 17 | 4 | `BufferedImage picture, ScreenContext, int height, int width` 9 |
+| oozx `emulator` (`0d03449ad`) | 18 | 66 (96 antes del criterio) | — | `ImmutableOpcodeReference, OpcodeReference, Register` 14, `int carry, int value1, int value2` 12 |
+| oozx `machine` (`0d03449ad`) | 4 | 11 (17 antes del criterio) | — | `String iconFile, String text, String tooltip` 4, `BufferedImage picture, ScreenContext, int height, int width` 3 |
 
-Contra F0 (c) (tríos / firmas: cerco 10/44, chuin 9/14, guia 39/22): mucho menos, por dos motivos medidos. Sin
-descartar `@Override` la regla daba cerco 76, chuin 14, guia 22, emulator 101, machine 18; el resto de la baja es
-el grupo maximal (varios tríos de F0 son un solo grupo). Chuin queda en 0: sus grupos (`String text, int column,
-int row`) viajan en implementaciones de una misma interfaz. Sin juzgar todavía: queda para la muestra de F12.
+Contra F0 (c) (tríos / firmas: cerco 10/44, chuin 9/14, guia 39/22): mucho menos, por el criterio de las firmas
+decididas en otro lado y por el grupo maximal (varios tríos de F0 son un solo grupo). Chuin queda en 0: sus grupos
+(`String text, int column, int row`) viajan en implementaciones de una misma interfaz.
 
 En los goldens solo se agregan líneas (el caso nuevo; el corpus de `cerco` no da hallazgos de esta regla).
 
-## 4. Muestra (F12)
+## 4. Muestra (F12), contada por grupo
 
-Un solo juez (el agente que implementó), sobre el mensaje y una mirada al código; falta el segundo juez del análisis §5.6.
+Un solo juez (el agente que implementó), sobre el mensaje y una mirada al código; falta el segundo juez del análisis
+§5.6. Se cuenta por grupo, no por sitio: los sitios de un grupo comparten el juicio.
 
-| sitio | lo que dice cerco | juicio | ¿tipo sugerido correcto? |
+| grupo | sitios | juicio | ¿tipo sugerido correcto? |
 |---|---|---|---|
-| cerco `FullScope`, `PartialScope`, `Scope` (constructores) | `files, tests, label` en 3 constructores; `Scope` ya los guarda | discutible | no: es la cadena de constructores de la familia de `Scope` |
-| guia `OfferedAction`, `ShownCollection`, `ShownGroup`, `ShownTree`, `ShownValue`, `Unshown` (6 constructores) | 7 partes juntas | verdadero (6 sitios) | — (sugerencia débil `GroupViewContext`) |
-| vigia `Crew.busy`, `Farm.pass`, `Farm.fail` | `Instant at, String key, String work` | verdadero (3 sitios) | — |
+| cerco `List<SourceFile> files, List<SourceFile> tests, String label` (cadena de constructores de `Scope`) | 3 | discutible | ya no sugiere `Scope`; no hay tipo y no hay nombre débil |
+| guia `GroupView, Life, Lifetime, Name, Nodes, Patch, String where` (6 constructores) | 6 | verdadero | — (`GroupViewContext`, débil) |
+| guia/vigia `Instant at, String key, String work` | 3 | verdadero | — |
 
-9 de 12 verdaderos; los 3 discutibles son una familia de constructores. r6 los contaba verdaderos; acá se dejan
-discutibles porque el tipo sugerido es el mismo `Scope`.
+3 grupos: 2 verdaderos, 1 discutible.
+
+Diez sitios de oozx, uno o dos por grupo:
+
+| sitio | grupo | juicio |
+|---|---|---|
+| emulator `Adc(OpcodeReference, ImmutableOpcodeReference, Register)` | destino, fuente y bandera en 16 constructores de instrucciones | verdadero (operandos de una operación binaria) |
+| emulator `Add(...)` | ídem | verdadero (mismo grupo) |
+| emulator `Cpd(Register, Register, RegisterPair, RegisterPair, Memory, IO)` | `IO, Memory, Register, RegisterPair` en 9 instrucciones de bloque | verdadero |
+| emulator `Binary16BitsAluOperation.execute(Register, int, int, int)` | `Register, int value1, int value2` | verdadero (operandos de la ALU con su bandera) |
+| emulator `BIT(OpcodeReference, int, Register, Register)` | `OpcodeReference, Register, int n` | verdadero |
+| emulator `PhaseProcessorBase.contend(int, int, int, Kind)` | `Kind, int times, int tstates` | verdadero probable |
+| emulator `CachedInstructionFetcher(State, OpcodeConditions, InstructionFactory, boolean)` | configuración de los fetchers | discutible (inyección de dependencias) |
+| machine `EmulatorInternalFrame.iconButton(String, String, String)` | `String iconFile, String text, String tooltip` | verdadero |
+| machine `Scaler.scale(BufferedImage, int, int, ScreenContext)` | `BufferedImage picture, ScreenContext, int height, int width` | discutible (firma del rol; el tamaño ya viaja en `ScreenContext`) |
+| machine `ContendedWiring(MemoryBus, Ula, Display, SpectrumZ80Clock)` | `MemoryBus, SpectrumZ80Clock, Ula` | discutible (cableado de constructores) |
+
+Por grupo en oozx (9 grupos de la muestra): 6 verdaderos, 3 discutibles, 0 falsos. Con cerco/guia: 8 de 12 grupos
+verdaderos, por debajo del 8 de 10 del protocolo.

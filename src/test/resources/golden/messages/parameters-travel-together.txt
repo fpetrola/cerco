@@ -5,13 +5,13 @@ cerco RED: 3 new finding(s) in quick (3 files, 0 frozen, 0 solved, 0 exempted, 0
   do: give the group a type that holds it, or take the type that already holds it
   what is missing is said under each finding; the autopsy names it as `model: <id>`
   not a fix: a record taken apart in each method, or the parameters reordered or renamed
-  src/main/java/p/Board.java:1  `Grid, int column, int row` travel together in p.Board.put(int, int, Grid): 3 methods of 2 types carry them
+  src/main/java/p/Board.java:1  `Grid, int column, int row` travel together in p.Board.put(int, int, Grid): 3 methods of 2 types carry them: p.Board.put(int, int, Grid), p.Board.take(Grid, int, int), p.Paint.dot(int, Grid, int)
       missing: concept-without-a-class, because 3 methods carry `Grid, int column, int row`; `Cell(Grid grid, int row, int column)` already holds them: take it
       do: take that type in each method instead of the parts
-  src/main/java/p/Board.java:1  `Grid, int column, int row` travel together in p.Board.take(Grid, int, int): 3 methods of 2 types carry them
+  src/main/java/p/Board.java:1  `Grid, int column, int row` travel together in p.Board.take(Grid, int, int): 3 methods of 2 types carry them: p.Board.put(int, int, Grid), p.Board.take(Grid, int, int), p.Paint.dot(int, Grid, int)
       missing: concept-without-a-class, because 3 methods carry `Grid, int column, int row`; `Cell(Grid grid, int row, int column)` already holds them: take it
       do: take that type in each method instead of the parts
-  src/main/java/p/Paint.java:1  `Grid, int column, int row` travel together in p.Paint.dot(int, Grid, int): 3 methods of 2 types carry them
+  src/main/java/p/Paint.java:1  `Grid, int column, int row` travel together in p.Paint.dot(int, Grid, int): 3 methods of 2 types carry them: p.Board.put(int, int, Grid), p.Board.take(Grid, int, int), p.Paint.dot(int, Grid, int)
       missing: concept-without-a-class, because 3 methods carry `Grid, int column, int row`; `Cell(Grid grid, int row, int column)` already holds them: take it
       do: take that type in each method instead of the parts
 Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.

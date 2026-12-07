@@ -14,7 +14,8 @@ Modelo que falta: `dispatch-from-outside`. Lectura:
 
 - la familia ya acepta un visitor → se lo nombra con su firma recortada: "add the case there";
 - alguno de los que preguntan está en otro módulo → visitor;
-- si no → la operación en la raíz, con el nombre del miembro que más pregunta como sugerencia.
+- si no → la operación en la raíz, con un nombre sugerido: la primera palabra que comparten más miembros que
+  preguntan (`areaOf` y `areaTwice` piden `area()`), después la de más pruebas, después la primera por nombre.
 
 El visitor se reconoce **por estructura**, no por el sufijo: una interfaz del proyecto que algún miembro de la
 familia recibe como único parámetro y que tiene 2 o más operaciones de un parámetro cuyos tipos son de la familia

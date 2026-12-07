@@ -42,7 +42,7 @@ class ModelCandidatesTest {
     assertEquals("src/main/java/p/F0.java|p.Shape", found.get(0).key().text());
     assertEquals("`Shape` (3 subtypes) is asked its type in 3 members outside it: p.Draw.corners(Shape),"
         + " p.Paint.areaOf(Shape), p.Paint.areaTwice(Shape)", found.get(0).detail());
-    assertEquals("`Shape` is asked in 3 members, all in its module; `areaTwice()` (a suggested name)",
+    assertEquals("`Shape` is asked in 3 members, all in its module; `area()` (a suggested name)",
         found.get(0).reading().orElseThrow().because());
   }
 
@@ -150,8 +150,9 @@ class ModelCandidatesTest {
     List<Finding> found = found(new ConceptAsPrimitive(), RULES);
     assertEquals(5, found.size(), found.toString());
     assertEquals("src/main/java/p/F0.java|p.Gate.judge(String, int)|String rule", found.get(0).key().text());
-    assertEquals("`String rule` in p.Gate.judge(String, int): it travels in 5 signatures of 3 types, and 2"
-        + " operations are done on it", found.get(0).detail());
+    assertEquals("`String rule` in p.Gate.judge(String, int): it travels in 5 signatures of 3 types"
+        + " (p.Gate.judge(String, int), p.Gate.keep(String), p.Ledger.Ledger(String) and 2 more), and 2 operations"
+        + " are done on it (2 concatenation)", found.get(0).detail());
     assertEquals("`String rule` travels in 5 signatures; `Rule` (a suggested name)",
         found.get(0).reading().orElseThrow().because());
   }
@@ -200,9 +201,10 @@ class ModelCandidatesTest {
     List<Finding> found = found(new ParametersTravelTogether(), TRAVELLERS);
     assertEquals(4, found.size(), found.toString());
     assertEquals("`Grid, int column, int row` travel together in p.Board.put(int, int, Grid): 3 methods of 2 types"
-        + " carry them", found.get(0).detail());
-    assertEquals("`Grid, int column, int row` travel together in p.Board.take(Grid, int, int, String): 3 methods of"
-        + " 2 types carry them", found.get(1).detail());
+        + " carry them: p.Board.put(int, int, Grid), p.Board.take(Grid, int, int, String),"
+        + " p.Board.take(int, int, Grid, long) and 1 more", found.get(0).detail());
+    assertTrue(found.get(1).detail().startsWith("`Grid, int column, int row` travel together in"
+        + " p.Board.take(Grid, int, int, String): 3 methods of 2 types carry them: "), found.get(1).detail());
     assertEquals("src/main/java/p/F0.java|p.Board.put(int, int, Grid)|Grid, int column, int row",
         found.get(0).key().text());
     assertEquals("3 methods carry `Grid, int column, int row`; `GridContext` (a weak suggestion)",
@@ -239,6 +241,33 @@ class ModelCandidatesTest {
         + " class B implements I { @Override public void a(int row, int column, long at) { } }"));
     assertEquals(List.of(), found(new ParametersTravelTogether(), "package p; class A { void a(int x, int y, int i)"
         + " { } void b(int x, int y, int i) { } } class B { void c(int x, int y, int i) { } }"));
+  }
+
+  /**
+   * One criterion for a signature decided elsewhere: the implementations of a project operation, with or without
+   * @Override, count once where it is declared. Constructors inherit nothing: a chain of constructors of a family
+   * counts each link (plan, r6), and the root of that family is never the type the reading suggests.
+   */
+  @Test
+  void implementationsCountOnceAndAChainOfConstructorsCountsWithoutSuggestingItsRoot() {
+    assertEquals(List.of(), found(new ParametersTravelTogether(), "package p; interface Scaler { int scale(int row,"
+        + " int column, long at); } class A implements Scaler { public int scale(int row, int column, long at) {"
+        + " return 1; } } class B implements Scaler { public int scale(int row, int column, long at) { return 2; } }"));
+    List<Finding> declared = found(new ParametersTravelTogether(), "package p; interface Scaler { int scale(int row,"
+        + " int column, long at); } class A implements Scaler { public int scale(int row, int column, long at) {"
+        + " return 1; } } class B { int a(int row, int column, long at) { return 3; } } class C {"
+        + " int c(long at, int row, int column) { return 4; } }");
+    assertEquals(List.of("p.B.a(int, int, long)", "p.C.c(long, int, int)", "p.Scaler.scale(int, int, long)"),
+        declared.stream().map(Finding::key).map(key -> key.text().split("\\|")[1]).sorted().toList());
+    List<Finding> chain = found(new ParametersTravelTogether(), "package p; class Base { int row; int column; long at;"
+        + " Base(int row, int column, long at) { } } class A extends Base { A(int row, int column, long at) {"
+        + " super(row, column, at); } } class B extends Base { B(int row, int column, long at) { super(row, column,"
+        + " at); } }");
+    assertEquals(3, chain.size(), chain.toString());
+    assertEquals("3 methods carry `int column, int row, long at`", chain.get(0).reading().orElseThrow().because());
+    assertEquals(3, found(new ParametersTravelTogether(), "package p; interface Shown {} class A implements Shown {"
+        + " A(int row, int column, long at) { } } class B implements Shown { B(int row, int column, long at) { } }"
+        + " class C implements Shown { C(int row, int column, long at) { } }").size());
   }
 
   /**

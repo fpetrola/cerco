@@ -5,6 +5,7 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Reading;
 import com.fpetrola.cerco.model.Where;
+import com.fpetrola.cerco.project.Family;
 import com.fpetrola.cerco.project.Fitting;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
@@ -67,7 +68,7 @@ public final class ParametersTravelTogether extends PlacesRule<Carrier> {
   @Override
   protected List<Finding> conclude(List<Carrier> carriers, Project project) {
     CarrierIndex groups = new CarrierIndex(carriers, project);
-    return carriers.stream().map(carrier -> groups.largest(carrier).map(group -> found(carrier, group, groups,
+    return carriers.stream().filter(carrier -> carrier.declaresItself(project)).map(carrier -> groups.largest(carrier).map(group -> found(carrier, group, groups,
         project))).flatMap(Optional::stream).toList();
   }
 
@@ -75,11 +76,14 @@ public final class ParametersTravelTogether extends PlacesRule<Carrier> {
     String said = String.join(", ", group);
     int methods = groups.methods(group);
     String detail = "`" + said + "` travel together in " + carrier.member() + ": " + methods + " methods of "
-        + groups.types(group) + " types carry them";
+        + groups.types(group) + " types carry them: " + new FirstThree(groups.carrying(group)).said();
     return carrier.finding(id(), detail, said).read(read(carrier, group, methods, project));
   }
 
-  /** The type that already holds the parts by name, or a new one with a weak name. */
+  /**
+   * The type that already holds the parts by name, or a new one with a weak name. A type of the carrier's own family
+   * is never the one: a chain of constructors of a family carries what its root keeps, and that root is no fix.
+   */
   private Reading read(Carrier carrier, Set<String> group, int methods, Project project) {
     String carried = methods + " methods carry `" + String.join(", ", group) + "`";
     List<Carrier.Part> parts = carrier.partsIn(group, project);
@@ -87,7 +91,8 @@ public final class ParametersTravelTogether extends PlacesRule<Carrier> {
         .collect(Collectors.toSet());
     Set<String> types = parts.stream().map(Carrier.Part::type).filter(project::declares).collect(Collectors.toSet());
     Optional<String> projectType = types.stream().sorted().findFirst();
-    return new Fitting(project).holding(names, types).stream().findFirst()
+    Family own = project.family(carrier.type().substring(carrier.type().lastIndexOf('.') + 1));
+    return new Fitting(project).holding(names, types).stream().filter(type -> !own.holds(type.name())).findFirst()
         .map(type -> HELD.because(carried + "; " + new Suggestion(type).text() + " already holds them: take it"))
         .orElseGet(() -> NEW.because(carried + SuggestedName.group(parts.stream().map(Carrier.Part::name).toList(),
             projectType).map(name -> "; " + name.said()).orElse("")));

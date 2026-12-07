@@ -111,12 +111,24 @@ public final class FamilyAskedHasOperation extends ProjectRule<FamilyAskedHasOpe
     return new ArrayList<>(tests.stream().map(Place::member).collect(Collectors.toCollection(TreeSet::new)));
   }
 
-  /** The method name of the member that asks most, the first by name on a tie. */
+  /**
+   * The word most asking members start their name with (`areaOf` and `areaTwice` ask for `area`), then the one whose
+   * members test most, then the first by name: what the members compute, short of how each says it.
+   */
   private String mostAsking(List<TypeTestCollector.Test> tests) {
-    Map<String, Long> asking = tests.stream().collect(Collectors.groupingBy(Place::member, Collectors.counting()));
-    String member = asking.entrySet().stream().max(Comparator.comparing(Map.Entry<String, Long>::getValue)
+    Map<String, List<String>> byWord = tests.stream().map(Place::member).map(this::methodName)
+        .collect(Collectors.groupingBy(this::firstWord));
+    return byWord.entrySet().stream().max(Comparator.comparingLong((Map.Entry<String, List<String>> entry) ->
+        entry.getValue().stream().distinct().count()).thenComparingInt(entry -> entry.getValue().size())
         .thenComparing(Map.Entry::getKey, Comparator.reverseOrder())).map(Map.Entry::getKey).orElse("");
+  }
+
+  private String methodName(String member) {
     String name = member.contains("(") ? member.substring(0, member.indexOf('(')) : member;
     return name.substring(name.lastIndexOf('.') + 1);
+  }
+
+  private String firstWord(String method) {
+    return method.split("(?=[A-Z])")[0];
   }
 }

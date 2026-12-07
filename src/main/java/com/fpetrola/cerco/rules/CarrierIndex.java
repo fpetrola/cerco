@@ -32,10 +32,16 @@ final class CarrierIndex {
         .max(Comparator.comparingInt(Set<String>::size).thenComparing(String::valueOf, Comparator.reverseOrder()));
   }
 
+  /** The members that carry the group, each once, in order. */
+  List<String> carrying(Set<String> group) {
+    return keys.entrySet().stream().filter(entry -> entry.getValue().containsAll(group))
+        .map(entry -> entry.getKey().member()).distinct().sorted().toList();
+  }
+
   /** How many methods carry the group, overloads once. */
   int methods(Set<String> group) {
     return (int) keys.entrySet().stream().filter(entry -> entry.getValue().containsAll(group))
-        .map(entry -> entry.getKey().identity()).distinct().count();
+        .map(entry -> entry.getKey().identity(project)).distinct().count();
   }
 
   /** In how many types the methods that carry the group sit. */

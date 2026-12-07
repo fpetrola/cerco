@@ -32,7 +32,7 @@ public final class ConceptAsPrimitive extends RepeatedRule<ConceptAsPrimitive.Ca
   private static final Set<BinaryExpr.Operator> LOGICAL = Set.of(BinaryExpr.Operator.AND, BinaryExpr.Operator.OR);
 
   /** A signature that carries a concept: where, in which type, the concept, and the operations done on it there. */
-  public record Carried(Where where, String type, String concept, String name, int operations) implements Place {
+  public record Carried(Where where, String type, String concept, String name, Done done) implements Place {
   }
 
   private static final Hypothesis EXISTS = new Hypothesis(MissingModel.VALUE_WITHOUT_A_TYPE,
@@ -71,12 +71,12 @@ public final class ConceptAsPrimitive extends RepeatedRule<ConceptAsPrimitive.Ca
   private Carried carried(ParsedFile file, CallableDeclaration<?> callable, Parameter parameter) {
     Spot spot = new Spot(parameter);
     String name = parameter.getNameAsString();
-    long operations = callable.findAll(BinaryExpr.class, operation -> !LOGICAL.contains(operation.getOperator()))
+    String type = parameter.getType().asString();
+    Done done = callable.findAll(BinaryExpr.class, operation -> !LOGICAL.contains(operation.getOperator()))
         .stream().filter(operation -> Stream.of(operation.getLeft(), operation.getRight()).anyMatch(side -> named(side,
-            name))).count();
+            name))).map(operation -> Done.of(operation.getOperator(), type)).reduce(new Done(0, 0, 0), Done::plus);
     return new Carried(new Where(file.name(), spot.line(), spot.member()), callable.findAncestor(TypeDeclaration.class)
-        .map(type -> new DeclaredType(type).name()).orElse(""), parameter.getType().asString() + " " + name, name,
-        (int) operations);
+        .map(owner -> new DeclaredType(owner).name()).orElse(""), type + " " + name, name, done);
   }
 
   private static boolean named(Expression side, String name) {
@@ -102,9 +102,10 @@ public final class ConceptAsPrimitive extends RepeatedRule<ConceptAsPrimitive.Ca
   @Override
   protected Finding found(Carried place, Shared<Carried> shared, Project project) {
     int types = shared.places().stream().map(Carried::type).collect(Collectors.toSet()).size();
-    int operations = shared.places().stream().mapToInt(Carried::operations).sum();
+    Done done = shared.places().stream().map(Carried::done).reduce(new Done(0, 0, 0), Done::plus);
+    String first = new FirstThree(shared.places().stream().map(Place::member).distinct().sorted().toList()).said();
     String detail = "`" + place.concept() + "` in " + place.member() + ": it travels in " + shared.members()
-        + " signatures of " + types + " types, and " + operations + " operations are done on it";
+        + " signatures of " + types + " types (" + first + "), and " + done.said();
     return finding(place, detail, place.concept()).read(read(place, shared, project));
   }
 

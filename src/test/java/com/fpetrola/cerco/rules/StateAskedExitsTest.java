@@ -11,11 +11,32 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * state-asked-across-methods follows the field, not the form of the question (paso 2, F5 redefined): a query whose
+ * state-asked-through-queries follows the field, not the form of the question (paso 2, F5): a query whose
  * whole body tests one field stands for that field, a yes-or-no query asked of a field is a question about it, and
  * different questions about one field add up. Each cheap way out of the rule has a test that says where it lands.
  */
 class StateAskedExitsTest {
+
+  /** The plain forms are the active rule's: a field asked plainly in three methods is no finding here. */
+  @Test
+  void aFieldThePlainFormsAlreadyAskInThreeMethodsIsTheActiveRules() {
+    String source = "package p; class Order { Status status; int a() { return status == Status.NEW ? 1 : 0; }"
+        + " int b() { return status == Status.PAID ? 2 : 0; } int c() { return status == Status.SENT ? 3 : 0; } }"
+        + STATUS;
+    assertEquals(List.of(), found(new StateAskedThroughQueries(), source));
+    assertEquals(1, found(new StateAskedAcrossMethods(), source).size());
+  }
+
+  /** The active rule reads as in 0.37.0: a query that hides the test is not its finding. */
+  @Test
+  void theActiveRuleDoesNotFollowQueries() {
+    String source = "package p; class Order { Status status; boolean isPaid() { return status == Status.PAID; }"
+        + " int a() { return isPaid() ? 1 : 0; } int b() { return isPaid() ? 2 : 0; } int c() {"
+        + " return status.equals(Status.NEW) ? 3 : 0; } }" + STATUS;
+    assertEquals(List.of(), found(new StateAskedAcrossMethods(), source));
+    assertEquals(1, found(new StateAskedThroughQueries(), source).size());
+  }
+
   private final Snippets snippets = new Snippets();
   private static final String STATUS = " enum Status { NEW, PAID, SENT }";
 
@@ -33,19 +54,19 @@ class StateAskedExitsTest {
 
   @Test
   void aQueryThatOnlyTestsTheFieldIsTheField() {
-    List<Finding> found = found(new StateAskedAcrossMethods(), "package p; class Order { Status status;"
+    List<Finding> found = found(new StateAskedThroughQueries(), "package p; class Order { Status status;"
         + " boolean isPaid() { return status == Status.PAID; } void pay() { status = Status.PAID; }"
         + " int a() { if (isPaid()) { return 1; } return 0; } int b() { return isPaid() ? 2 : 0; }"
         + " int c() { if (this.isPaid() && a() > 0) { return 3; } return 0; } }" + STATUS);
-    assertEquals(List.of("`status` is tested in 3 methods of p.Order: a(), b(), c(); through isPaid()"),
+    assertEquals(List.of("`status` is asked in 3 methods of p.Order: a(), b(), c(); through isPaid()"),
         found.stream().map(Finding::detail).toList());
     assertEquals("src/main/java/p/F0.java|p.Order.status", found.get(0).key().text());
   }
 
   @Test
   void differentQuestionsAboutOneFieldAddUp() {
-    assertEquals(List.of("`status` is tested in 3 methods of p.Order: a(), b(), c(); through isPaid(), isSettled()"),
-        details(new StateAskedAcrossMethods(), "package p; class Order { Status status;"
+    assertEquals(List.of("`status` is asked in 3 methods of p.Order: a(), b(), c(); through isPaid(), isSettled()"),
+        details(new StateAskedThroughQueries(), "package p; class Order { Status status;"
             + " boolean isPaid() { return status == Status.PAID; } boolean isSettled() { return status != Status.NEW; }"
             + " int a() { if (isPaid()) { return 1; } return 0; } int b() { return isSettled() ? 2 : 0; }"
             + " int c() { if (status == Status.SENT) { return 3; } return 0; } }" + STATUS));
@@ -53,9 +74,9 @@ class StateAskedExitsTest {
 
   @Test
   void aYesOrNoQueryOrAKindAskedOfTheFieldIsAboutTheField() {
-    assertEquals(List.of("`mode` is tested in 3 methods of p.Reader: a(), b(), c()",
-        "`shape` is tested in 3 methods of p.Reader: d(), e(), f()"),
-        details(new StateAskedAcrossMethods(), "package p; class Reader { Mode mode; Shape shape;"
+    assertEquals(List.of("`mode` is asked in 3 methods of p.Reader: a(), b(), c()",
+        "`shape` is asked in 3 methods of p.Reader: d(), e(), f()"),
+        details(new StateAskedThroughQueries(), "package p; class Reader { Mode mode; Shape shape;"
             + " int a() { return mode.isRaw() ? 1 : 0; } int b() { while (!mode.isRaw()) { return 2; } return 0; }"
             + " int c() { if (mode.hasEcho() || mode.isRaw()) { return 3; } return 0; }"
             + " int d() { return shape.kind() == Kind.ROUND ? 1 : 0; } int e() { if (shape.kind() != Kind.FLAT) {"
@@ -66,7 +87,7 @@ class StateAskedExitsTest {
 
   @Test
   void whatTheJdkAnswersOfAnyObjectAndOnlyTwoMethodsAreNoState() {
-    assertEquals(List.of(), details(new StateAskedAcrossMethods(), "package p; class Bag {"
+    assertEquals(List.of(), details(new StateAskedThroughQueries(), "package p; class Bag {"
         + " java.util.List<String> items; java.util.Optional<String> name; Mode mode;"
         + " int a() { return items.isEmpty() ? 0 : 1; } int b() { if (name.isPresent()) { return 2; } return 0; }"
         + " int c() { if (items.isEmpty()) { return 3; } return 0; } int d() { return mode.isRaw() ? 1 : 0; }"
@@ -75,7 +96,7 @@ class StateAskedExitsTest {
 
   @Test
   void aValueOrAQueryOfAJdkTypeIsNoState() {
-    assertEquals(List.of(), details(new StateAskedAcrossMethods(), "package p; import java.util.List;"
+    assertEquals(List.of(), details(new StateAskedThroughQueries(), "package p; import java.util.List;"
         + " import java.util.concurrent.atomic.AtomicInteger; import java.net.Socket;"
         + " import java.util.concurrent.ExecutorService; import java.util.concurrent.locks.ReentrantLock;"
         + " class Pool { static final int MAX = 9; static final int LIMIT = 3; List<String> items; String name;"
@@ -89,14 +110,14 @@ class StateAskedExitsTest {
 
   @Test
   void aYesOrNoQueryOfAFieldOfAnotherTypeStillCountsWhenItsTypeIsNotTheJdks() {
-    assertEquals(1, found(new StateAskedAcrossMethods(), "package p; import com.lib.Socket; class Link {"
+    assertEquals(1, found(new StateAskedThroughQueries(), "package p; import com.lib.Socket; class Link {"
         + " Socket socket; int a() { return socket.isClosed() ? 1 : 0; } int b() { if (socket.isClosed()) {"
         + " return 2; } return 0; } int c() { return !socket.isClosed() ? 3 : 0; } }").size());
   }
 
   @Test
   void theBareFieldAndItsWrapperAreOneFinding() {
-    assertEquals(1, found(new StateAskedAcrossMethods(), "package p; class Deck { boolean playing;"
+    assertEquals(1, found(new StateAskedThroughQueries(), "package p; class Deck { boolean playing;"
         + " boolean isPlaying() { return playing; } int a() { return playing ? 1 : 0; }"
         + " int b() { if (!playing) { return 2; } return 0; } int c() { return isPlaying() ? 3 : 0; }"
         + " int d() { if (isPlaying()) { return 4; } return 0; } }").size());
@@ -105,8 +126,8 @@ class StateAskedExitsTest {
   /** Way out: one wrapper per place, each named its own way. Still the field. */
   @Test
   void aWrapperPerPlaceWithItsOwnNameIsStillTheField() {
-    assertEquals(List.of("`status` is tested in 3 methods of p.Order: a(), b(), c(); through hasMoney(), isDone(),"
-        + " isPaid()"), details(new StateAskedAcrossMethods(), "package p; class Order { Status status;"
+    assertEquals(List.of("`status` is asked in 3 methods of p.Order: a(), b(), c(); through hasMoney(), isDone(),"
+        + " isPaid()"), details(new StateAskedThroughQueries(), "package p; class Order { Status status;"
         + " boolean isPaid() { return status == Status.PAID; } boolean isDone() { return Status.PAID == status; }"
         + " boolean hasMoney() { return this.status.equals(Status.PAID); }"
         + " int a() { return isPaid() ? 1 : 0; } int b() { return isDone() ? 2 : 0; }"
@@ -125,7 +146,7 @@ class StateAskedExitsTest {
     String bare = "package p; class Checkout { int a(Order order) { return order.isPaid() ? 1 : 0; }"
         + " int b(Order order) { if (order.isPaid()) { return 2; } return 0; }"
         + " int c(Order order) { if (!order.isPaid()) { return 3; } return 0; } }";
-    assertEquals(List.of(), found(new StateAskedAcrossMethods(), order, bare));
+    assertEquals(List.of(), found(new StateAskedThroughQueries(), order, bare));
     assertEquals(List.of("3 of the 3 methods of p.Checkout use nothing of its object (100%): a(Order), b(Order),"
         + " c(Order)"), details(new MethodIgnoresItsObject(), order, bare));
     String busy = bare.replace("class Checkout {", "class Checkout { int n;").replace("? 1 : 0", "? n : 0")
@@ -140,7 +161,7 @@ class StateAskedExitsTest {
         + " Status status; Map<Status, Supplier<Integer>> byStatus = Map.of(Status.NEW, () -> 1, Status.PAID, () -> 2);"
         + " int a() { return byStatus.get(status).get(); } int b() { return byStatus.get(status).get() + 1; }"
         + " int c() { return byStatus.get(status).get() * 2; } }" + STATUS;
-    assertEquals(List.of(), found(new StateAskedAcrossMethods(), source));
+    assertEquals(List.of(), found(new StateAskedThroughQueries(), source));
     assertEquals(List.of("`byStatus` in p.Order maps a key to code: Map<Status,Supplier<Integer>>"),
         details(new DispatchByKey(), source));
   }
@@ -148,24 +169,24 @@ class StateAskedExitsTest {
   /** Way out: a state type that only answers isPaid(), asked in each method. Still the field. */
   @Test
   void anEmptyStateTypeAskedInEachMethodIsStillTheField() {
-    List<String> found = details(new StateAskedAcrossMethods(), "package p; class Order { OrderState state;"
+    List<String> found = details(new StateAskedThroughQueries(), "package p; class Order { OrderState state;"
         + " void pay() { state = new Paid(); } int a() { return state.isPaid() ? 1 : 0; }"
         + " int b() { if (state.isPaid()) { return 2; } return 0; } int c() { return !state.isPaid() ? 3 : 0; } }"
         + " interface OrderState { boolean isPaid(); } class Paid implements OrderState {"
         + " public boolean isPaid() { return true; } } class Open implements OrderState {"
         + " public boolean isPaid() { return false; } }");
-    assertEquals(List.of("`state` is tested in 3 methods of p.Order: a(), b(), c()"), found);
+    assertEquals(List.of("`state` is asked in 3 methods of p.Order: a(), b(), c()"), found);
   }
 
   @Test
   void theReadingSuggestsANameForTheStateOrTheStrategy() {
-    List<Finding> state = found(new StateAskedAcrossMethods(), "package p; class Order { Status status;"
-        + " void pay() { status = Status.PAID; } int a() { return status == Status.NEW ? 1 : 0; }"
-        + " int b() { return status == Status.PAID ? 2 : 0; } int c() { return status == Status.SENT ? 3 : 0; } }"
+    List<Finding> state = found(new StateAskedThroughQueries(), "package p; class Order { Status status;"
+        + " void pay() { status = Status.PAID; } int a() { return status.equals(Status.NEW) ? 1 : 0; }"
+        + " int b() { return Status.PAID.equals(status) ? 2 : 0; } int c() { return status == Status.SENT ? 3 : 0; } }"
         + STATUS);
     assertTrue(state.get(0).reading().orElseThrow().because().endsWith("; `OrderState` (a suggested name)"),
         state.get(0).reading().toString());
-    List<Finding> kind = found(new StateAskedAcrossMethods(), "package p; class Reader { final Mode mode;"
+    List<Finding> kind = found(new StateAskedThroughQueries(), "package p; class Reader { final Mode mode;"
         + " Reader(Mode mode) { this.mode = mode; } int a() { return mode.isRaw() ? 1 : 0; }"
         + " int b() { return mode.isRaw() ? 2 : 0; } int c() { return mode.isRaw() ? 3 : 0; } }"
         + " interface Mode { boolean isRaw(); }");
@@ -180,7 +201,7 @@ class StateAskedExitsTest {
     String source = "package p; class Order { Status status; int a() { Status s = status; if (s == Status.NEW) {"
         + " return 1; } return 0; } int b() { Status s = status; return s == Status.PAID ? 2 : 0; }"
         + " int c() { Status now = this.status; while (now != Status.SENT) { return 3; } return 0; } }" + STATUS;
-    assertEquals(List.of(), found(new StateAskedAcrossMethods(), source));
+    assertEquals(List.of(), found(new StateAskedThroughQueries(), source));
     assertEquals(3, found(new EnumDecidedAcross(), source).size());
   }
 
@@ -193,7 +214,7 @@ class StateAskedExitsTest {
     String source = "package p; class Order { Status status; private int rate() { if (status == Status.NEW) {"
         + " return 1; } if (status == Status.PAID) { return 2; } return 3; } int a() { return rate() + 1; }"
         + " int b() { return rate() * 2; } int c() { return rate() - 3; } }" + STATUS;
-    assertEquals(List.of(), found(new StateAskedAcrossMethods(), source));
+    assertEquals(List.of(), found(new StateAskedThroughQueries(), source));
     assertEquals(List.of(), found(new EnumDecidedAcross(), source));
   }
 }

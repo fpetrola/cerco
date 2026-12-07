@@ -50,3 +50,7 @@ Un solo juez (el agente que implementó), sobre el mensaje y una mirada al códi
 | oozx `RegisterPair` (`getHigh()`, `getLow()`, 15) | ídem | falso | las mitades son la estructura del par; el comportamiento está en los registros |
 
 0 verdaderos de 4. Como contrapeso su trabajo es la tabla de salidas (F11), no la deuda.
+
+Que esté en `HELD_CANDIDATES` del autochequeo (cerco no puede crear una interfaz hueca de 2 implementaciones) con 0
+verdaderos en su muestra es una **decisión pendiente del usuario**: se agregó porque el plan lo pedía si cerco daba
+cero, no porque la regla haya pasado el protocolo.

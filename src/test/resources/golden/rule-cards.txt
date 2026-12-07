@@ -668,7 +668,7 @@ id: state-asked-across-methods
   hypothesis: variation-as-data
     when: the field is fixed when the object is built, and methods behave by it
     then: a subclass or a strategy per value, chosen once where the object is made
-  notAFix: an enum in place of the boolean with the same tests, a query like isPaid() that hides the same test, a state type that only answers isX(), a map from each value to a lambda, or the tests gathered in one private method every other calls
+  notAFix: an enum in place of the boolean with the same tests, or the tests gathered in one private method every other calls
   alsoAnswers: []
   perFile: true
   baselined: true
@@ -1115,6 +1115,21 @@ id: hollow-abstraction
   notAFix: a method of adornment nobody calls, or an accessor renamed to look like an operation
   alsoAnswers: []
   perFile: false
+  baselined: true
+
+id: state-asked-through-queries
+  principle: an object that behaves in several ways is several objects: none of them asks which one it is
+  description: a field is asked about, through a query of it or of its class or with equals, in 3 or more methods of its own class: the class is several behaviours in one, and each method asks which is on
+  remedy: when the field changes, a state object per value the methods delegate to; when it is fixed at construction, a subclass or a strategy per value
+  hypothesis: state-without-an-object
+    when: the field changes while the object lives, and methods behave by it
+    then: a state object per value, which the methods delegate to and which knows what comes next
+  hypothesis: variation-as-data
+    when: the field is fixed when the object is built, and methods behave by it
+    then: a subclass or a strategy per value, chosen once where the object is made
+  notAFix: an enum in place of the boolean with the same tests, a query like isPaid() that hides the same test, a state type that only answers isX(), a map from each value to a lambda, or the tests gathered in one private method every other calls
+  alsoAnswers: []
+  perFile: true
   baselined: true
 
 id: sealed-surface

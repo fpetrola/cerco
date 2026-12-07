@@ -1,0 +1,11 @@
+cerco RED: 1 new finding(s) in quick (1 files, 0 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), 0 ms)
+
+[state-asked-through-queries] 1 new
+  principle: an object that behaves in several ways is several objects: none of them asks which one it is
+  do: when the field changes, a state object per value the methods delegate to; when it is fixed at construction, a subclass or a strategy per value
+  what is missing is said under each finding; the autopsy names it as `model: <id>`
+  not a fix: an enum in place of the boolean with the same tests, a query like isPaid() that hides the same test, a state type that only answers isX(), a map from each value to a lambda, or the tests gathered in one private method every other calls
+  src/main/java/p/Order.java:1  `status` is asked in 3 methods of p.Order: a(), b(), c(); through isPaid()
+      missing: state-without-an-object, because `status` is changed in pay() and tested in 3 methods; `OrderState` (a suggested name)
+      do: a state object per value, which the methods delegate to and which knows what comes next
+Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.

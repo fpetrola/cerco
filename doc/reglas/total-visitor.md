@@ -47,4 +47,7 @@ Un solo juez (el agente que implementó), sobre el mensaje y una mirada al códi
 | chuin `MenuVisitor` 2 de 2 | ídem | verdadero (misma corrección) | ídem |
 | oozx `InstructionVisitor` 32 de 83 | ídem | verdadero probable | ídem, o un adaptador explícito para los visitors parciales |
 
-Es una obligación sintáctica (análisis §5.6): sin falso positivo de detección, se mide tasa y deuda (cerco 0).
+No es una muestra que valide precisión (n = 3): es una **decisión de política**. Es una obligación sintáctica
+(análisis §5.6), sin falso positivo de detección; lo que hay que decidir es si se quiere. Costo medido: cerco 0,
+chuin 20 visitas en 2 visitors, oozx `InstructionVisitor` 32 de 83 visitas por escribir. La salida del adaptador
+abstracto con cuerpos vacíos sigue **abierta**.

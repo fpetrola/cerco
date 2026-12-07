@@ -50,8 +50,12 @@ final class QuestionReader {
   private final Map<String, String> wrappers = new TreeMap<>();
   private final Atoms atoms = new Atoms();
 
-  /** One question: the field it is about, and the query of the class it was asked through, if any. */
-  record Asked(String field, Optional<String> through) {
+  /**
+   * One question: the field it is about, the query of the class it was asked through, if any, and whether it is
+   * plain, the form state-asked-across-methods reads: the field itself as a flag or with `==`/`!=` against a named
+   * constant, not hidden by a local of its name.
+   */
+  record Asked(String field, Optional<String> through, boolean plain) {
   }
 
   QuestionReader(TypeDeclaration<?> type) {
@@ -74,7 +78,10 @@ final class QuestionReader {
     List<Asked> asked = new ArrayList<>();
     conditions(method).forEach(condition -> {
       condition.accept(atoms, null).forEach(atom -> flag(atom, own).ifPresent(asked::add));
-      comparisons(condition).forEach(subject -> compared(subject, own).ifPresent(asked::add));
+      comparisons(condition.findAll(BinaryExpr.class).stream().map(Compared::new))
+          .forEach(subject -> compared(subject, own, true).ifPresent(asked::add));
+      comparisons(condition.findAll(MethodCallExpr.class, call -> new Call(call).compares()).stream()
+          .map(Compared::new)).forEach(subject -> compared(subject, own, false).ifPresent(asked::add));
     });
     return asked;
   }
@@ -85,24 +92,22 @@ final class QuestionReader {
         method.findAll(ConditionalExpr.class).stream().map(ConditionalExpr::getCondition)).flatMap(found -> found);
   }
 
-  /** What a condition compares against a named constant, with `==`, `!=` or `equals`. */
-  private Stream<Expression> comparisons(Expression condition) {
-    return Stream.concat(condition.findAll(BinaryExpr.class).stream().map(Compared::new),
-        condition.findAll(MethodCallExpr.class, call -> new Call(call).compares()).stream().map(Compared::new))
-        .flatMap(compared -> compared.terms().stream()).filter(term -> term.what() == Decision.Case.NAMED)
+  /** What comparisons, with `==`, `!=` or `equals`, compare against a named constant. */
+  private Stream<Expression> comparisons(Stream<Compared> found) {
+    return found.flatMap(compared -> compared.terms().stream()).filter(term -> term.what() == Decision.Case.NAMED)
         .map(Compared.Term::subject).flatMap(Optional::stream);
   }
 
   /** An atom of a condition: the field as a flag, a yes-or-no query of a field, or a query of the class. */
   private Optional<Asked> flag(Expression atom, Set<String> own) {
-    return field(atom, own).map(field -> new Asked(field, Optional.empty()))
+    return field(atom, own).map(field -> new Asked(field, Optional.empty(), unshadowed(atom, own)))
         .or(() -> atom.toMethodCallExpr().filter(call -> call.getNameAsString().matches("(is|has|can)[A-Z].*"))
             .flatMap(call -> query(call, own)));
   }
 
   /** What is compared: the field, a query of a field, or a query of the class. */
-  private Optional<Asked> compared(Expression subject, Set<String> own) {
-    return field(subject, own).map(field -> new Asked(field, Optional.empty()))
+  private Optional<Asked> compared(Expression subject, Set<String> own, boolean operator) {
+    return field(subject, own).map(field -> new Asked(field, Optional.empty(), operator && unshadowed(subject, own)))
         .or(() -> subject.toMethodCallExpr().flatMap(call -> query(call, own)));
   }
 
@@ -113,10 +118,10 @@ final class QuestionReader {
     }
     if (new Call(call).onItself()) {
       return Optional.ofNullable(wrappers.get(call.getNameAsString()))
-          .map(field -> new Asked(field, Optional.of(call.getNameAsString() + "()")));
+          .map(field -> new Asked(field, Optional.of(call.getNameAsString() + "()"), false));
     }
     return call.getScope().filter(scope -> !JDK.contains(call.getNameAsString())).flatMap(scope -> field(scope, own))
-        .filter(field -> !ofTheJdk.contains(field)).map(field -> new Asked(field, Optional.empty()));
+        .filter(field -> !ofTheJdk.contains(field)).map(field -> new Asked(field, Optional.empty(), false));
   }
 
   /** A type the JDK declares: imported or written from java or javax, or one of java.lang's named bare. */
@@ -124,6 +129,11 @@ final class QuestionReader {
     return type.toClassOrInterfaceType().map(written -> imports.name(written).qualified()
         .map(full -> full.startsWith("java.") || full.startsWith("javax."))
         .orElseGet(() -> LANG.contains(written.getNameAsString()))).orElse(false);
+  }
+
+  /** Whether the name is no local or parameter of the method: `this.x` beside a local `x` is not plain. */
+  private boolean unshadowed(Expression expression, Set<String> own) {
+    return new FieldRef(expression).anyName().filter(name -> !own.contains(name)).isPresent();
   }
 
   private Optional<String> field(Expression expression, Set<String> own) {
