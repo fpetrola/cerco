@@ -11,6 +11,7 @@ import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.type.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -105,7 +106,8 @@ public final class StateAskedThroughQueries extends SiteRule<StateAskedThroughQu
       Map<String, Set<String>> through) {
     String field = asked.getKey();
     Set<String> methods = asked.getValue();
-    String declared = type.getFieldByName(field).map(one -> one.getElementType().asString()).orElse("");
+    String declared = type.getFieldByName(field).map(one -> one.getElementType()).filter(Type::isClassOrInterfaceType)
+        .map(written -> written.asClassOrInterfaceType().getNameAsString()).orElse("");
     Optional<String> changed = changed(type, field);
     String opening = opening(field, methods.size(), changed);
     return new Asked(finding(file, type, "`" + field + "` is asked in " + methods.size() + " methods of "

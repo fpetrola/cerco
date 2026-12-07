@@ -37,9 +37,9 @@ import org.junit.jupiter.api.Test;
  * named by {@code -Dcerco.variants=dir,dir}, it surveys the three rules as {@code survey} does, a module per
  * {@code src/main/java} and the tests heard, and writes one file per project and rule into
  * {@code -Dcerco.calibration.out=dir}, a line per finding, sorted: {@code key TAB detail TAB reading}. Each phase
- * diffs its files against the previous phase's. Hidden directories, {@code target} and test resources are skipped:
- * a worktree under {@code .claude} or a fixture project is not part of the project. It asserts nothing and is left
- * out of the default build.
+ * diffs its files against the previous phase's; {@code -Dcerco.calibration.rules=a,b} measures other rules instead.
+ * Hidden directories, {@code target} and test resources are skipped: a worktree under {@code .claude} or a fixture
+ * project is not part of the project. It asserts nothing and is left out of the default build.
  */
 @Tag("metrics")
 class CalibrationMetricTest {
@@ -49,7 +49,8 @@ class CalibrationMetricTest {
   @Test
   void findingsOfEachProjectOneByOne() throws IOException {
     Path out = Path.of(System.getProperty("cerco.calibration.out", "target/calibration"));
-    List<Rule> rules = new RuleCatalog(Settings.DEFAULTS).toSurvey(RULES);
+    List<String> ids = List.of(System.getProperty("cerco.calibration.rules", String.join(",", RULES)).split(","));
+    List<Rule> rules = new RuleCatalog(Settings.DEFAULTS).toSurvey(ids);
     StringBuilder counts = new StringBuilder();
     List<Path> roots = roots();
     List<String> names = names(roots);
@@ -60,7 +61,7 @@ class CalibrationMetricTest {
           sources(root, "src/test/java"));
       Files.createDirectories(out.resolve(name));
       counts.append(name);
-      for (String rule : RULES) {
+      for (String rule : ids) {
         List<String> lines = modules.stream().flatMap(module -> module.of(rule).stream()).map(this::line)
             .sorted().toList();
         Files.write(out.resolve(name).resolve(rule + ".txt"), lines);

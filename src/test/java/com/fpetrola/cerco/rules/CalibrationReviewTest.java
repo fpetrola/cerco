@@ -64,4 +64,17 @@ class CalibrationReviewTest {
         + " boolean hasEcho(); } interface Quiet extends Mode {} class Raw implements Mode { public boolean isRaw() {"
         + " return true; } public boolean hasEcho() { return false; } }").get(0).reading().orElseThrow().because());
   }
+
+  /** F10: a field whose type is written with its package (oozx writes them so) is still read against the family. */
+  @Test
+  void aFieldTypeWrittenWithItsPackageFindsItsFamily() {
+    String reader = "package p; class Reader { p.Mode mode; int a() { return mode.isRaw() ? 1 : 0; } int b() {"
+        + " while (!mode.isRaw()) { return 2; } return 0; } int c() { if (mode.hasEcho() || mode.isRaw()) {"
+        + " return 3; } return 0; } }";
+    assertEquals(true, found(new StateAskedThroughQueries(), reader, "package p; interface Mode { boolean isRaw();"
+        + " boolean hasEcho(); } class Raw implements Mode { public boolean isRaw() { return true; } public boolean"
+        + " hasEcho() { return false; } } class Cooked implements Mode { public boolean isRaw() { return false; }"
+        + " public boolean hasEcho() { return true; } }").get(0).reading().orElseThrow().because()
+        .contains("is already a family of the project (2 subtypes)"));
+  }
 }
