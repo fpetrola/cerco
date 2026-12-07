@@ -74,6 +74,27 @@ class StateAskedExitsTest {
   }
 
   @Test
+  void aValueOrAQueryOfAJdkTypeIsNoState() {
+    assertEquals(List.of(), details(new StateAskedAcrossMethods(), "package p; import java.util.List;"
+        + " import java.util.concurrent.atomic.AtomicInteger; import java.net.Socket;"
+        + " import java.util.concurrent.ExecutorService; import java.util.concurrent.locks.ReentrantLock;"
+        + " class Pool { static final int MAX = 9; static final int LIMIT = 3; List<String> items; String name;"
+        + " AtomicInteger counter; Socket socket; ExecutorService executor; ReentrantLock lock;"
+        + " int a() { if (items.size() == MAX || name.length() == LIMIT || counter.get() == LIMIT) { return 1; }"
+        + " return 0; } int b() { return items.size() == MAX && socket.isClosed() ? 2 : 0; }"
+        + " int c() { while (name.length() == LIMIT || executor.isShutdown()) { return 3; } return 0; }"
+        + " int d() { return lock.isLocked() || counter.get() == LIMIT ? 4 : 0; }"
+        + " int e() { if (socket.isClosed() && executor.isShutdown() && lock.isLocked()) { return 5; } return 0; } }"));
+  }
+
+  @Test
+  void aYesOrNoQueryOfAFieldOfAnotherTypeStillCountsWhenItsTypeIsNotTheJdks() {
+    assertEquals(1, found(new StateAskedAcrossMethods(), "package p; import com.lib.Socket; class Link {"
+        + " Socket socket; int a() { return socket.isClosed() ? 1 : 0; } int b() { if (socket.isClosed()) {"
+        + " return 2; } return 0; } int c() { return !socket.isClosed() ? 3 : 0; } }").size());
+  }
+
+  @Test
   void theBareFieldAndItsWrapperAreOneFinding() {
     assertEquals(1, found(new StateAskedAcrossMethods(), "package p; class Deck { boolean playing;"
         + " boolean isPlaying() { return playing; } int a() { return playing ? 1 : 0; }"
@@ -151,5 +172,28 @@ class StateAskedExitsTest {
     assertTrue(kind.get(0).reading().orElseThrow().because().endsWith("; `ReaderStrategy` (a suggested name)"),
         kind.get(0).reading().toString());
     assertFalse(kind.get(0).reading().orElseThrow().because().contains("State`"));
+  }
+
+  /** Way out: the field copied to a local before each test. Not this rule's; enum-decided-across (active) sees it. */
+  @Test
+  void aLocalAliasOfTheFieldFallsToEnumDecidedAcross() {
+    String source = "package p; class Order { Status status; int a() { Status s = status; if (s == Status.NEW) {"
+        + " return 1; } return 0; } int b() { Status s = status; return s == Status.PAID ? 2 : 0; }"
+        + " int c() { Status now = this.status; while (now != Status.SENT) { return 3; } return 0; } }" + STATUS;
+    assertEquals(List.of(), found(new StateAskedAcrossMethods(), source));
+    assertEquals(3, found(new EnumDecidedAcross(), source).size());
+  }
+
+  /**
+   * Way out: every test gathered in one private method the others call. One method asks, so no rule of the state
+   * sees it: an open way out, written in the record of the rule (a wrapper of one test is still the field).
+   */
+  @Test
+  void theTestsGatheredInOnePrivateMethodAreAnOpenWayOut() {
+    String source = "package p; class Order { Status status; private int rate() { if (status == Status.NEW) {"
+        + " return 1; } if (status == Status.PAID) { return 2; } return 3; } int a() { return rate() + 1; }"
+        + " int b() { return rate() * 2; } int c() { return rate() - 3; } }" + STATUS;
+    assertEquals(List.of(), found(new StateAskedAcrossMethods(), source));
+    assertEquals(List.of(), found(new EnumDecidedAcross(), source));
   }
 }

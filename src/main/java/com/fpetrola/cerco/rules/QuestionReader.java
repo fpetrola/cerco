@@ -1,5 +1,7 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.project.ImportTable;
+import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
@@ -15,6 +17,7 @@ import com.github.javaparser.ast.expr.UnaryExpr;
 import com.github.javaparser.ast.stmt.IfStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
 import com.github.javaparser.ast.stmt.WhileStmt;
+import com.github.javaparser.ast.type.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -29,14 +32,21 @@ import java.util.stream.Stream;
  * about whatever its form: the field as a flag or against a named constant, a yes-or-no query of the field
  * (`mode.isRaw()`), a query of the field against a named constant (`shape.kind() == Kind.ROUND`), or a query of the
  * class whose whole body is one of those (`isPaid()` answering `status == PAID`), which is said as the way through.
- * What any object answers in the JDK (`isEmpty()`, `isPresent()`...) is no question about a state.
+ * What any object answers in the JDK (`isEmpty()`, `size()`...) is no question about a state, and neither is a query
+ * of a field whose type is the JDK's (`socket.isClosed()`, `items.size() == MAX`): only the class's own wrappers and
+ * fields of other types are followed.
  */
 final class QuestionReader {
   private static final Set<String> JDK = Set.of("isEmpty", "isPresent", "isBlank", "hasNext", "hasMoreElements",
       "isNaN", "isInfinite", "isDone", "isCancelled", "isAlive", "isInterrupted", "isDirectory", "isRegularFile",
       "isFile", "isAbsolute", "hasRemaining", "isArray", "isInterface", "isPrimitive", "isEnum", "isRecord",
-      "canRead", "canWrite", "canExecute", "isHidden", "isOpen");
+      "canRead", "canWrite", "canExecute", "isHidden", "isOpen", "size", "length", "get", "ordinal", "name",
+      "count", "hashCode", "getClass", "intValue", "longValue", "doubleValue", "toString", "getAsInt", "getAsLong");
+  private static final Set<String> LANG = Set.of("String", "Object", "Integer", "Long", "Short", "Byte", "Double",
+      "Float", "Boolean", "Character", "Number", "CharSequence", "StringBuilder", "Thread", "Class", "Enum",
+      "Iterable", "Runnable", "Process", "Throwable", "Exception", "RuntimeException");
   private final Set<String> fields;
+  private final Set<String> ofTheJdk;
   private final Map<String, String> wrappers = new TreeMap<>();
   private final Atoms atoms = new Atoms();
 
@@ -46,6 +56,10 @@ final class QuestionReader {
 
   QuestionReader(TypeDeclaration<?> type) {
     this.fields = type.getFields().stream().filter(field -> !field.isStatic())
+        .flatMap(field -> field.getVariables().stream()).map(VariableDeclarator::getNameAsString)
+        .collect(Collectors.toSet());
+    ImportTable imports = new ImportTable(type.findCompilationUnit().orElseGet(CompilationUnit::new));
+    this.ofTheJdk = type.getFields().stream().filter(field -> jdk(field.getElementType(), imports))
         .flatMap(field -> field.getVariables().stream()).map(VariableDeclarator::getNameAsString)
         .collect(Collectors.toSet());
     type.getMethods().forEach(method -> wrapped(method).ifPresent(field -> wrappers.put(method.getNameAsString(),
@@ -102,7 +116,14 @@ final class QuestionReader {
           .map(field -> new Asked(field, Optional.of(call.getNameAsString() + "()")));
     }
     return call.getScope().filter(scope -> !JDK.contains(call.getNameAsString())).flatMap(scope -> field(scope, own))
-        .map(field -> new Asked(field, Optional.empty()));
+        .filter(field -> !ofTheJdk.contains(field)).map(field -> new Asked(field, Optional.empty()));
+  }
+
+  /** A type the JDK declares: imported or written from java or javax, or one of java.lang's named bare. */
+  private static boolean jdk(Type type, ImportTable imports) {
+    return type.toClassOrInterfaceType().map(written -> imports.name(written).qualified()
+        .map(full -> full.startsWith("java.") || full.startsWith("javax."))
+        .orElseGet(() -> LANG.contains(written.getNameAsString()))).orElse(false);
   }
 
   private Optional<String> field(Expression expression, Set<String> own) {

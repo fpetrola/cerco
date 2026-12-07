@@ -1,4 +1,4 @@
-# Ficha: `state-asked-across-methods` (candidata)
+# Ficha: `state-asked-across-methods`
 
 Estado: **adoptada en 0.15.0** por decisión de Fernando (2026-11-11), después de medirla en un segundo proyecto.
 
@@ -49,30 +49,55 @@ Cambia la decisión de §4: **propuesta para adoptar**. Con dos proyectos separa
 ## Paso 2 de la gramática (F5): la regla sigue al campo, no a la forma
 
 P03 no se construyó como regla nueva: F0 dio cero en cerco, chuin y guia, y el coordinador decidió extender esta
-(no es decisión del usuario; queda para la pausa de F12). Desde este cambio cuenta como pregunta sobre un campo,
-además del campo pelado y de su comparación con una constante con nombre:
+(no es decisión del usuario; queda para la pausa de F12). Ampliaciones respecto de 0.37.0, todas sobre la misma
+clave (`archivo|Tipo.campo`):
 
-- una consulta sí/no del campo (`mode.isRaw()`, `hasX()`, `canX()`), salvo la lista cerrada de la JDK
-  (`isEmpty()`, `isPresent()`, `hasNext()`...);
-- una consulta sin argumentos del campo comparada con una constante con nombre (`shape.kind() == Kind.ROUND`,
-  también con `equals`);
-- una consulta de la propia clase cuyo cuerpo entero es `return` de una prueba de un solo campo, sin llamadas salvo
-  `equals` ni ternario (`isPaid()` que devuelve `status == Status.PAID`): cuenta como el campo, y el detalle la nombra
-  ("; through isPaid()").
+1. **Consulta sí/no de un campo** (`mode.isRaw()`, `hasX()`, `canX()`) como bandera de la condición.
+2. **Consulta sin argumentos de un campo contra una constante con nombre** (`shape.kind() == Kind.ROUND`).
+3. **`equals` contra una constante con nombre**, del campo o de su consulta (`kind.equals(Kind.TAPE)`,
+   `Kind.ROUND.equals(shape.kind())`); antes solo contaban `==` y `!=`.
+4. **Envoltorio de la clase**: una consulta sin argumentos cuyo cuerpo entero es `return` de una prueba de un solo
+   campo, sin llamadas salvo `equals` ni ternario (`isPaid()` → `status == Status.PAID`) cuenta como el campo; el
+   detalle la nombra ("; through isPaid()").
+5. **`this.x` con un local o parámetro homónimo** cuenta como el campo (antes se descartaba por el nombre).
+6. Preguntas distintas sobre un mismo campo suman en un hallazgo.
 
-Preguntas distintas sobre un mismo campo suman en un hallazgo; la clave no cambia (`archivo|Tipo.campo`). La lectura
-agrega un nombre sugerido (`OrderState` si el campo cambia, `ReaderStrategy` si se fija al construir), marcado como
-sugerencia, y el "no es arreglo" nombra las salidas probadas.
+No cuentan: una consulta de valor o de la lista cerrada de la JDK (`isEmpty`, `isPresent`, `size`, `length`, `get`,
+`ordinal`, `name`, `count`...), ni **cualquier consulta de un campo cuyo tipo es de la JDK** (importado o escrito
+desde `java.`/`javax.`, o un tipo de `java.lang` nombrado pelado): `items.size() == MAX`, `name.length() == LIMIT`,
+`counter.get() == LIMIT`, `socket.isClosed()`, `executor.isShutdown()`, `lock.isLocked()`. Un tipo de librería
+que no es de la JDK sí cuenta (`com.lib.Socket`); la regla es por archivo y no distingue "del proyecto" de
+"de otra librería".
+
+La lectura agrega un nombre sugerido (`OrderState` si el campo cambia, `ReaderStrategy` si se fija al construir),
+marcado como sugerencia, y el "no es arreglo" nombra las salidas probadas.
 
 | salida barata | resultado (test en `StateAskedExitsTest`) |
 |---|---|
 | `isPaid()` que esconde la prueba | sigue siendo el campo |
 | un envoltorio con otro nombre en cada lugar | sigue siendo el campo, un hallazgo |
-| la pregunta mudada a otra clase (`order.isPaid()` en 3 métodos de `Checkout`) | `method-ignores-its-object` (candidata) si esos métodos no usan su objeto; si lo usan, **salida abierta** |
-| un `Map` de cada valor a una lambda | `dispatch-by-key` (candidata sostenida en el autochequeo) |
 | un `OrderState` hueco que solo responde `isPaid()`, preguntado en cada método | sigue siendo el campo (`state`) |
+| un `Map` de cada valor a una lambda | `dispatch-by-key` (candidata sostenida en el autochequeo) |
+| alias local (`Status s = status; if (s == Status.NEW)`) | no es de esta regla; la ve `enum-decided-across` (activa) |
+| la pregunta mudada a otra clase (`order.isPaid()` en 3 métodos de `Checkout`) | `method-ignores-its-object` (candidata) si esos métodos no usan su objeto; si lo usan, **salida abierta** |
+| todos los tests juntados en un método privado que los demás llaman (`rate()` con dos `if`) | **salida abierta**: pregunta un solo método; ni esta ni `enum-decided-across` la ven (un envoltorio de una sola prueba sí es el campo) |
 
-Conteo con la extensión: cerco 0, chuin 0, guia 0 (antes: 0 / 0 / 0). En los goldens no aparece ni se va ningún
-hallazgo: cambian la lectura de los dos de `smells/CandidatesTest/aFieldTestedInThreeMethodsIsAStateOrAKind` (suman
-el nombre sugerido) y el "no es arreglo" de la ficha en `rule-cards.txt`. Falta la parte 5 de D11 (la familia
-existente del tipo del campo): la regla es por archivo y no ve el índice.
+### Conteo con la extensión
+
+| proyecto | antes (6c5f81c) | después |
+|---|---|---|
+| cerco | 0 | 0 |
+| chuin (`9c8012f`) | 0 | 0 |
+| guia (`a2408ac`) | 0 | 0 |
+| oozx `emulator` (`0d03449ad`) | 1 | 1 |
+| oozx `machine` (`0d03449ad`) | 1 | 2 |
+
+El nuevo de oozx es `SpeccyScreen.screen`: `screen.isBorder()` decide en `imageHeight()`, `imageWidth()`,
+`paintComponent()` y `pixelUnder()`. Juicio (un juez): **verdadero probable**, la vista con borde y la recortada
+son dos comportamientos que cada método vuelve a elegir. Copia de oozx por `git archive` en
+`/home/fernando/detodo/cerco-sondas/oozx`, medida sin Maven adentro.
+
+En los goldens no aparece ni se va ningún hallazgo: cambian la lectura de los dos de
+`smells/CandidatesTest/aFieldTestedInThreeMethodsIsAStateOrAKind` (suman el nombre sugerido) y el "no es arreglo"
+en `rule-cards.txt`. Falta la parte 5 de D11 (la familia existente del tipo del campo): la regla es por archivo y no
+ve el índice.
