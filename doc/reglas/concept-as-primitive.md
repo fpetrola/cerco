@@ -99,3 +99,13 @@ orden (9 `String rule` de cerco y `Outcome.noted(String said)`): 9 correctos; `s
 llamada, `said` un texto). Por concepto, 6 de 8 (también `spot` → `SpotType` es un homónimo). guia `String path`
 sigue sugiriendo `Path`: ningún archivo que lo lleva importa `java.nio.file.Path`.
 
+**F7 (revertida)**: mostrar, cuando no hay tipo con el nombre del concepto, el primer tipo del proyecto que ya guarda
+un campo con ese nombre y ese tipo ("`TextSize(int columns, int rows)` already keeps a `columns`"). Medido
+(`/home/fernando/detodo/cerco-sondas/calibracion/f7/`): mismas claves, cambian 423 lecturas. Juicio del primer tipo
+mostrado, la muestra primero y después en orden: chuin `scrollPanel` / `paint` `int columns` → `TextSize` sí, sí;
+chuin `window` `String title` → `Frame` no; guia `path` → `DeclaredName` no; guia `where` →
+`PaperStage.PaperGroup` no; guia `file` → `JavaSource` no; cerco `int arguments` → `SaidInTwoCalls.Said` no;
+`int ceiling` → `Ceilinged` sí; `String detail` → `Finding` no; `String file` → `Location` sí. **4 de 10**: por
+debajo del 8 de 10, se revirtió (código y test). El ruido es el previsto por el plan: un tipo cualquiera que guarda
+un campo homónimo (en oozx, `WritePortCommand` para `int port`, `EmptyIcon` para `int width`).
+
