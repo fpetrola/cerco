@@ -1,20 +1,20 @@
 # Estado: gramática OOP, calibración de las reglas de conceptos
 
 - **Current Phase**: Implementation
-- **Plan Phases**: 0 of 11 (F0–F10)
-- **Last Action**: plan aprobado por el usuario (2026-12-07) con las recomendaciones de sus preguntas abiertas: cadena a `super` cuenta y se juzga; fuera la forma de campos; juez ciego en F10; `state-asked-across-methods` no se toca
-- **Next Action**: F0–F4
+- **Plan Phases**: 5 of 11 (F0–F10)
+- **Last Action**: F0–F4 hechas (2026-12-07). `primitive-where-type-exists` (forma a + b) pasó de 51 / 48 / 41 / 68 / 84 a 17 / 25 / 9 / 5 / 39 (cerco / chuin / guia / oozx emulator / machine); las otras dos reglas sin diff. Desvíos: línea de base de oozx machine 84 (F12 decía 82); F2 no informa otro tipo cuando el método construye uno que guarda sus partes; F4 adoptó v2 sin tocar los discutibles de la muestra
+- **Next Action**: F5 (nombres numerados)
 
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
 |---|---|---|
-| F0 | Arnés de medición y línea de base | 🔄 En curso |
-| F1 | `primitive-where-type-exists`: fuera la forma de campos | ⬜ Pendiente |
-| F2 | `primitive-where-type-exists`: fuera los métodos que construyen el tipo | ⬜ Pendiente |
-| F3 | `primitive-where-type-exists`: desempate récord / tipo sin operaciones | ⬜ Pendiente |
-| F4 | `primitive-where-type-exists`: cobertura de la corrida (medida) | ⬜ Pendiente |
-| F5 | Nombres numerados (las tres reglas) | ⬜ Pendiente |
+| F0 | Arnés de medición y línea de base | ✅ Completa (`ae29cbb`) |
+| F1 | `primitive-where-type-exists`: fuera la forma de campos | ✅ Completa (`0dae2ef`): −97 |
+| F2 | `primitive-where-type-exists`: fuera los métodos que construyen el tipo | ✅ Completa (`b51421e`): −36 |
+| F3 | `primitive-where-type-exists`: desempate récord / tipo sin operaciones | ✅ Completa (`c9c6304`): 6 lecturas a `TextSize` |
+| F4 | `primitive-where-type-exists`: cobertura de la corrida (medida) | ✅ Completa (`7a620c5`, `0f245bf`): v2 adoptada, −64 |
+| F5 | Nombres numerados (las tres reglas) | 🔄 Siguiente |
 | F6 | `concept-as-primitive`: tipo valor contra tipo pariente | ⬜ Pendiente |
 | F7 | Tipos que ya guardan la parte (solo si llega a 8/10) | ⬜ Pendiente |
 | F8 | `parameters-travel-together`: rúbrica y cableado de constructores | ⬜ Pendiente |
