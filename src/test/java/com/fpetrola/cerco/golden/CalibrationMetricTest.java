@@ -1,11 +1,17 @@
 package com.fpetrola.cerco.golden;
 
+import com.fpetrola.cerco.engine.Feed;
+import com.fpetrola.cerco.engine.Generated;
+import com.fpetrola.cerco.engine.Parser;
 import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.engine.Survey;
 import com.fpetrola.cerco.engine.Survey.Surveyed;
 import com.fpetrola.cerco.model.Finding;
+import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
+import com.fpetrola.cerco.project.Declared;
+import com.fpetrola.cerco.project.Project;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCatalog;
 import java.io.IOException;
@@ -18,6 +24,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -56,6 +63,44 @@ class CalibrationMetricTest {
       counts.append('\n');
     }
     System.out.print(counts);
+  }
+
+  /**
+   * F4 of the calibration, measured without touching the rule: for each finding of the form (a) of
+   * primitive-where-type-exists, how many parts the run has against the fields of the type it names, and whether the
+   * type is a record or hands down nothing but accessors. Writes {@code <project>/coverage.txt}, a line per finding:
+   * {@code key TAB parts/fields TAB record TAB hollow TAB v1 TAB v2 TAB v3}, where v1 is the run covers every field,
+   * v2 every field but one, v3 the type is a record or hollow.
+   */
+  @Test
+  void coverageOfTheRunsOfEachProject() throws IOException {
+    Path out = Path.of(System.getProperty("cerco.calibration.out", "target/calibration"));
+    List<Rule> rules = new RuleCatalog(Settings.DEFAULTS).toSurvey(List.of("primitive-where-type-exists"));
+    for (Path root : roots()) {
+      Map<String, List<SourceFile>> modules = modules(root, "src/main/java");
+      Project project = new Project();
+      new Feed(new Parser(), new Generated()).each(modules.values().stream().flatMap(List::stream).toList(),
+          project::learn);
+      project.markWhole();
+      List<String> lines = new Survey(rules).take(modules, sources(root, "src/test/java")).stream()
+          .flatMap(module -> module.of("primitive-where-type-exists").stream())
+          .filter(finding -> finding.reading().filter(reading -> reading.model() == MissingModel
+              .CONCEPT_WITHOUT_A_CLASS).isPresent()).map(finding -> coverage(finding, project)).sorted().toList();
+      Files.createDirectories(out.resolve(name(root)));
+      Files.write(out.resolve(name(root)).resolve("coverage.txt"), lines);
+    }
+  }
+
+  private String coverage(Finding finding, Project project) {
+    String text = finding.key().text();
+    Declared type = project.everything().stream().filter(one -> one.qualified().equals(text.substring(text
+        .lastIndexOf('|') + 1))).findFirst().orElseThrow();
+    String run = finding.detail().substring(1, finding.detail().indexOf('`', 1));
+    long parts = type.fields().keySet().stream().filter(name -> Pattern.compile("(^|\\s)" + Pattern.quote(name)
+        + "(,|$)").matcher(run).find()).count();
+    int fields = type.fields().size();
+    return String.join("\t", text, parts + "/" + fields, "" + type.isRecord(), "" + type.hollow(), "" + (parts
+        == fields), "" + (parts >= fields - 1), "" + (type.isRecord() || type.hollow()));
   }
 
   private String line(Finding finding) {

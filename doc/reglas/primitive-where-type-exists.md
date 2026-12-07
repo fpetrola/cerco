@@ -124,3 +124,31 @@ ni entra: en chuin 6 lugares cambian `MoveWindow` por `TextSize` (`Toolkit.scree
 `Toolkit.scrollPanel`, `ScrollPanel.scroll`, `TextScrollPanel.scroll`, `TextToolkit.screen`, `Demo.run`): los 6
 juzgados mejores. En los otros cuatro proyectos, sin cambios; `parameters-travel-together`, sin diff.
 
+**F4, variantes de cobertura** (medidas sin tocar la regla, `CalibrationMetricTest.coverageOfTheRunsOfEachProject`,
+`/home/fernando/detodo/cerco-sondas/calibracion/f4-variantes/<proyecto>/coverage.txt`), sobre los hallazgos de (a)
+después de F3. Cuántos quedan con cada variante: (v1) la corrida cubre todos los campos del tipo; (v2) todos menos
+uno; (v3) el tipo es un récord o solo hereda accesores.
+
+| proyecto | (a) tras F3 | v1 | v2 | v3 |
+|---|---|---|---|---|
+| cerco | 11 | 5 | 7 | 6 |
+| chuin | 31 | 15 | 25 | 15 |
+| guia | 22 | 1 | 9 | 10 |
+| oozx emulator | 38 | 2 | 5 | 12 |
+| oozx machine | 36 | 14 | 28 | 6 |
+| **total** | 138 | 37 | 74 | 49 |
+
+Sitios de la muestra: `Toolkit.area` (4/4), `Toolkit.point`, `Screen.write`, `Toolkit.screen` (2/2, récords)
+quedan con las tres. `Text.add` → `Word` (verdadero, 2 de 3 campos, clase con operaciones) **sale con v1 y v3**.
+`Desktop.bind` → `TextStatusItem` (discutible, 2/3, clase) sale con v1 y v3; `Template.text` →
+`OwedLedger.Entry` (discutible, 2/3, récord) sale solo con v1. Con v2 no sale ningún sitio de la muestra. Los dos
+casos de §3 (`Decision decision, Project project` → `At`; `Register flag, Register r, Memory memory` →
+`DefaultInstructionFactory`) ya no están desde F2.
+
+v1 y v3 pierden un "queda" (`Text.add`): no cumplen C2. v2 es la única que no pierde ninguno: saca 64 líneas, todas
+fuera de la muestra; de las 10 primeras del orden (cerco `Exemption.covers` → `Finding` 2/7, `Project.answerOf` →
+`RepeatedStatements.Site`, `ExplainText.render` → `AutopsyDebt`, `Vocabulary.onlyIn` → `ReachedThrough.Site`;
+chuin `Toolkit.console` → `TextConsole` 2/6, cinco `highlight` / `paint(Screen, int, int, …)` → `Painter` 3/18;
+nada de guia ni oozx entra en las 10) se juzgaron 6 falsas y 4 discutibles (`Exemption.covers`, `Toolkit.console` y
+dos de `Painter`), ninguna verdadera.
+
