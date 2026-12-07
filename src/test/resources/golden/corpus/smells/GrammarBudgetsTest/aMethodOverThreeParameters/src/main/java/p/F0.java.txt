@@ -1,0 +1,1 @@
+package p; class A { A(int a, int b, int c, int d) {} void f(int a, int b, int c, int d) {} void g(int a, int b, int c) {} }
