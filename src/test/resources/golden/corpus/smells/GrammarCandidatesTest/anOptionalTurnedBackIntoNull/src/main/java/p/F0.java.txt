@@ -1,0 +1,1 @@
+package p; import java.util.*; class A { String f(Optional<String> o) { return o.orElse(null); } }

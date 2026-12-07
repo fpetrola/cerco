@@ -46,4 +46,50 @@ class GrammarCandidatesTest {
             + " } class Hammer extends Tool { }");
     assertEquals(List.of(), found);
   }
+
+  private List<String> keys(Rule rule, String source) {
+    return new WholeProjectTrial().of(rule, List.of(snippets.parse("src/main/java/p/F0.java", source))).stream()
+        .map(found -> found.key().text()).toList();
+  }
+
+  @Test
+  void anOptionalAskedAndThenTaken() {
+    List<String> found = details(new OptionalAsked(),
+        "package p; import java.util.*; class A { Optional<String> name;"
+            + " String f(Optional<String> o) { if (o.isPresent()) { return o.get(); } return \"\"; }"
+            + " String g(Optional<String> o) { if (o.isEmpty()) { return \"\"; } return o.orElseThrow(); }"
+            + " String h(List<String> list) { if (list.isEmpty()) { return \"\"; } return list.get(0); }"
+            + " String i(Optional<String> o) { return o.map(String::trim).orElseGet(() -> \"\"); }"
+            + " boolean j() { return name.isPresent(); } }");
+    assertEquals(List.of("`o` is asked whether it is there and then taken, in p.A.f(Optional)",
+        "`o` is asked whether it is there and then taken, in p.A.g(Optional)"), found);
+    assertEquals("src/main/java/p/F0.java|p.A.f(Optional)|o", keys(new OptionalAsked(),
+        "package p; import java.util.*; class A { String f(Optional<String> o) { if (o.isPresent()) {"
+            + " return o.get(); } return null; } }").get(0));
+  }
+
+  @Test
+  void anOptionalTurnedBackIntoNull() {
+    List<String> found = details(new OptionalToNull(),
+        "package p; import java.util.*; class A { String f(Optional<String> o) { return o.orElse(null); }"
+            + " String g(Optional<String> o) { return o.orElse(\"\"); } }");
+    assertEquals(List.of("`o.orElse(null)` turns the absence back into null, in p.A.f(Optional)"), found);
+    assertEquals(List.of("src/main/java/p/F0.java|p.A.f(Optional)|orElse(null)"), keys(new OptionalToNull(),
+        "package p; import java.util.*; class A { String f(Optional<String> o) { return o.orElse(null); } }"));
+  }
+
+  @Test
+  void aSentinelReturnedAlongsideTheAnswer() {
+    List<String> found = details(new SentinelReturned(),
+        "package p; import java.util.*; class A { int find(int[] xs, int x) { for (int i = 0; i < xs.length; i++) {"
+            + " if (xs[i] == x) { return i; } } return -1; }"
+            + " String label(int x) { if (x > 0) { return \"+\" + x; } return \"\"; }"
+            + " int none() { return -1; } int zero(int x) { if (x > 0) { return x; } return 0; }"
+            + " String kept(Optional<String> o) { return o.orElse(\"\"); }"
+            + " long far(long x) { return x > 9 ? x : -1L; } }");
+    assertEquals(List.of("p.A.find(int[], int) answers -1 when it has no answer, and an answer otherwise",
+        "p.A.label(int) answers \"\" when it has no answer, and an answer otherwise"), found);
+    assertEquals(List.of("src/main/java/p/F0.java|p.A.f(int)|-1"), keys(new SentinelReturned(),
+        "package p; class A { int f(int x) { if (x > 0) { return x; } return -1; } }"));
+  }
 }

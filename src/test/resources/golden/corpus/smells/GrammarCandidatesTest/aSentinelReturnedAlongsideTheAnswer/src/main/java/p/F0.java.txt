@@ -1,0 +1,1 @@
+package p; class A { int find(int[] xs, int x) { for (int i = 0; i < xs.length; i++) { if (xs[i] == x) { return i; } } return -1; } String label(int x) { if (x > 0) { return "+" + x; } return ""; } }

@@ -874,6 +874,42 @@ id: refused-in-the-root
   perFile: false
   baselined: true
 
+id: optional-asked
+  principle: an absence is decided where it is born, not asked about by whoever receives it
+  description: a method asks an Optional whether it is there and then takes it with get() or orElseThrow(): the Optional is used as a nullable reference with extra steps
+  remedy: say what happens in each case where the Optional is: map, orElseGet, ifPresentOrElse, or or
+  hypothesis: variation-as-data
+    when: whether there is an answer is decided by whoever receives it
+    then: decide where the absence is born: map / orElseGet / ifPresentOrElse on the Optional, or an object for the case of no answer
+  notAFix: another of the three: an Optional asked and taken, an Optional turned back into null, a value that means none; or a boolean found carried next to the value
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: optional-to-null
+  principle: an absence is decided where it is born, not handed on as null
+  description: orElse(null) turns an Optional back into a reference that may be null: whoever gets it must check, and the type no longer says so
+  remedy: decide here what no answer means (orElseGet, ifPresentOrElse, map), or hand on the Optional itself
+  hypothesis: variation-as-data
+    when: whether there is an answer is decided by whoever receives it
+    then: decide where the absence is born: map / orElseGet / ifPresentOrElse on the Optional, or an object for the case of no answer
+  notAFix: another of the three: an Optional asked and taken, an Optional turned back into null, a value that means none; or a boolean found carried next to the value
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: sentinel-returned
+  principle: an absence is decided where it is born, not encoded as a value of the answer's type
+  description: a method answers -1 (or another negative literal) or "" when it has no answer and a real value otherwise: every caller must know the sentinel and test for it
+  remedy: answer an Optional, or take what to do when there is no answer (a default, a callback), or give the case of no answer an object of its own
+  hypothesis: variation-as-data
+    when: whether there is an answer is decided by whoever receives it
+    then: decide where the absence is born: map / orElseGet / ifPresentOrElse on the Optional, or an object for the case of no answer
+  notAFix: another of the three: an Optional asked and taken, an Optional turned back into null, a value that means none; or a boolean found carried next to the value
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
 id: middle-man
   principle: a class earns its place by what it does, not by standing in front of another
   description: every method of a class, 3 or more of them, only passes the call on to one same field: the class adds a name and a hop, and no behaviour

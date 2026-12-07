@@ -14,7 +14,8 @@ public final class CandidateCatalog {
     return List.of(new ConstantArgument(), new StaticFilledByInstance(), new UnusedMember(),
         new HierarchyAskedFromOutside(), new SetFromOutside(),
         new UnpackedAtTheCall(), new SaidInTwoCalls(), new OneAndMany(), new ToldOneByOne(),
-        new OverriddenToNothing(), new RefusedInTheRoot(), new MiddleMan(), new DispatchByKey(), new WalkedByTheVisitor(),
+        new OverriddenToNothing(), new RefusedInTheRoot(), new OptionalAsked(), new OptionalToNull(),
+        new SentinelReturned(), new MiddleMan(), new DispatchByKey(), new WalkedByTheVisitor(),
         new MethodStatements(), new MethodParameters(), new MethodDecisions(), new MethodNesting(), new TypeFields(),
         new TypeMethods());
   }

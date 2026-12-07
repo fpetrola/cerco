@@ -1,0 +1,1 @@
+package p; import java.util.*; class A { Optional<String> name; String f(Optional<String> o) { if (o.isPresent()) { return o.get(); } return ""; } String g(Optional<String> o) { if (o.isEmpty()) { return ""; } return o.orElseThrow(); } }
