@@ -1057,6 +1057,21 @@ id: total-visitor
   perFile: false
   baselined: true
 
+id: concept-as-primitive
+  principle: a concept of the domain has a type: it does not travel as a primitive
+  description: a String, int or long of one same name travels in 4 or more non-private signatures of 3 or more types
+  remedy: give the concept a type, with what is done on it, and take it in the signatures
+  hypothesis: value-without-a-type
+    when: the project already declares a type named after the concept
+    then: take that type in each signature instead of the primitive, and move onto it what is done on the primitive
+  hypothesis: value-without-a-type
+    when: no type of the project is named after the concept
+    then: Introduce Value Object: a type for the concept, with the operations done on it, taken in each signature
+  notAFix: a type that only keeps the primitive and hands it back, the type created while the primitive is still passed, or the parameter renamed
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
 id: sealed-surface
   principle: design is agreed before it is built: what one object can ask of another was signed by a person
   description: a type or member that others can use (promises) and that the sealed surface of its module does not have

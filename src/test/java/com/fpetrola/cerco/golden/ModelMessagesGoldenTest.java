@@ -27,6 +27,7 @@ import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.SourceFile;
 import com.fpetrola.cerco.report.ConsoleReport;
 import com.fpetrola.cerco.report.Summary;
+import com.fpetrola.cerco.rules.ConceptAsPrimitive;
 import com.fpetrola.cerco.rules.FamilyAskedHasOperation;
 import com.fpetrola.cerco.rules.HierarchyAskedFromOutside;
 import com.fpetrola.cerco.rules.Rule;
@@ -77,7 +78,15 @@ class ModelMessagesGoldenTest {
                 + " class Square implements Shape { public void accept(Look l) { l.visit(this); } }"
                 + " class Star implements Shape { public void accept(Look l) { l.visit(this); } }",
             "src/main/java/p/Look.java", "package p; interface Look { void visit(Round r);"
-                + " default void visit(Square s) {} default void visit(Star s) {} }")));
+                + " default void visit(Square s) {} default void visit(Star s) {} }")),
+        new Case(new ConceptAsPrimitive(), Map.of(
+            "src/main/java/p/Gate.java", "package p; class Gate { public void judge(String rule, int limit) {"
+                + " System.out.println(rule + limit); } void keep(String rule) { if (rule.isEmpty()) { return; } } }",
+            "src/main/java/p/Ledger.java", "package p; class Ledger { Ledger(String rule) { }"
+                + " void count(String rule) { } }",
+            "src/main/java/p/Report.java", "package p; class Report { void show(String rule) {"
+                + " System.out.println(\"[\" + rule + \"]\"); } }",
+            "src/main/java/p/Rule.java", "package p; record Rule(String id, int weight) {}")));
   }
 
   private String message(Case one) {

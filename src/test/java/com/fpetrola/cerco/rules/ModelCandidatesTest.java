@@ -135,4 +135,62 @@ class ModelCandidatesTest {
     assertEquals(List.of(), found(new OverriddenToNothing(), VISITED, source));
     assertEquals(List.of(), found(new RefusedInTheRoot(), VISITED, source));
   }
+
+  static final String RULES = "package p; class Gate { public void judge(String rule, int limit) {"
+      + " System.out.println(rule + limit); } void keep(String rule) { if (rule.isEmpty() || rule.equals(\"x\")) {"
+      + " return; } } } class Ledger { Ledger(String rule) { } void count(String rule) { } }"
+      + " class Report { void show(String rule) { System.out.println(\"[\" + rule + \"]\"); } }";
+
+  @Test
+  void aConceptInFourSignaturesOfThreeTypesIsOneFindingPerSignature() {
+    List<Finding> found = found(new ConceptAsPrimitive(), RULES);
+    assertEquals(5, found.size(), found.toString());
+    assertEquals("src/main/java/p/F0.java|p.Gate.judge(String, int)|String rule", found.get(0).key().text());
+    assertEquals("`String rule` in p.Gate.judge(String, int): it travels in 5 signatures of 3 types, and 2"
+        + " operations are done on it", found.get(0).detail());
+    assertEquals("`String rule` travels in 5 signatures; `Rule` (a suggested name)",
+        found.get(0).reading().orElseThrow().because());
+  }
+
+  @Test
+  void whenTheTypeExistsTheReadingNamesItWithItsSignature() {
+    List<Finding> found = found(new ConceptAsPrimitive(), RULES, "package p; record Rule(String id, int weight) {}");
+    assertEquals("`String rule` travels in 5 signatures; `Rule(String id, int weight)` already exists: take it there",
+        found.get(0).reading().orElseThrow().because());
+  }
+
+  @Test
+  void threeSignaturesTwoTypesPrivateOverridesGenericNamesAndOtherTypesAreNoFinding() {
+    assertEquals(List.of(), found(new ConceptAsPrimitive(), "package p; class A { void a(String rule) { }"
+        + " void b(String rule) { } } class B { void c(String rule) { } void d(String rule) { } }"));
+    assertEquals(List.of(), found(new ConceptAsPrimitive(), "package p; class A { void a(String rule) { } }"
+        + " class B { void c(String rule) { } } class C { private void d(String rule) { }"
+        + " @Override public String toString() { return \"\"; } } interface I { void e(String rule); }"
+        + " class D implements I { @Override public void e(String rule) { } }"));
+    assertEquals(List.of(), found(new ConceptAsPrimitive(), RULES.replace("rule", "value")));
+    assertEquals(List.of(), found(new ConceptAsPrimitive(), RULES.replace("String rule", "Object rule")));
+  }
+
+  /** Way out: create the type and keep passing the primitive. Still red, and the reading names the type. */
+  @Test
+  void theTypeCreatedButThePrimitiveStillPassedIsStillRed() {
+    assertEquals(5, found(new ConceptAsPrimitive(), RULES, "package p; final class Rule { private final String text;"
+        + " Rule(String text) { this.text = text; } }").size());
+  }
+
+  /**
+   * Way out: a mute record that only keeps the primitive, taken apart in each body. Not this rule's, nor
+   * data-without-behaviour's; method-ignores-its-object (candidate) sees the methods that take it apart when they
+   * use nothing of their own object.
+   */
+  @Test
+  void aMuteRecordTakenApartInEachBodyFallsToMethodIgnoresItsObject() {
+    String source = "package p; record Rule(String text) {} class Gate { public void judge(Rule rule, int limit) {"
+        + " System.out.println(rule.text() + limit); } void keep(Rule rule) { if (rule.text().isEmpty()) { return; } } }"
+        + " class Ledger { Ledger(Rule rule) { } void count(Rule rule) { System.out.println(rule.text().length()); } }"
+        + " class Report { void show(Rule rule) { System.out.println(\"[\" + rule.text() + \"]\"); } }";
+    assertEquals(List.of(), found(new ConceptAsPrimitive(), source));
+    assertEquals(List.of(), found(new DataWithoutBehaviour(), source));
+    assertEquals(3, found(new MethodIgnoresItsObject(), source).size());
+  }
 }

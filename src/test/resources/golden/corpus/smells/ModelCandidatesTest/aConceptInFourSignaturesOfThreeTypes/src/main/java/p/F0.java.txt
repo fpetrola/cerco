@@ -1,0 +1,1 @@
+package p; class Gate { public void judge(String rule, int limit) { System.out.println(rule + limit); } void keep(String rule) { if (rule.isEmpty() || rule.equals("x")) { return; } } } class Ledger { Ledger(String rule) { } void count(String rule) { } } class Report { void show(String rule) { System.out.println("[" + rule + "]"); } }

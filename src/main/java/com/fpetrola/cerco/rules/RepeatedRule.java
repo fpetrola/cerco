@@ -38,6 +38,11 @@ public abstract class RepeatedRule<S extends Place> extends PlacesRule<S> {
     return true;
   }
 
+  /** Whether the places sharing one thing are enough besides their members; by default they are. */
+  protected boolean enough(Shared<S> shared) {
+    return true;
+  }
+
   /** A finding at a place, keyed under its file and member as the baseline remembers it. */
   protected Finding finding(S place, String detail, String... spot) {
     return place.finding(id(), detail, spot);
@@ -51,8 +56,8 @@ public abstract class RepeatedRule<S extends Place> extends PlacesRule<S> {
     List<Finding> findings = new ArrayList<>();
     same.forEach((what, sharing) -> {
       int asking = sharing.stream().map(Place::member).collect(Collectors.toSet()).size();
-      if (asking >= members) {
-        Shared<S> shared = new Shared<>(what, sharing, asking);
+      Shared<S> shared = new Shared<>(what, sharing, asking);
+      if (asking >= members && enough(shared)) {
         sharing.forEach(place -> findings.add(found(place, shared, project)));
       }
     });
