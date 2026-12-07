@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -364,5 +365,28 @@ class EngineTest {
     Outcome again = engine.run(whole(root));
     assertTrue(again.green(), again.toString());
     assertEquals(1, again.exempted().size());
+  }
+
+  private String withMethods(int count) {
+    StringBuilder methods = new StringBuilder("package p; class Wide { private int kept;");
+    for (int i = 0; i < count; i++) {
+      methods.append(" int m").append(i).append("() { return kept + ").append(i).append("; }");
+    }
+    return methods.append(" }").toString();
+  }
+
+  @Test
+  void aProjectCeilingIsLoweredOnlyByAFullRun(@TempDir Path root) throws IOException {
+    Path wide = write(root, "Wide.java", withMethods(63));
+    Engine engine = new Workspace(new Layout(root), Settings.DEFAULTS, "1.0", clock).engine();
+    engine.freeze(whole(root));
+    assertEquals(Map.of("src/main/java/p/Wide.java|p.Wide", 63), store(root).ceilinged("type-methods", 60).frozen());
+    Files.writeString(wide, withMethods(61));
+    Outcome partial = engine.run(new PartialScope("quick", List.of(new SourceFile(root, wide))));
+    assertTrue(partial.green(), partial.toString());
+    assertEquals(Map.of("src/main/java/p/Wide.java|p.Wide", 63), store(root).ceilinged("type-methods", 60).frozen());
+    Outcome full = engine.run(whole(root));
+    assertTrue(full.green(), full.toString());
+    assertEquals(Map.of("src/main/java/p/Wide.java|p.Wide", 61), store(root).ceilinged("type-methods", 60).frozen());
   }
 }

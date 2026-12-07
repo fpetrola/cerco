@@ -5,7 +5,7 @@ import com.fpetrola.cerco.model.MissingModel;
 
 /** method-parameters: a ceiling of the OOP grammar, candidate. Methods only: a constructor is measured apart. */
 public final class MethodParameters extends GrammarCeiling {
-  private static final int CEILING = 3;
+  private static final int CEILING = 4;
 
   public MethodParameters() {
     super(said(CEILING), CEILING,

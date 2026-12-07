@@ -44,7 +44,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -66,12 +70,19 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/self
@@ -160,7 +171,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -182,12 +197,19 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/self
@@ -276,7 +298,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -298,12 +324,19 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/self

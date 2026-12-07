@@ -1,0 +1,49 @@
+method-decisions src/main/java/com/fpetrola/cerco/baseline/CeilingLedger.java|com.fpetrola.cerco.baseline.CeilingLedger.reconcile(Harvest, Retention, BiConsumer)
+method-statements src/main/java/com/fpetrola/cerco/baseline/CeilingReconciler.java|com.fpetrola.cerco.baseline.CeilingReconciler.reconcile(List, Map, Set, Map)
+method-decisions src/main/java/com/fpetrola/cerco/baseline/CeilingReconciler.java|com.fpetrola.cerco.baseline.CeilingReconciler.reconcile(List, Map, Set, Map)
+method-statements src/main/java/com/fpetrola/cerco/baseline/Reconciler.java|com.fpetrola.cerco.baseline.Reconciler.reconcile(Multiset, Set, List, Multiset, Narrowing)
+method-parameters src/main/java/com/fpetrola/cerco/baseline/Reconciler.java|com.fpetrola.cerco.baseline.Reconciler.reconcile(Multiset, Set, List, Multiset, Narrowing)
+method-statements src/main/java/com/fpetrola/cerco/engine/Engine.java|com.fpetrola.cerco.engine.Engine.run(Scope)
+type-fields src/main/java/com/fpetrola/cerco/engine/Outcome.java|com.fpetrola.cerco.engine.Outcome
+optional-asked src/main/java/com/fpetrola/cerco/engine/Parser.java|com.fpetrola.cerco.engine.Parser.parse(SourceFile, String)|unit
+method-statements src/main/java/com/fpetrola/cerco/engine/Survey.java|com.fpetrola.cerco.engine.Survey.take(Map, List)
+method-parameters src/main/java/com/fpetrola/cerco/exemptions/Exempting.java|com.fpetrola.cerco.exemptions.Exempting.judge(Exemption, int, Unused, List, List)
+method-decisions src/main/java/com/fpetrola/cerco/hooks/ShellCommand.java|com.fpetrola.cerco.hooks.ShellCommand.writesWhole(String)
+method-decisions src/main/java/com/fpetrola/cerco/hooks/ShellCommand.java|com.fpetrola.cerco.hooks.ShellCommand.writesTo(String)
+method-statements src/main/java/com/fpetrola/cerco/json/JsonParser.java|com.fpetrola.cerco.json.JsonParser.object()
+method-decisions src/main/java/com/fpetrola/cerco/json/JsonQuote.java|com.fpetrola.cerco.json.JsonQuote.escaped(char)
+optional-asked src/main/java/com/fpetrola/cerco/maven/AbstractCercoMojo.java|com.fpetrola.cerco.maven.AbstractCercoMojo.gate(Scope)|refusal
+optional-asked src/main/java/com/fpetrola/cerco/maven/QuickMojo.java|com.fpetrola.cerco.maven.QuickMojo.run()|scope
+optional-asked src/main/java/com/fpetrola/cerco/measure/NameScope.java|com.fpetrola.cerco.measure.NameScope.packaged(NameExpr)|above
+type-fields src/main/java/com/fpetrola/cerco/model/Settings.java|com.fpetrola.cerco.model.Settings
+method-parameters src/main/java/com/fpetrola/cerco/project/Declarations.java|com.fpetrola.cerco.project.Declarations.Members.of(TypeDeclaration, Kind, List, String, String)
+optional-asked src/main/java/com/fpetrola/cerco/project/Declarations.java|com.fpetrola.cerco.project.Declarations.top(TypeDeclaration)|above
+type-fields src/main/java/com/fpetrola/cerco/project/Declared.java|com.fpetrola.cerco.project.Declared
+optional-asked src/main/java/com/fpetrola/cerco/project/Names.java|com.fpetrola.cerco.project.Names.field(Node, String)|around
+method-decisions src/main/java/com/fpetrola/cerco/report/Summary.java|com.fpetrola.cerco.report.Summary.parts()
+method-statements src/main/java/com/fpetrola/cerco/report/SurveyReport.java|com.fpetrola.cerco.report.SurveyReport.render(List)
+optional-asked src/main/java/com/fpetrola/cerco/rules/AskThenTell.java|com.fpetrola.cerco.rules.AskThenTell.setters(IfStmt, MethodCallExpr)|named
+optional-to-null src/main/java/com/fpetrola/cerco/rules/ConditionalChain.java|com.fpetrola.cerco.rules.ConditionalChain.branches(IfStmt)|orElse(null)
+method-decisions src/main/java/com/fpetrola/cerco/rules/ConstantHolder.java|com.fpetrola.cerco.rules.ConstantHolder.isConstantHolder(ClassOrInterfaceDeclaration)
+optional-asked src/main/java/com/fpetrola/cerco/rules/DecisionReader.java|com.fpetrola.cerco.rules.DecisionReader.ofChain(Finding, IfStmt)|arm
+method-parameters src/main/java/com/fpetrola/cerco/rules/DecisionReader.java|com.fpetrola.cerco.rules.DecisionReader.decision(Finding, Node, Optional, List, Effect)
+optional-to-null src/main/java/com/fpetrola/cerco/rules/EnumDecidedOutside.java|com.fpetrola.cerco.rules.EnumDecidedOutside.cases(Node)|orElse(null)
+method-decisions src/main/java/com/fpetrola/cerco/rules/EnumDecidedOutside.java|com.fpetrola.cerco.rules.EnumDecidedOutside.constants(BinaryExpr)
+optional-asked src/main/java/com/fpetrola/cerco/rules/EnumDecidedOutside.java|com.fpetrola.cerco.rules.EnumDecidedOutside.constants(BinaryExpr)|constant
+method-parameters src/main/java/com/fpetrola/cerco/rules/HierarchyAskedFromOutside.java|com.fpetrola.cerco.rules.HierarchyAskedFromOutside.keep(ParsedFile, Node, Type, String, List)
+method-decisions src/main/java/com/fpetrola/cerco/rules/KeptByIndex.java|com.fpetrola.cerco.rules.KeptByIndex.indexes(MethodDeclaration, Set)
+method-decisions src/main/java/com/fpetrola/cerco/rules/MutableStaticField.java|com.fpetrola.cerco.rules.MutableStaticField.sites(ParsedFile, CompilationUnit)
+method-decisions src/main/java/com/fpetrola/cerco/rules/PluralName.java|com.fpetrola.cerco.rules.PluralName.signals(TypeDeclaration)
+method-decisions src/main/java/com/fpetrola/cerco/rules/PropertyShuffle.java|com.fpetrola.cerco.rules.PropertyShuffle.shuffles(MethodCallExpr)
+method-statements src/main/java/com/fpetrola/cerco/rules/RepeatedStatements.java|com.fpetrola.cerco.rules.RepeatedStatements.gather(ParsedFile, CompilationUnit, Seen)
+optional-to-null src/main/java/com/fpetrola/cerco/rules/SetFromOutside.java|com.fpetrola.cerco.rules.SetFromOutside.gather(ParsedFile, CompilationUnit, Gathered)|orElse(null)
+optional-asked src/main/java/com/fpetrola/cerco/rules/ToldOneByOne.java|com.fpetrola.cerco.rules.ToldOneByOne.run(List, int)|first
+optional-asked src/main/java/com/fpetrola/cerco/rules/TypeTestReader.java|com.fpetrola.cerco.rules.TypeTestReader.source(MethodCallExpr)|before
+method-parameters src/main/java/com/fpetrola/cerco/rules/UnpackedAtTheCall.java|com.fpetrola.cerco.rules.UnpackedAtTheCall.unpacked(ParsedFile, Node, String, NodeList, Names)
+method-parameters src/main/java/com/fpetrola/cerco/rules/UnpromisedMember.java|com.fpetrola.cerco.rules.UnpromisedMember.method(ParsedFile, String, MethodDeclaration, List, ModulePath, List, List, List)
+method-decisions src/main/java/com/fpetrola/cerco/rules/UnpromisedMember.java|com.fpetrola.cerco.rules.UnpromisedMember.borrows(CompilationUnit, TypeDeclaration)
+method-decisions src/main/java/com/fpetrola/cerco/rules/UnusedMember.java|com.fpetrola.cerco.rules.UnusedMember.gather(ParsedFile, CompilationUnit, Seen)
+method-parameters src/main/java/com/fpetrola/cerco/surface/Offered.java|com.fpetrola.cerco.surface.Offered.callable(Host, String, CallableDeclaration, Optional, MemberKind)
+method-statements src/main/java/com/fpetrola/cerco/surface/SealFile.java|com.fpetrola.cerco.surface.SealFile.write(ModulePath, Set)
+method-decisions src/main/java/com/fpetrola/cerco/surface/SealFile.java|com.fpetrola.cerco.surface.SealFile.write(ModulePath, Set)
+method-decisions src/main/java/com/fpetrola/cerco/surface/Signature.java|com.fpetrola.cerco.surface.Signature.generics()

@@ -8,7 +8,7 @@ import com.fpetrola.cerco.model.MissingModel;
  * block; else if goes no deeper.
  */
 public final class MethodNesting extends GrammarCeiling {
-  private static final int CEILING = 2;
+  private static final int CEILING = 3;
 
   public MethodNesting() {
     super(said(CEILING), CEILING,

@@ -1,5 +1,5 @@
 ################ freeze
---- frozen: 4
+--- frozen: 6
 --- tree
 === .cerco/sealed/baseline/digests
 e23b0bb14cf87b6eaed4013ce7715f6a8a8612915d1aee86d7c1f45f4b4bb763	src/main/java/p/A.java
@@ -27,7 +27,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -49,17 +53,27 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
@@ -69,9 +83,12 @@ walked-from-outside
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 7e175f7747c081334d70116929e74a6684d0d51f29538ec885b4cdf6cefaea64	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	src/main/java/p/Big.java|p.Big
 ################ a full run, nothing changed
 --- report
-cerco GREEN: 0 new finding(s) in reactor (4 files, 4 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
+cerco GREEN: 0 new finding(s) in reactor (4 files, 6 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
 --- awaiting signature: 0
 --- tree
 === .cerco/sealed/baseline/digests
@@ -100,7 +117,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -122,17 +143,27 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
@@ -142,9 +173,12 @@ walked-from-outside
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 7e175f7747c081334d70116929e74a6684d0d51f29538ec885b4cdf6cefaea64	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	src/main/java/p/Big.java|p.Big
 ################ a new finding
 --- report
-cerco RED: 1 new finding(s) in reactor (4 files, 4 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
+cerco RED: 1 new finding(s) in reactor (4 files, 6 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
 
 [no-switch] 1 new
   principle: polymorphism: each case is a type that knows its own behaviour
@@ -189,7 +223,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -211,17 +249,27 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
@@ -231,9 +279,12 @@ walked-from-outside
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 a0867aa608509b349866abd761c44f28754d985ea2a4def27c41933c9dacad83	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	src/main/java/p/Big.java|p.Big
 ################ a frozen finding fixed
 --- report
-cerco RED: 0 new finding(s) in reactor (4 files, 3 frozen, 1 solved, 0 exempted, 1 autopsy(ies) owed, 0 problem(s), <millis> ms)
+cerco RED: 0 new finding(s) in reactor (4 files, 5 frozen, 1 solved, 0 exempted, 1 autopsy(ies) owed, 0 problem(s), <millis> ms)
 
 [autopsy] 1 owed
   Findings went away: the symptom is gone, the cause is not understood yet. Fill each form below: the
@@ -338,7 +389,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -360,23 +415,36 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 3cb1110b2bc5d954a881db282866cb591c0f5e662437ca780c42554022b0005e	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	src/main/java/p/Big.java|p.Big
 ################ a run over the fixed file
 --- report
 cerco RED: 0 new finding(s) in quick (1 files, 0 frozen, 0 solved, 0 exempted, 1 autopsy(ies) owed, 0 problem(s), <millis> ms)
@@ -484,7 +552,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -506,23 +578,36 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 3cb1110b2bc5d954a881db282866cb591c0f5e662437ca780c42554022b0005e	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	src/main/java/p/Big.java|p.Big
 ################ a file moved to another module, its ceilings with it
 --- report
 cerco RED: 0 new finding(s) in reactor (4 files, 1 frozen, 0 solved, 0 exempted, 1 autopsy(ies) owed, 0 problem(s), <millis> ms)
@@ -630,7 +715,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -652,23 +741,36 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	m2/src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	m2/src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 8728bcd64aea947f8e98a63a89cb017f3953cb0a96a17aa5c7ad5ec61a4d854a	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	m2/src/main/java/p/Big.java|p.Big
 ################ a rule that arrived after the freeze, over one file
 --- report
 cerco RED: 0 new finding(s) in quick (1 files, 0 frozen, 0 solved, 0 exempted, 1 autopsy(ies) owed, 0 problem(s), <millis> ms)
@@ -778,7 +880,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cloned-methods
 no-conditional-chain
@@ -799,23 +905,36 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	m2/src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	m2/src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 8728bcd64aea947f8e98a63a89cb017f3953cb0a96a17aa5c7ad5ec61a4d854a	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	m2/src/main/java/p/Big.java|p.Big
 ################ a rule that arrived after the freeze, over the project
 --- report
-cerco RED: 0 new finding(s) in reactor (4 files, 3 frozen, 0 solved, 0 exempted, 1 autopsy(ies) owed, 0 problem(s), <millis> ms)
+cerco RED: 0 new finding(s) in reactor (4 files, 5 frozen, 0 solved, 0 exempted, 1 autopsy(ies) owed, 0 problem(s), <millis> ms)
 
 [autopsy] 1 owed
   Findings went away: the symptom is gone, the cause is not understood yet. Fill each form below: the
@@ -922,7 +1041,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -944,26 +1067,39 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	m2/src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	m2/src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 8728bcd64aea947f8e98a63a89cb017f3953cb0a96a17aa5c7ad5ec61a4d854a	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	m2/src/main/java/p/Big.java|p.Big
 ################ the autopsy filled
 --- report
-cerco GREEN: 0 new finding(s) in reactor (4 files, 3 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
+cerco GREEN: 0 new finding(s) in reactor (4 files, 5 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
 --- awaiting signature: 0
 --- tree
 === .cerco/autopsies/2026-11-09-no-switch.md
@@ -1029,7 +1165,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -1051,26 +1191,39 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	m2/src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	m2/src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 8728bcd64aea947f8e98a63a89cb017f3953cb0a96a17aa5c7ad5ec61a4d854a	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	m2/src/main/java/p/Big.java|p.Big
 ################ an exemption not signed
 --- report
-cerco RED: 1 new finding(s) in reactor (4 files, 3 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 1 problem(s), <millis> ms)
+cerco RED: 1 new finding(s) in reactor (4 files, 5 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 1 problem(s), <millis> ms)
 
 [no-switch] 1 new
   principle: polymorphism: each case is a type that knows its own behaviour
@@ -1155,7 +1308,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -1177,23 +1334,36 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	m2/src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	m2/src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 21c2118ca009a201f22eeb35e5fd925e8f1b67a8476cd654f5130c112f227945	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	m2/src/main/java/p/Big.java|p.Big
 === .cerco/sealed/exemptions.yaml
 exemptions:
   - rule: no-switch
@@ -1203,7 +1373,7 @@ exemptions:
     until: 2027-01-01
 ################ the exemption signed
 --- report
-cerco GREEN: 0 new finding(s) in reactor (4 files, 3 frozen, 0 solved, 1 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
+cerco GREEN: 0 new finding(s) in reactor (4 files, 5 frozen, 0 solved, 1 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
 notes:
   - #1 no-switch on src/main/java/p/B.java, until 2027-01-01 (decision: a human decided the switch stays here, and said so): covers 1, expires in 53 days (2027-01-01)
 --- awaiting signature: 0
@@ -1277,7 +1447,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -1299,23 +1473,36 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	m2/src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	m2/src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/no-cast.txt
 # cerco baseline v1 no-cast: count, key
 1	src/main/java/p/C.java|p.C.f(Object)|(String) o
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 21c2118ca009a201f22eeb35e5fd925e8f1b67a8476cd654f5130c112f227945	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	m2/src/main/java/p/Big.java|p.Big
 === .cerco/sealed/exemptions.yaml
 exemptions:
   - rule: no-switch
@@ -1325,7 +1512,7 @@ exemptions:
     until: 2027-01-01
 ################ a file deleted
 --- report
-cerco GREEN: 0 new finding(s) in reactor (3 files, 2 frozen, 1 solved, 1 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
+cerco GREEN: 0 new finding(s) in reactor (3 files, 4 frozen, 1 solved, 1 exempted, 0 autopsy(ies) owed, 0 problem(s), <millis> ms)
 notes:
   - #1 no-switch on src/main/java/p/B.java, until 2027-01-01 (decision: a human decided the switch stays here, and said so): covers 1, expires in 53 days (2027-01-01)
 --- awaiting signature: 0
@@ -1398,7 +1585,11 @@ kept-by-index
 kept-together
 key-holds-value
 maps-keyed-alike
+method-decisions
 method-length
+method-nesting
+method-parameters
+method-statements
 named-by-text
 no-cast
 no-cloned-methods
@@ -1420,20 +1611,33 @@ no-type-keyed-map
 no-utility-class
 notified-by-caller
 one-accept
+optional-asked
+optional-to-null
+overridden-to-nothing
 parseable
 plural-name
 property-shuffle
 reached-through
 refiltered-by-type
+refused-in-the-root
 state-asked-across-methods
+state-without-behaviour
+type-fields
+type-methods
 visitor-handed-parts
 walked-from-outside
 === .cerco/sealed/baseline/method-length.ceilings
 # cerco baseline v1 method-length: ceiling, key
 49	m2/src/main/java/p/Big.java|p.Big.sum()
+=== .cerco/sealed/baseline/method-statements.ceilings
+# cerco baseline v1 method-statements: ceiling, key
+47	m2/src/main/java/p/Big.java|p.Big.sum()
 === .cerco/sealed/baseline/self
 9f1256198543a0ad24daafafd9fc6ed28f8e08a6d35909a9060be1179131ea9f	defaults
 742f672919669377f24bde35a9fe74c292022c728007463a6192e6f0caf33d25	project
+=== .cerco/sealed/baseline/type-fields.ceilings
+# cerco baseline v1 type-fields: ceiling, key
+380	m2/src/main/java/p/Big.java|p.Big
 === .cerco/sealed/exemptions.yaml
 exemptions:
   - rule: no-switch

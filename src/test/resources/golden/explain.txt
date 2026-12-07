@@ -335,6 +335,72 @@ kept-by-index  (frozen: 0)
   do: callers keep a position and hand it back: the element at that position is missing as an object; give it the behaviour and hand it out (or walk the elements with a visitor)
   may hide concept-without-a-class: when callers keep ints and pass them back to the type that gave them -> an object per element, with what the index used to look up
 
+method-statements  (frozen: 0)
+  principle: cohesion: a method does one thing, and says which in its name
+  what: a method with more than 15 statements does several steps that each deserve a name; a stream chain is one statement, so the count is of steps, not of lines
+  do: extract each step into a method named for what it does; if the steps share many locals, they are an object
+  may hide procedure-instead-of-model: when the method narrates steps -> a method per step named by what it does, or an object for the steps that share locals
+
+method-parameters  (frozen: 0)
+  principle: a message names few things: what travels together is an object
+  what: a method with more than 4 parameters takes things that travel together and have no type of their own
+  do: name the group the parameters form and pass it as one object that does something with them
+  may hide concept-without-a-class: when several parameters always travel together -> a type for the group, with the behaviour that uses them
+
+method-decisions  (frozen: 0)
+  principle: polymorphism decides: a method chooses little
+  what: a method with more than 5 decisions decides by itself what objects of different kinds could each answer
+  do: move each branch to the object whose kind it tests, or name the decision as a type of its own
+  may hide variation-as-data: when the method tests a kind or a state to choose what to do -> a type per variant that answers the operation itself
+
+method-nesting  (frozen: 0)
+  principle: cohesion: a method does one thing, and says which in its name
+  what: a method with more than 3 levels of nesting hides a step inside another, each of which deserves a name
+  do: extract the inner step into a method named for what it does, or let the object it walks do it
+  may hide procedure-instead-of-model: when a loop or a condition holds another step -> a method for the inner step, or a method of the object walked
+
+type-fields  (frozen: 0)
+  principle: cohesion: an object keeps what one concept needs
+  what: a type whose instances hold more than 8 fields keeps several concepts that share a name
+  do: group the fields that are used together into the object they form, and move the methods that use them there
+  may hide concept-without-a-class: when some fields always go together -> a type for each group, with the methods that use it
+
+type-methods  (frozen: 0)
+  principle: cohesion: an object answers to one concept
+  what: a type with instance fields and more than 60 methods of its own answers for several concepts
+  do: find the groups of methods that share fields and give each group the object it forms
+  may hide concept-without-a-class: when groups of methods use groups of fields -> a type for each group
+
+overridden-to-nothing  (frozen: 0)
+  principle: a subtype does everything its supertype promises: whoever holds one can use it as the other
+  what: a method that overrides one a supertype of the project declares only throws, or is empty where the supertype's did something: the type inherits an operation it does not have, and every holder of the supertype may call what does nothing or fails
+  do: split the supertype: what every subtype does stays, and the operation only some have goes to a type of their own; or hold the other object instead of extending it
+  may hide hierarchy-without-is-a: when a subtype answers an inherited operation with nothing, or by refusing -> a narrower supertype for what all of them do, and a type of their own for the rest
+
+refused-in-the-root  (frozen: 0)
+  principle: a supertype promises only what it and every subtype do
+  what: a method of a type the project extends only throws, and overrides nothing of the project: every subtype inherits an operation that fails unless it overrides it
+  do: declare the method abstract, so that each subtype must say what it does; or move it down to the subtypes that have it
+  may hide hierarchy-without-is-a: when a root refuses an operation some of its subtypes do not have -> an abstract method, or a narrower type for the subtypes that have it
+
+optional-asked  (frozen: 0)
+  principle: an absence is decided where it is born, not asked about by whoever receives it
+  what: a method asks an Optional whether it is there and then takes it with get() or orElseThrow(): the Optional is used as a nullable reference with extra steps
+  do: say what happens in each case where the Optional is: map, orElseGet, ifPresentOrElse, or or
+  may hide variation-as-data: when whether there is an answer is decided by whoever receives it -> decide where the absence is born: map / orElseGet / ifPresentOrElse on the Optional, or an object for the case of no answer
+
+optional-to-null  (frozen: 0)
+  principle: an absence is decided where it is born, not handed on as null
+  what: orElse(null) turns an Optional back into a reference that may be null: whoever gets it must check, and the type no longer says so
+  do: decide here what no answer means (orElseGet, ifPresentOrElse, map), or hand on the Optional itself
+  may hide variation-as-data: when whether there is an answer is decided by whoever receives it -> decide where the absence is born: map / orElseGet / ifPresentOrElse on the Optional, or an object for the case of no answer
+
+state-without-behaviour  (frozen: 0)
+  principle: behaviour lives with the data it uses: an object does something with what it keeps
+  what: a class keeps instance fields and its methods only get, set or compare them: what the data is for is done by others, who take it out and put it back
+  do: find who reads these fields to decide or compute, and move that here as a method named for what it does
+  may hide behaviour-not-on-owner: when others get its fields to work on them -> the work as methods of this class
+
 Exemptions: .cerco/sealed/exemptions.yaml, each with a rule, a target glob, a reason, a category (false-positive, migration, decision) and one limit (until, untilVersion or budget), signed by a human with `mvn cerco:approve` at a terminal. The file looks like this:
 
 exemptions:

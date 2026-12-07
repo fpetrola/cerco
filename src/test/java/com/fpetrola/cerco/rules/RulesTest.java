@@ -143,7 +143,7 @@ class RulesTest {
         List.of("no-switch"), true, List.of(), java.util.Optional.empty());
     assertTrue(new RuleCatalog(settings).ids().contains("no-instanceof"));
     assertTrue(!new RuleCatalog(settings).ids().contains("no-switch"));
-    assertEquals(45, new RuleCatalog(Settings.DEFAULTS).all().size());
+    assertEquals(56, new RuleCatalog(Settings.DEFAULTS).all().size());
   }
 
   @Test

@@ -5,7 +5,7 @@ import com.fpetrola.cerco.model.MissingModel;
 
 /** method-decisions: a ceiling of the OOP grammar, candidate. Counts if, conditional, case, loop and each && or ||. */
 public final class MethodDecisions extends GrammarCeiling {
-  private static final int CEILING = 4;
+  private static final int CEILING = 5;
 
   public MethodDecisions() {
     super(said(CEILING), CEILING,

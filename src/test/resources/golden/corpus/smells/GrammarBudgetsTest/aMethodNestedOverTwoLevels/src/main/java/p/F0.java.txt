@@ -1,1 +1,0 @@
-package p; class A { void f(int x) { while (x > 0) { for (int i = 0; i < x; i++) { if (i > 1) { x--; } } } } void g(int x) { while (x > 0) { if (x > 1) { x--; } } } }

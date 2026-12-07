@@ -733,6 +733,138 @@ id: kept-by-index
   perFile: true
   baselined: true
 
+id: method-statements
+  principle: cohesion: a method does one thing, and says which in its name
+  description: a method with more than 15 statements does several steps that each deserve a name; a stream chain is one statement, so the count is of steps, not of lines
+  remedy: extract each step into a method named for what it does; if the steps share many locals, they are an object
+  hypothesis: procedure-instead-of-model
+    when: the method narrates steps
+    then: a method per step named by what it does, or an object for the steps that share locals
+  notAFix: part1() and part2() that pass each other everything
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: method-parameters
+  principle: a message names few things: what travels together is an object
+  description: a method with more than 4 parameters takes things that travel together and have no type of their own
+  remedy: name the group the parameters form and pass it as one object that does something with them
+  hypothesis: concept-without-a-class
+    when: several parameters always travel together
+    then: a type for the group, with the behaviour that uses them
+  notAFix: a parameter object that only holds the same values, with getters and nothing else
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: method-decisions
+  principle: polymorphism decides: a method chooses little
+  description: a method with more than 5 decisions decides by itself what objects of different kinds could each answer
+  remedy: move each branch to the object whose kind it tests, or name the decision as a type of its own
+  hypothesis: variation-as-data
+    when: the method tests a kind or a state to choose what to do
+    then: a type per variant that answers the operation itself
+  notAFix: part1() and part2() each with half the conditions
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: method-nesting
+  principle: cohesion: a method does one thing, and says which in its name
+  description: a method with more than 3 levels of nesting hides a step inside another, each of which deserves a name
+  remedy: extract the inner step into a method named for what it does, or let the object it walks do it
+  hypothesis: procedure-instead-of-model
+    when: a loop or a condition holds another step
+    then: a method for the inner step, or a method of the object walked
+  notAFix: the inner loop moved to a private method that takes every local of the outer one
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: type-fields
+  principle: cohesion: an object keeps what one concept needs
+  description: a type whose instances hold more than 8 fields keeps several concepts that share a name
+  remedy: group the fields that are used together into the object they form, and move the methods that use them there
+  hypothesis: concept-without-a-class
+    when: some fields always go together
+    then: a type for each group, with the methods that use it
+  notAFix: the fields moved into a Map, or into a holder with getters and nothing else
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: type-methods
+  principle: cohesion: an object answers to one concept
+  description: a type with instance fields and more than 60 methods of its own answers for several concepts
+  remedy: find the groups of methods that share fields and give each group the object it forms
+  hypothesis: concept-without-a-class
+    when: groups of methods use groups of fields
+    then: a type for each group
+  notAFix: the methods spread over a chain of superclasses, or over Part1 and Part2 that share the fields
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: overridden-to-nothing
+  principle: a subtype does everything its supertype promises: whoever holds one can use it as the other
+  description: a method that overrides one a supertype of the project declares only throws, or is empty where the supertype's did something: the type inherits an operation it does not have, and every holder of the supertype may call what does nothing or fails
+  remedy: split the supertype: what every subtype does stays, and the operation only some have goes to a type of their own; or hold the other object instead of extending it
+  hypothesis: hierarchy-without-is-a
+    when: a subtype answers an inherited operation with nothing, or by refusing
+    then: a narrower supertype for what all of them do, and a type of their own for the rest
+  notAFix: a default method in the interface that does nothing, so that nobody has to write the empty one
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: refused-in-the-root
+  principle: a supertype promises only what it and every subtype do
+  description: a method of a type the project extends only throws, and overrides nothing of the project: every subtype inherits an operation that fails unless it overrides it
+  remedy: declare the method abstract, so that each subtype must say what it does; or move it down to the subtypes that have it
+  hypothesis: hierarchy-without-is-a
+    when: a root refuses an operation some of its subtypes do not have
+    then: an abstract method, or a narrower type for the subtypes that have it
+  notAFix: the throw replaced by an empty body or by return null
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: optional-asked
+  principle: an absence is decided where it is born, not asked about by whoever receives it
+  description: a method asks an Optional whether it is there and then takes it with get() or orElseThrow(): the Optional is used as a nullable reference with extra steps
+  remedy: say what happens in each case where the Optional is: map, orElseGet, ifPresentOrElse, or or
+  hypothesis: variation-as-data
+    when: whether there is an answer is decided by whoever receives it
+    then: decide where the absence is born: map / orElseGet / ifPresentOrElse on the Optional, or an object for the case of no answer
+  notAFix: another of the three: an Optional asked and taken, an Optional turned back into null, a value that means none; or a boolean found carried next to the value
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: optional-to-null
+  principle: an absence is decided where it is born, not handed on as null
+  description: orElse(null) turns an Optional back into a reference that may be null: whoever gets it must check, and the type no longer says so
+  remedy: decide here what no answer means (orElseGet, ifPresentOrElse, map), or hand on the Optional itself
+  hypothesis: variation-as-data
+    when: whether there is an answer is decided by whoever receives it
+    then: decide where the absence is born: map / orElseGet / ifPresentOrElse on the Optional, or an object for the case of no answer
+  notAFix: another of the three: an Optional asked and taken, an Optional turned back into null, a value that means none; or a boolean found carried next to the value
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
+id: state-without-behaviour
+  principle: behaviour lives with the data it uses: an object does something with what it keeps
+  description: a class keeps instance fields and its methods only get, set or compare them: what the data is for is done by others, who take it out and put it back
+  remedy: find who reads these fields to decide or compute, and move that here as a method named for what it does
+  hypothesis: behaviour-not-on-owner
+    when: others get its fields to work on them
+    then: the work as methods of this class
+  notAFix: a describe() or toString() that nobody calls
+  alsoAnswers: []
+  perFile: true
+  baselined: true
+
 id: constant-argument
   principle: a parameter is a variation somebody uses; one nobody varies is a branch nobody takes
   description: every call of a method in the project passes the same literal for one of its parameters: the method keeps a variation, and usually a branch, that the model does not have
@@ -850,54 +982,6 @@ id: told-one-by-one
   perFile: false
   baselined: true
 
-id: overridden-to-nothing
-  principle: a subtype does everything its supertype promises: whoever holds one can use it as the other
-  description: a method that overrides one a supertype of the project declares only throws, or is empty where the supertype's did something: the type inherits an operation it does not have, and every holder of the supertype may call what does nothing or fails
-  remedy: split the supertype: what every subtype does stays, and the operation only some have goes to a type of their own; or hold the other object instead of extending it
-  hypothesis: hierarchy-without-is-a
-    when: a subtype answers an inherited operation with nothing, or by refusing
-    then: a narrower supertype for what all of them do, and a type of their own for the rest
-  notAFix: a default method in the interface that does nothing, so that nobody has to write the empty one
-  alsoAnswers: []
-  perFile: false
-  baselined: true
-
-id: refused-in-the-root
-  principle: a supertype promises only what it and every subtype do
-  description: a method of a type the project extends only throws, and overrides nothing of the project: every subtype inherits an operation that fails unless it overrides it
-  remedy: declare the method abstract, so that each subtype must say what it does; or move it down to the subtypes that have it
-  hypothesis: hierarchy-without-is-a
-    when: a root refuses an operation some of its subtypes do not have
-    then: an abstract method, or a narrower type for the subtypes that have it
-  notAFix: the throw replaced by an empty body or by return null
-  alsoAnswers: []
-  perFile: false
-  baselined: true
-
-id: optional-asked
-  principle: an absence is decided where it is born, not asked about by whoever receives it
-  description: a method asks an Optional whether it is there and then takes it with get() or orElseThrow(): the Optional is used as a nullable reference with extra steps
-  remedy: say what happens in each case where the Optional is: map, orElseGet, ifPresentOrElse, or or
-  hypothesis: variation-as-data
-    when: whether there is an answer is decided by whoever receives it
-    then: decide where the absence is born: map / orElseGet / ifPresentOrElse on the Optional, or an object for the case of no answer
-  notAFix: another of the three: an Optional asked and taken, an Optional turned back into null, a value that means none; or a boolean found carried next to the value
-  alsoAnswers: []
-  perFile: true
-  baselined: true
-
-id: optional-to-null
-  principle: an absence is decided where it is born, not handed on as null
-  description: orElse(null) turns an Optional back into a reference that may be null: whoever gets it must check, and the type no longer says so
-  remedy: decide here what no answer means (orElseGet, ifPresentOrElse, map), or hand on the Optional itself
-  hypothesis: variation-as-data
-    when: whether there is an answer is decided by whoever receives it
-    then: decide where the absence is born: map / orElseGet / ifPresentOrElse on the Optional, or an object for the case of no answer
-  notAFix: another of the three: an Optional asked and taken, an Optional turned back into null, a value that means none; or a boolean found carried next to the value
-  alsoAnswers: []
-  perFile: true
-  baselined: true
-
 id: sentinel-returned
   principle: an absence is decided where it is born, not encoded as a value of the answer's type
   description: a method answers -1 (or another negative literal) or "" when it has no answer and a real value otherwise: every caller must know the sentinel and test for it
@@ -918,18 +1002,6 @@ id: method-ignores-its-object
     when: the method works on what it is handed
     then: the method on the object it works on
   notAFix: a field read and not used, or the method made a private static one
-  alsoAnswers: []
-  perFile: true
-  baselined: true
-
-id: state-without-behaviour
-  principle: behaviour lives with the data it uses: an object does something with what it keeps
-  description: a class keeps instance fields and its methods only get, set or compare them: what the data is for is done by others, who take it out and put it back
-  remedy: find who reads these fields to decide or compute, and move that here as a method named for what it does
-  hypothesis: behaviour-not-on-owner
-    when: others get its fields to work on them
-    then: the work as methods of this class
-  notAFix: a describe() or toString() that nobody calls
   alsoAnswers: []
   perFile: true
   baselined: true
@@ -956,78 +1028,6 @@ id: walked-by-the-visitor
   notAFix: a getter of the parts called from the visitor: the same walk, done by hand
   alsoAnswers: []
   perFile: true
-  baselined: true
-
-id: method-statements
-  principle: cohesion: a method does one thing, and says which in its name
-  description: a method with more than 15 statements does several steps that each deserve a name; a stream chain is one statement, so the count is of steps, not of lines
-  remedy: extract each step into a method named for what it does; if the steps share many locals, they are an object
-  hypothesis: procedure-instead-of-model
-    when: the method narrates steps
-    then: a method per step named by what it does, or an object for the steps that share locals
-  notAFix: part1() and part2() that pass each other everything
-  alsoAnswers: []
-  perFile: true
-  baselined: true
-
-id: method-parameters
-  principle: a message names few things: what travels together is an object
-  description: a method with more than 3 parameters takes things that travel together and have no type of their own
-  remedy: name the group the parameters form and pass it as one object that does something with them
-  hypothesis: concept-without-a-class
-    when: several parameters always travel together
-    then: a type for the group, with the behaviour that uses them
-  notAFix: a parameter object that only holds the same values, with getters and nothing else
-  alsoAnswers: []
-  perFile: true
-  baselined: true
-
-id: method-decisions
-  principle: polymorphism decides: a method chooses little
-  description: a method with more than 4 decisions decides by itself what objects of different kinds could each answer
-  remedy: move each branch to the object whose kind it tests, or name the decision as a type of its own
-  hypothesis: variation-as-data
-    when: the method tests a kind or a state to choose what to do
-    then: a type per variant that answers the operation itself
-  notAFix: part1() and part2() each with half the conditions
-  alsoAnswers: []
-  perFile: true
-  baselined: true
-
-id: method-nesting
-  principle: cohesion: a method does one thing, and says which in its name
-  description: a method with more than 2 levels of nesting hides a step inside another, each of which deserves a name
-  remedy: extract the inner step into a method named for what it does, or let the object it walks do it
-  hypothesis: procedure-instead-of-model
-    when: a loop or a condition holds another step
-    then: a method for the inner step, or a method of the object walked
-  notAFix: the inner loop moved to a private method that takes every local of the outer one
-  alsoAnswers: []
-  perFile: true
-  baselined: true
-
-id: type-fields
-  principle: cohesion: an object keeps what one concept needs
-  description: a type whose instances hold more than 8 fields keeps several concepts that share a name
-  remedy: group the fields that are used together into the object they form, and move the methods that use them there
-  hypothesis: concept-without-a-class
-    when: some fields always go together
-    then: a type for each group, with the methods that use it
-  notAFix: the fields moved into a Map, or into a holder with getters and nothing else
-  alsoAnswers: []
-  perFile: true
-  baselined: true
-
-id: type-methods
-  principle: cohesion: an object answers to one concept
-  description: a type with instance fields and more than 60 methods of its own answers for several concepts
-  remedy: find the groups of methods that share fields and give each group the object it forms
-  hypothesis: concept-without-a-class
-    when: groups of methods use groups of fields
-    then: a type for each group
-  notAFix: the methods spread over a chain of superclasses, or over Part1 and Part2 that share the fields
-  alsoAnswers: []
-  perFile: false
   baselined: true
 
 id: sealed-surface

@@ -93,7 +93,7 @@ public final class RuleCatalog {
   }
 
   private List<Rule> every() {
-    return Stream.of(first(), fromThePlanOfModelSmells(), signedSurface).flatMap(List::stream).toList();
+    return Stream.of(first(), fromThePlanOfModelSmells(), fromTheGrammar(), signedSurface).flatMap(List::stream).toList();
   }
 
   /** The rules cerco started with and those its autopsies asked for. */
@@ -137,5 +137,12 @@ public final class RuleCatalog {
         new KeptTogether(), new DataWithoutBehaviour(), new StateAskedAcrossMethods(),
         new ConditionRepeated(), new VisitorHandedParts(), new AcceptedManyWays(),
         new PluralName(frozen), new KeptByIndex());
+  }
+
+  /** The rules of the first step of the OOP grammar, measured as candidates in 0.36.0 and adopted in 0.37.0. */
+  private List<Rule> fromTheGrammar() {
+    return List.of(new MethodStatements(), new MethodParameters(), new MethodDecisions(), new MethodNesting(),
+        new TypeFields(), new TypeMethods(), new OverriddenToNothing(), new RefusedInTheRoot(), new OptionalAsked(),
+        new OptionalToNull(), new StateWithoutBehaviour());
   }
 }
