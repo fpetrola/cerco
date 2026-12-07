@@ -17,7 +17,7 @@ public final class CandidateCatalog {
         new SentinelReturned(), new MethodIgnoresItsObject(), new DispatchByKey(), new WalkedByTheVisitor(),
         new FamilyAskedHasOperation(), new TotalVisitor(),
         new ConceptAsPrimitive(), new ParametersTravelTogether(),
-        new PrimitiveWhereTypeExists());
+        new PrimitiveWhereTypeExists(), new HollowAbstraction());
   }
 
   /** The candidates to measure along the active rules: those named, every one when `all` is named. */

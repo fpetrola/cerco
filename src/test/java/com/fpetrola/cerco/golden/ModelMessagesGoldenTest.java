@@ -30,6 +30,7 @@ import com.fpetrola.cerco.report.Summary;
 import com.fpetrola.cerco.rules.ConceptAsPrimitive;
 import com.fpetrola.cerco.rules.FamilyAskedHasOperation;
 import com.fpetrola.cerco.rules.HierarchyAskedFromOutside;
+import com.fpetrola.cerco.rules.HollowAbstraction;
 import com.fpetrola.cerco.rules.ParametersTravelTogether;
 import com.fpetrola.cerco.rules.PrimitiveWhereTypeExists;
 import com.fpetrola.cerco.rules.Rule;
@@ -92,6 +93,11 @@ class ModelMessagesGoldenTest {
         new Case(new PrimitiveWhereTypeExists(), Map.of(
             "src/main/java/p/Point.java", "package p; record Point(int column, int row) {}",
             "src/main/java/p/Paint.java", "package p; class Paint { void dot(String why, int column, int row) { } }")),
+        new Case(new HollowAbstraction(), Map.of(
+            "src/main/java/p/OrderState.java", "package p; interface OrderState { boolean isPaid(); boolean isOpen(); }"
+                + " class Paid implements OrderState { public boolean isPaid() { return true; }"
+                + " public boolean isOpen() { return false; } } class Open implements OrderState {"
+                + " public boolean isPaid() { return false; } public boolean isOpen() { return true; } }")),
         new Case(new ParametersTravelTogether(), Map.of(
             "src/main/java/p/Board.java", "package p; class Grid {} class Board {"
                 + " void put(int row, int column, Grid grid) { } void take(Grid where, int column, int row) { } }",

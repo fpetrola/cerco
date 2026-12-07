@@ -207,6 +207,11 @@ public final class Project {
     return membersOf(family).stream().anyMatch(member -> member.takenAlone().contains(visitor.name()));
   }
 
+  /** The interfaces the project declares. */
+  public List<Declared> interfaces() {
+    return everyone.stream().filter(Declared::isInterface).toList();
+  }
+
   /** The members of a family the project declares. */
   public List<Declared> membersOf(Family family) {
     return family.members().stream().map(this::declared).flatMap(Optional::stream).toList();

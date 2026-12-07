@@ -1,0 +1,11 @@
+cerco RED: 1 new finding(s) in quick (1 files, 0 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), 0 ms)
+
+[hollow-abstraction] 1 new
+  principle: an abstraction carries behaviour: its implementations differ in what they do, not in what they answer
+  do: give the interface the operation that whoever holds one decides on, implemented in each type
+  what is missing is said under each finding; the autopsy names it as `model: <id>`
+  not a fix: a method of adornment nobody calls, or an accessor renamed to look like an operation
+  src/main/java/p/OrderState.java:1  `OrderState` offers only accessors (isPaid(), isOpen()) and 2 types implement it: Open, Paid
+      missing: behaviour-not-on-owner, because whoever reads isPaid(), isOpen() decides what each implementation of `OrderState` should do
+      do: move into the interface the operation its holders decide with those accessors, one body per implementation
+Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.

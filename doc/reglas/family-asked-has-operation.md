@@ -25,7 +25,7 @@ Desvío respecto del plan: es `ProjectRule`, no `RepeatedRule`, porque el hallaz
 
 | salida barata | resultado (test en `ModelCandidatesTest`) |
 |---|---|
-| un `isRound()` / `isSquare()` constante por subtipo, preguntado desde afuera | **salida abierta**: ni esta, ni `hierarchy-asked-from-outside`, ni `state-asked-across-methods` (pregunta a un parámetro, no a un campo) |
+| un `isRound()` / `isSquare()` constante por subtipo, preguntado desde afuera | no la ven esta, `hierarchy-asked-from-outside` ni `state-asked-across-methods` (pregunta a un parámetro, no a un campo); desde F11 la ve `hollow-abstraction` (b) cuando la raíz solo ofrece esos accesores. Si la raíz además tiene una operación, sigue **abierta** |
 
 ## 3. Sondeo (cerco F6)
 

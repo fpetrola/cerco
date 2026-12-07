@@ -59,6 +59,16 @@ public record Declared(String qualified, Kind kind, List<String> supertypes, Lis
         .map(operation -> operation.parameters().get(0)).distinct().toList();
   }
 
+  /** What a subtype inherits from it, by name: its operations neither static nor private. */
+  public List<String> inherited() {
+    return operations.stream().filter(Operation::inheritable).map(operation -> operation.name() + "()").toList();
+  }
+
+  /** Whether all it hands its subtypes is nothing, or only accessors: an abstraction with nothing to do. */
+  public boolean hollow() {
+    return operations.stream().filter(Operation::inheritable).allMatch(Operation::accessor);
+  }
+
   /** Its operations that take one member of the family alone. */
   public List<Operation> visitsOf(Family family) {
     return operations.stream().filter(operation -> operation.parameters().size() == 1)

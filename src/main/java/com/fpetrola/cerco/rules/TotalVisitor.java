@@ -1,16 +1,11 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.model.Finding;
-import com.fpetrola.cerco.model.Key;
 import com.fpetrola.cerco.model.MissingModel;
-import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.project.Declared;
 import com.fpetrola.cerco.project.Operation;
 import com.fpetrola.cerco.project.Project;
 import com.fpetrola.cerco.project.Visited;
-import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.ast.body.TypeDeclaration;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,7 +17,7 @@ import java.util.stream.Collectors;
  * its shape (Fitting's definition): an interface a member of a family takes alone, with two or more operations each
  * taking one member of that family. Candidate of the second step of the grammar.
  */
-public final class TotalVisitor extends ProjectRule<Map<String, Integer>> {
+public final class TotalVisitor extends TypeLineRule {
 
   private static final Hypothesis FORGOTTEN = new Hypothesis(MissingModel.DISPATCH_FROM_OUTSIDE,
       "the visits left empty are cases no visitor wrote yet",
@@ -40,17 +35,6 @@ public final class TotalVisitor extends ProjectRule<Map<String, Integer>> {
   }
 
   @Override
-  protected Map<String, Integer> start() {
-    return new HashMap<>();
-  }
-
-  @Override
-  protected void gather(ParsedFile file, CompilationUnit unit, Map<String, Integer> lines) {
-    unit.findAll(TypeDeclaration.class).forEach(type -> lines.put(new DeclaredType(type).name(),
-        new Spot(type).line()));
-  }
-
-  @Override
   protected List<Finding> conclude(Map<String, Integer> lines, Project project) {
     return project.visited().stream().map(visited -> found(visited, lines)).flatMap(Optional::stream).toList();
   }
@@ -60,9 +44,9 @@ public final class TotalVisitor extends ProjectRule<Map<String, Integer>> {
     List<Operation> empty = visited.emptyByDefault();
     String names = empty.stream().map(visit -> visit.name() + "(" + String.join(", ", visit.parameters()) + ")")
         .collect(Collectors.joining(", "));
-    return Optional.of(empty).filter(some -> !some.isEmpty()).map(some -> Key.of(visitor.file(), visitor.qualified())
-        .finding(id(), lines.getOrDefault(visitor.qualified(), 1), "`" + visitor.name() + "` leaves " + some.size()
-            + " of its " + visited.visits().size() + " visits empty by default: " + clipped(names))
+    return Optional.of(empty).filter(some -> !some.isEmpty()).map(some -> at(visitor, lines, "`" + visitor.name()
+        + "` leaves " + some.size() + " of its " + visited.visits().size() + " visits empty by default: "
+        + clipped(names))
         .read(FORGOTTEN.because("a subtype added to `" + visited.family().root() + "` or a visitor that forgets one "
             + "compiles and does nothing")));
   }

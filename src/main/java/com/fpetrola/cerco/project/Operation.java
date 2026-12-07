@@ -24,6 +24,11 @@ public record Operation(String name, List<String> parameters, List<String> param
     return dispatch.byDefault() && body.empty();
   }
 
+  /** A query of a part: no arguments, an answer, and a name that says it gets, is or has. */
+  public boolean accessor() {
+    return takesNothing() && !returns.equals("void") && name.matches("(get|is|has)[A-Z].*");
+  }
+
   public boolean takesNothing() {
     return parameters.isEmpty();
   }

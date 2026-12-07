@@ -81,9 +81,12 @@ class ModelCandidatesTest {
             + " boolean b(Object o) { return o instanceof Integer; } }"));
   }
 
-  /** Way out: an isX() per subtype, asked from outside. No rule sees it: an open way out, in the record. */
+  /**
+   * Way out: an isX() per subtype asked from outside. Neither rule of the family sees it; hollow-abstraction (F11)
+   * does, when the root offers only those accessors.
+   */
   @Test
-  void anIsXPerSubtypeAskedFromOutsideIsAnOpenWayOut() {
+  void anIsXPerSubtypeAskedFromOutsideFallsToHollowAbstraction() {
     String shapes = "package p; interface Shape { boolean isRound(); boolean isSquare(); }"
         + " class Round implements Shape { public boolean isRound() { return true; } public boolean isSquare() {"
         + " return false; } } class Square implements Shape { public boolean isRound() { return false; }"
@@ -93,6 +96,7 @@ class ModelCandidatesTest {
         + " int corners(Shape s) { return s.isSquare() ? 4 : 0; } }";
     assertEquals(List.of(), found(new FamilyAskedHasOperation(), shapes, askers));
     assertEquals(List.of(), found(new HierarchyAskedFromOutside(), shapes, askers));
+    assertEquals(1, found(new HollowAbstraction(), shapes, askers).size());
   }
 
   static final String VISITED = "package p; interface Shape { void accept(Look l); }"
