@@ -171,3 +171,12 @@ Salen 58 hallazgos, todos fuera de la muestra; de las 10 primeras perdidas (cerc
 (`Memory.write(int, int)` y parecidos → `MemoryPlusRegister8BitReference`, 2 de 7; los `PhaseProcessorBase` →
 `Contention`, 2–5 de 7). Lo que un método construye se compara con el nombre escrito y su alcance (`Book.Entry` no
 es `Ledger.Entry`); sin alcance sigue siendo por nombre simple. La ficha de la regla (`RuleCard`) no cambia.
+
+## 7. Sondeo 0.40.0 y muestra nueva (F10)
+
+Definición al día en §1 (F1, F2, F4) y §6. Sondeo: cerco 17, chuin 30, guia 9, oozx emulator 5, oozx machine 40.
+Muestra nueva de 10 sitios nunca juzgados (uno de cada 9): 2 verdaderos / 3 discutibles / 5 falsos con mi juicio;
+2 / 0 / 8 con el juez ciego. Lo que queda falso son sobre todo homónimos (`Frame` de video para un tamaño de frame
+de audio, `EmptyIcon` para un ancho y alto, `Call` para un puntero de pila). Regresión: todo lo esperado (salen los
+11 falsos de F12 y `MoveWindow`). Salida abierta: "construir y desarmar". Propuesta (descartar o dejar solo como
+lectura) en `wiki/plans/cerco-gramatica-calibracion-f10-resultados.md`.

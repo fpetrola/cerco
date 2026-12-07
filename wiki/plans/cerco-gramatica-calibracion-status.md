@@ -1,9 +1,9 @@
 # Estado: gramática OOP, calibración de las reglas de conceptos
 
-- **Current Phase**: Implementation
-- **Plan Phases**: 10 of 11 (F0–F10)
-- **Last Action**: F0–F9 hechas (2026-12-07); F7 medida y revertida (4 de 10). Cifras tras F9 (cerco / chuin / guia / oozx emulator / machine): `concept-as-primitive` 109 / 45 / 35 / 170 / 246 (antes 109 / 45 / 35 / 225 / 246), `parameters-travel-together` 3 / 0 / 9 / 61 / 8 (antes 3 / 0 / 9 / 66 / 11), `primitive-where-type-exists` 17 / 30 / 9 / 5 / 40 (antes 51 / 48 / 41 / 68 / 84). Mensaje aprobado de `concept-as-primitive` cambiado en F6 (antes y después en su cierre)
-- **Next Action**: F10 (versión 0.40.0, sondeo, muestra nueva, juez ciego, informe; pausa)
+- **Current Phase**: Pausa (F10 hecha)
+- **Plan Phases**: 11 of 11 (F0–F10)
+- **Last Action**: F10 (2026-12-07): 0.40.0 instalada, sondeo de los cinco proyectos, muestra nueva con juez ciego (acuerdo 13 de 29), informe `cerco-gramatica-calibracion-f10-resultados.md`. Ninguna de las tres llega al 8 de 10 de verdaderos; nada adoptado
+- **Next Action**: decisiones de Fernando (informe de F10, sección 7): por regla adoptar / seguir candidata / descartar, mensajes cambiados, cadena a `super`, `TextListBox.Row`, `Declared.constants`
 
 ## Tabla de estado
 
@@ -19,7 +19,7 @@
 | F7 | Tipos que ya guardan la parte (solo si llega a 8/10) | ↩️ Revertida (`8e86706`): 4 de 10 |
 | F8 | `parameters-travel-together`: rúbrica y cableado de constructores | ✅ Completa (`ecb1262`, `6ca6529`): −7; variante de la cadena medida |
 | F9 | Mensajes: familia existente en `state-asked-through-queries` | ✅ Completa (`9233346`, `7a36fc7`) |
-| F10 | Versión, sondeo, muestra nueva e informe (pausa) | 🔄 Siguiente |
+| F10 | Versión, sondeo, muestra nueva e informe (pausa) | ✅ Hecha (`9ba1a06` y siguientes): pausa |
 
 ## Para la pausa de F10 (de la revisión de F4, aprobada)
 

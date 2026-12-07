@@ -164,3 +164,11 @@ qué grupos dejarían de viajar si los constructores que pasan el grupo entero a
 Contar la cadena una vez se llevaría tres verdaderos de la muestra (`Adc`, `BIT`, el de guia) junto con el
 discutible de cerco: es el número para contestar la pregunta 1 en el otro sentido; la regla no cambia.
 
+## 6. Sondeo 0.40.0 y muestra nueva (F10)
+
+Definición al día: §1 más F5 (grupos todos genéricos con número) y F8 (cableado de constructores). Sondeo: cerco 3,
+chuin 0, guia 9, oozx emulator 61, oozx machine 8. Muestra nueva: los 9 grupos nunca juzgados (todos de oozx):
+4 verdaderos / 5 discutibles con la rúbrica; 0 / 5 / 4 con el juez ciego, que juzga falsas las cadenas de
+constructores de instrucciones de la misma forma que `Adc` (pregunta abierta 1). Regresión: los 12 grupos de F12
+quedan salvo `ContendedWiring` (F8). Propuesta (seguir candidata) en
+`wiki/plans/cerco-gramatica-calibracion-f10-resultados.md`.

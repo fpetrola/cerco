@@ -109,3 +109,11 @@ chuin `window` `String title` → `Frame` no; guia `path` → `DeclaredName` no;
 debajo del 8 de 10, se revirtió (código y test). El ruido es el previsto por el plan: un tipo cualquiera que guarda
 un campo homónimo (en oozx, `WritePortCommand` para `int port`, `EmptyIcon` para `int width`).
 
+## 6. Sondeo 0.40.0 y muestra nueva (F10)
+
+Definición al día: §1 más F5 (un genérico numerado, `value1`, es genérico; una letra numerada, `x1`, no) y F6
+(tipo valor / pariente / choque con librería, §5). Sondeo: cerco 109, chuin 45, guia 35, oozx emulator 170, oozx
+machine 246. Muestra nueva de 10 conceptos nunca juzgados (uno de cada 59): 4 verdaderos / 5 discutibles / 1 falso
+con mi juicio; 1 / 4 / 5 con el juez ciego. Regresión de la muestra de F12: los 10 sitios quedan; los tres `String
+rule` cambian de lectura (pariente, `RuleId`). Salidas abiertas: "renombrar" el primitivo. Detalle y propuesta
+(seguir candidata) en `wiki/plans/cerco-gramatica-calibracion-f10-resultados.md`.
