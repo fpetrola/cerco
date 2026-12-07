@@ -1,7 +1,13 @@
-# Ficha: `hierarchy-asked-from-outside` (candidata)
+# Ficha: `hierarchy-asked-from-outside` (retirada)
 
-Estado: **candidata**. No cumple la condición de separar; su adopción depende de que Fernando reconozca como deuda lo
-que encuentra en `emulator` (§4).
+Estado: **retirada en 0.39.0**, por decisión del usuario el 2026-12-07.
+
+Motivo: la reemplaza `family-asked-has-operation`, adoptada en 0.39.0 (D4 del plan del paso 2): la misma pregunta de
+tipo desde afuera, contada por familia (3 o más subtipos, 2 o más miembros de afuera, sin operación ni `accept` que
+la conteste) en vez de por sitio; en oozx, 54 lugares pasan a 3 familias. Los sitios quedan en el detalle del
+hallazgo de familia. El recolector de los tests (`TypeTestCollector`) sigue, lo usa la nueva. Como nunca fue activa,
+ninguna línea de base, excepción ni sello la tenía; una autopsia que la pidió queda contestada por la nueva
+(`alsoAnswers`). Lo que sigue es la ficha tal como quedó, como constancia.
 
 ## 1. Definición
 

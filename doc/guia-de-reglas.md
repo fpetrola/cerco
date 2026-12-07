@@ -1,4 +1,4 @@
-# Guía de reglas de cerco (0.37.0)
+# Guía de reglas de cerco (0.39.0)
 
 Cada regla: qué detecta, un ejemplo mínimo, el refactoring que pide, qué **no** es arreglo y la producción de la
 gramática (`wiki/plans/cerco-reglas-oop-gramatica.md`, P01–P24) con la que se relaciona.
@@ -7,13 +7,14 @@ gramática (`wiki/plans/cerco-reglas-oop-gramatica.md`, P01–P24) con la que se
   las fichas de `doc/reglas/` y el corpus `src/test/resources/golden/corpus/smells/<Clase>/<caso>/`.
 - **Ejemplos**: salvo aviso, el "antes" es el fixture del corpus (indicado entre corchetes), desplegado y a veces
   recortado. El "después" es mío: ilustra el refactoring, no sale de ningún test.
-- **Marcas**: sin marca = activa (56, frenan el gate). **[candidata]** = solo la mide `cerco:survey` (13).
-  **[retirada]** = ya no existe. **[con sello]** = solo corre si el proyecto sella su superficie (2, fuera de las 56).
-- **Umbrales**: los que dice la ficha de cada regla en 0.37.0.
+- **Marcas**: sin marca = activa (58, frenan el gate). **[candidata]** = solo la mide `cerco:survey` (17: 12 con
+  sección acá y 5 del paso 2 en la última sección). **[retirada]** = ya no existe. **[con sello]** = solo corre si el
+  proyecto sella su superficie (2, fuera de las 58).
+- **Umbrales**: los que dice la ficha de cada regla en 0.39.0.
 
 | Familia | Activas | Candidatas |
 |---|---|---|
-| 1. Despacho y polimorfismo | 12 | 4 |
+| 1. Despacho y polimorfismo | 14 | 3 (+1 retirada) |
 | 2. Comportamiento con su dueño | 12 | 6 (+1 retirada) |
 | 3. Ausencia y null | 4 | 1 |
 | 4. Datos y valores | 5 | — |
@@ -312,31 +313,55 @@ class Window {
 
 **No es arreglo**: getter de las partes, o un iterador sobre ellas. **Gramática**: P05.
 
-### `hierarchy-asked-from-outside` [candidata]
+### `family-asked-has-operation`
 
-**Detecta**: los subtipos de una jerarquía del proyecto probados (`instanceof`, cast) en 2+ miembros de afuera. Es
-`no-instanceof` contado por familia: señala la operación que le falta a la familia, no cada prueba.
+**Detecta**: una familia del proyecto de 3+ subtipos a la que se le pregunta el tipo (`instanceof`, cast) desde 2+
+miembros de afuera, y que no ofrece operación ni `accept` que conteste eso. Un hallazgo por familia, en la raíz; los
+miembros que preguntan van en el detalle. Adoptada en 0.39.0 en reemplazo de `hierarchy-asked-from-outside`.
 
 ```java
-// antes [NewRulesTest/aFamilyOfTheProjectTestedFromTwoMembersOutsideIt]
-interface Ref { void accept(RefVisitor v); }   class Reg implements Ref {}   class Mem implements Ref {}
-class Use { int size(Ref r) { return r instanceof Reg ? 1 : 2; }
-            Mem memory(Ref r) { return (Mem) r; } }
-class Two { boolean pair(Ref r) { return r instanceof Ind; } }
+// antes [ModelCandidatesTest/aFamilyAskedFromTwoMembersOutsideItLacksAnOperation]
+interface Shape {}   class Round implements Shape {}   class Square implements Shape {}   class Star implements Shape {}
+class Paint { int areaOf(Shape s) { return s instanceof Round ? 1 : 2; }
+              int areaTwice(Shape s) { if (s instanceof Square) { return 4; } return ((Star) s).hashCode(); } }
+class Draw { int corners(Shape s) { return s instanceof Square ? 4 : 0; } }
 ```
 
-**Refactoring**: los lugares hacen lo mismo → método en el tipo común; hacen cosas distintas, o la familia no puede
-depender de su módulo → un *Visitor* por lugar (acá `Ref` ya acepta `RefVisitor`: se reusa). Si lo probado es un rol,
-método que todos contestan con la respuesta vacía en la raíz.
+**Refactoring**: los miembros que preguntan viven en el módulo de la familia → *Replace Type Test with Polymorphism*:
+la operación en la raíz, implementada por cada subtipo (el mensaje sugiere el nombre, acá `area()`). Alguno vive en
+otro módulo, o la familia ya acepta un visitante → un *Visitor* que la familia acepta, o el caso agregado al que ya
+acepta.
 
 ```java
 // después
-final class SizeOf implements RefVisitor<Integer> {
-  public Integer reg(Reg r) { return 1; } public Integer mem(Mem m) { return 2; } }
+interface Shape { int area(); int corners(); }
+class Round implements Shape { public int area() { return 1; } public int corners() { return 0; } }
 ```
 
-**No es arreglo**: `kind()`, `isX()` por subtipo, mapa por `Class`, `switch` sellado, las pruebas en un helper.
-**Gramática**: P05 (y P01). El paso 2 la reemplaza o acompaña con `family-asked-has-operation`.
+**No es arreglo**: `isCircle()` o `kind()` por subtipo, un `switch` sobre una familia sellada, un `accept` por parte
+que cada llamador sigue desarmando. **Gramática**: P01, P05.
+
+### `total-visitor`
+
+**Detecta**: un visitante del proyecto (por forma: una interfaz que un miembro de una familia recibe sola, con 2+
+operaciones de un miembro de esa familia) que deja visitas vacías por `default`. Un subtipo nuevo, o un visitante
+que se olvida de uno, compila y no hace nada. Adoptada en 0.39.0.
+
+```java
+// antes [ModelCandidatesTest/aVisitorThatLeavesVisitsEmptyByDefault]
+interface Look { void visit(Round r); default void visit(Square s) {} default void visit(Star s) {} }
+```
+
+**Refactoring**: no es un refactoring sino una obligación: cada visita sin cuerpo, y el visitante que de verdad no
+hace nada en un caso lo dice en su propio cuerpo.
+
+```java
+// después
+interface Look { void visit(Round r); void visit(Square s); void visit(Star s); }
+```
+
+**No es arreglo**: un adaptador abstracto con los mismos cuerpos vacíos (salida abierta, en la ficha), o un `default`
+que tira. **Gramática**: P05.
 
 ### `dispatch-by-key` [candidata]
 
@@ -407,6 +432,37 @@ class Buffer { int read(int[] out, int count) { return 2; } }
 
 **No es arreglo**: una constante, o una sobrecarga por defecto que pasa el mismo literal. **Gramática**: ninguna
 directa (es el reverso de `flag-argument`: P11).
+
+### `hierarchy-asked-from-outside` [retirada en 0.39.0]
+
+**Detectaba**: los subtipos de una jerarquía del proyecto probados (`instanceof`, cast) en 2+ miembros de afuera. Es
+`no-instanceof` contado por familia: señala la operación que le falta a la familia, no cada prueba.
+
+```java
+// [NewRulesTest/aFamilyOfTheProjectTestedFromTwoMembersOutsideIt]: hoy lo ve `family-asked-has-operation`, en `Ref`
+interface Ref { void accept(RefVisitor v); }   class Reg implements Ref {}   class Mem implements Ref {}
+class Use { int size(Ref r) { return r instanceof Reg ? 1 : 2; }
+            Mem memory(Ref r) { return (Mem) r; } }
+class Two { boolean pair(Ref r) { return r instanceof Ind; } }
+```
+
+**Refactoring**: los lugares hacen lo mismo → método en el tipo común; hacen cosas distintas, o la familia no puede
+depender de su módulo → un *Visitor* por lugar (acá `Ref` ya acepta `RefVisitor`: se reusa). Si lo probado es un rol,
+método que todos contestan con la respuesta vacía en la raíz.
+
+```java
+// después
+final class SizeOf implements RefVisitor<Integer> {
+  public Integer reg(Reg r) { return 1; } public Integer mem(Mem m) { return 2; } }
+```
+
+**No es arreglo**: `kind()`, `isX()` por subtipo, mapa por `Class`, `switch` sellado, las pruebas en un helper.
+**Gramática**: P05 (y P01).
+
+**Por qué se retiró**: la reemplaza `family-asked-has-operation` (D4 del plan del paso 2, decisión del usuario el
+2026-12-07): la misma pregunta contada por familia, con la condición de que no haya operación ni `accept` que la
+conteste; en oozx, 54 lugares pasan a 3 familias. Era candidata, así que ninguna línea de base la tenía; una autopsia
+que la pidió queda contestada por la nueva. Ficha: `doc/reglas/hierarchy-asked-from-outside.md`.
 
 ---
 
@@ -1592,19 +1648,18 @@ lo use igual lo mantiene vivo y dice por qué está.
 
 ---
 
-## En construcción: paso 2 de la gramática
+## Candidatas del paso 2 de la gramática
 
-**Nada de esto existe todavía.** Es el plan `wiki/plans/cerco-gramatica-paso2-plan.md` (sale como 0.38.0, todo como
-candidata; Fernando decide regla por regla en la pausa de F12). El paso 1 puso techos, que se cumplen partiendo
-métodos; el paso 2 agrega **presencia condicionada**: reglas cuyo único arreglo barato es un tipo o un mensaje
-polimórfico, cada una con su contrapeso para la salida barata. Los ids pueden cambiar.
+Es el plan `wiki/plans/cerco-gramatica-paso2-plan.md`: salió en 0.38.0, todo como candidata, y en la pausa de F12
+Fernando decidió regla por regla (2026-12-07). En 0.39.0 se adoptaron `family-asked-has-operation` y `total-visitor`
+(ahora en §1) y se retiró `hierarchy-asked-from-outside`; las de la tabla siguen candidatas. El paso 1 puso techos,
+que se cumplen partiendo métodos; el paso 2 agrega **presencia condicionada**: reglas cuyo único arreglo barato es un
+tipo o un mensaje polimórfico, cada una con su contrapeso para la salida barata.
 
-| Regla planeada | Condición | Refactoring que nombrará | No será arreglo | Prod. |
+| Regla (candidata) | Condición | Refactoring que nombra | No es arreglo | Prod. |
 |---|---|---|---|---|
 | `method-ignores-its-object` (afinada: F3–F4) | El método no usa nada propio y trabaja sobre un parámetro de tipo del proyecto | *Move Method* ("mové `among` a `Row`") | Leer un campo sin usarlo; `private static`; pasar las partes sueltas | P08 |
-| `question-asked-across-methods` (F5) | La misma consulta (`mode.isRaw()`, `kind() == ROUND`) decide en 3+ métodos de la clase | *Replace Conditional with State / Strategy* | Un `isPaid()` que esconde la pregunta; mapa de lambdas; enum con el mismo `if` | P03 |
-| `family-asked-has-operation` (F6) | Familia de 3+ subtipos interrogada desde 2+ miembros de afuera, sin operación ni `accept` | *Replace Type Test with Polymorphism*, o agregar el caso al visitante que ya acepta | `isCircle()` / `kind()`; `switch` de patrones; un `accept` por parte | P01, P05 |
-| `total-visitor` (F7) | Interfaz visitante con `default` vacíos: un subtipo nuevo se ignora en silencio | Visitor total (obligación, no refactoring) | Clase base con los mismos cuerpos vacíos; `default` que tira | P05 |
+| `state-asked-through-queries` (F5, planeada como `question-asked-across-methods`) | La misma consulta (`mode.isRaw()`, `kind() == ROUND`) decide en 3+ métodos de la clase | *Replace Conditional with State / Strategy* | Un `isPaid()` que esconde la pregunta; mapa de lambdas; enum con el mismo `if` | P03 |
 | `concept-as-primitive` (F8) | Mismo (tipo, nombre) `String` / `int` / `long` en 4+ firmas no privadas de 3+ tipos | *Introduce Value Object* | Tipo que solo guarda el primitivo; crearlo y seguir pasando el primitivo; renombrar | P09 |
 | `parameters-travel-together` (F9) | Tres (tipo, nombre) juntos en 3+ métodos de 2+ tipos | *Introduce Parameter Object* | Record que se desarma en cada método; reordenar o renombrar | P09, P18 |
 | `primitive-where-type-exists` (F10) | Viajan sueltas las partes de un tipo que ya existe (`int column, int row` con `Point`) | *Preserve Whole Object* | Construir el tipo y desarmarlo en la línea siguiente | P09 |
@@ -1612,4 +1667,4 @@ polimórfico, cada una con su contrapeso para la salida barata. Los ids pueden c
 
 Además, cada mensaje del paso 2 tiene que decir cinco cosas (D11): el patrón con sus datos, el modelo que falta con
 nombre sugerido, la transformación, qué no es arreglo y, si el índice los tiene, hasta 3 tipos existentes que
-encajan. `hierarchy-asked-from-outside` y `family-asked-has-operation` conviven hasta la pausa (D4).
+encajan.

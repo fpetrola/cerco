@@ -1,7 +1,8 @@
-# Ficha: `family-asked-has-operation` (candidata)
+# Ficha: `family-asked-has-operation` (adoptada en 0.39.0)
 
-Estado: **candidata** del paso 2 de la gramática (F6). Convive con `hierarchy-asked-from-outside` hasta la pausa
-(D4 del plan); adoptar una u otra no se decide acá.
+Estado: **adoptada en 0.39.0** por decisión del usuario el 2026-12-07, en reemplazo de `hierarchy-asked-from-outside`
+(D4 del plan), que se retira; esta contesta por aquella (`alsoAnswers`) cuando una autopsia la pidió. cerco la cumple
+en cero (F13). Lo que sigue es la medición de cuando era candidata del paso 2 de la gramática (F6).
 
 ## 1. Definición
 

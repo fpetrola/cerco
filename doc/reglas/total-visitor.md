@@ -1,6 +1,7 @@
-# Ficha: `total-visitor` (candidata)
+# Ficha: `total-visitor` (adoptada en 0.39.0)
 
-Estado: **candidata** del paso 2 de la gramática (F7).
+Estado: **adoptada en 0.39.0** por decisión del usuario el 2026-12-07. cerco la cumple en cero (F13). Lo que sigue es
+la medición de cuando era candidata del paso 2 de la gramática (F7).
 
 ## 1. Definición
 
