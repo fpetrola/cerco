@@ -48,7 +48,7 @@ final class Declarations extends VoidVisitorAdapter<Consumer<Declared>> {
     List<Operation> operations = operations(type);
     type.getParameters().forEach(part -> {
       fields.put(part.getNameAsString(), simple(part.getType()));
-      operations.add(new Operation(part.getNameAsString(), List.of(), simple(part.getType())));
+      operations.add(new Operation(part.getNameAsString(), List.of(), simple(part.getType()), Body.OTHER, true));
     });
     learnt.accept(declared(type, Kind.RECORD, type.getImplementedTypes().stream(),
         new Members(fields, operations, List.of())));
@@ -80,7 +80,7 @@ final class Declarations extends VoidVisitorAdapter<Consumer<Declared>> {
   private List<Operation> operations(TypeDeclaration<?> type) {
     return new ArrayList<>(type.getMethods().stream().map(method -> new Operation(method.getNameAsString(),
         method.getParameters().stream().map(Parameter::getType).map(this::simple).toList(),
-        simple(method.getType()))).toList());
+        simple(method.getType()), Body.of(method), !method.isStatic() && !method.isPrivate())).toList());
   }
 
   private Map<String, String> fields(TypeDeclaration<?> type) {

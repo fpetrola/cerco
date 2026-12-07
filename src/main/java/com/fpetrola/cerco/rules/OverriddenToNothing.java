@@ -5,17 +5,12 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.github.javaparser.ast.CompilationUnit;
-import com.fpetrola.cerco.project.Declared;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.stmt.BlockStmt;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * A method that overrides another with nothing, or only to refuse: the type inherits a promise it does not keep.
@@ -60,20 +55,10 @@ public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Si
         + " what `" + promiser + "` promises")).stream()).toList();
   }
 
-  /** The type of the project above this one that declares the method. */
+  /** The type of the project above this one that declares the method, by name. */
   private Optional<String> promisedBy(Site site, Project project) {
-    Set<String> seen = new TreeSet<>();
-    Deque<String> pending = new ArrayDeque<>(project.declared(site.type()).map(Declared::supertypes)
-        .orElse(List.of()));
-    while (!pending.isEmpty()) {
-      String above = pending.pop();
-      Optional<Declared> declared = project.declared(above).filter(one -> seen.add(above));
-      if (declared.filter(one -> one.declares(site.method()) && !above.equals(site.type())).isPresent()) {
-        return Optional.of(above);
-      }
-      declared.ifPresent(one -> pending.addAll(one.supertypes()));
-    }
-    return Optional.empty();
+    return project.inherited(site.type(), operation -> operation.name().equals(site.method()))
+        .map(inherited -> inherited.type().name());
   }
 
   private boolean refuses(MethodDeclaration method) {

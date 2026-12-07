@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -181,10 +182,35 @@ public final class Project {
         .flatMap(Optional::stream).collect(Collectors.toCollection(TreeSet::new));
   }
 
+  /**
+   * The project type nearest above a type that declares the method by that name taking that many arguments for its
+   * subtypes to inherit, with that method. A supertype the project does not declare ends its branch.
+   */
+  public Optional<Inherited> inherited(String type, String operation, int arguments) {
+    return inherited(type, declared -> declared.inheritable() && declared.is(operation, arguments));
+  }
+
+  /** The project type nearest above a type that declares a method answering to what is wanted, with that method. */
+  public Optional<Inherited> inherited(String type, Predicate<Operation> wanted) {
+    Set<String> seen = new TreeSet<>(List.of(type));
+    Deque<String> pending = new ArrayDeque<>(declared(type).map(Declared::supertypes).orElse(List.of()));
+    while (!pending.isEmpty()) {
+      String above = pending.removeFirst();
+      Optional<Declared> declared = declared(above).filter(one -> seen.add(above));
+      Optional<Inherited> found = declared.flatMap(one -> one.operations().stream().filter(wanted).findFirst()
+          .map(operation -> new Inherited(one, operation)));
+      if (found.isPresent()) {
+        return found;
+      }
+      declared.ifPresent(one -> pending.addAll(one.supertypes()));
+    }
+    return Optional.empty();
+  }
+
   /** The top-level types of the project that declare a method by that name taking that many arguments. */
   public Set<String> declaring(String operation, int arguments) {
     return everyone.stream().filter(type -> type.operations().stream()
-            .anyMatch(declared -> declared.name().equals(operation) && declared.parameters().size() == arguments))
+            .anyMatch(declared -> declared.is(operation, arguments)))
         .map(Declared::top).collect(Collectors.toCollection(TreeSet::new));
   }
 
