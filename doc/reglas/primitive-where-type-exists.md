@@ -6,10 +6,11 @@ Estado: **candidata** del paso 2 de la gramática (F10).
 
 Las partes de un tipo que el proyecto ya declara, pasadas o guardadas sueltas. Dos formas:
 
-- **(a) partes adyacentes**: parámetros de un método, o campos de un tipo, consecutivos, cuyos nombres y tipos son 2
-  o más campos de un tipo del proyecto (`int column, int row` con `Point(int column, int row)`). Se toma la corrida
-  más larga y el tipo que la guarda con menos campos (`Fitting.holding`). Modelo `concept-without-a-class`,
-  Preserve Whole Object.
+- **(a) partes adyacentes**: parámetros de un método, consecutivos, cuyos nombres y tipos son 2 o más campos de un
+  tipo del proyecto (`int column, int row` con `Point(int column, int row)`). Se toma la corrida más larga y el tipo
+  que la guarda con menos campos (`Fitting.holding`). Modelo `concept-without-a-class`, Preserve Whole Object.
+  **Desde F1 de la calibración, los campos no cuentan en (a)**: dos tipos que guardan los mismos colaboradores son
+  hermanos, no las partes uno del otro (era la fuente de casi todos los falsos de la muestra de F12).
 - **(b) primitivo nombrado por el tipo con un sufijo** (`String ruleId`, `gameName` con `Rule`, `Game` en el
   proyecto) en 2 o más lugares (parámetros o campos). Modelo `value-without-a-type`.
 
@@ -84,3 +85,22 @@ Sobre 19 sitios, contados uno por uno (cada tipo de un par de hermanos es un sit
 calibración, sin cambiar ningún juicio): 6 verdaderos (uno, `Toolkit.screen`, con el tipo equivocado), 2
 discutibles, 11 falsos. El resumen anterior decía "7 / 3 / 8 de 18" y no cerraba con la tabla. Casi todos los falsos son la forma de campos (tipos hermanos
 que comparten colaboradores) y métodos que construyen el tipo nombrado.
+
+## 6. Calibración (segunda vuelta)
+
+Plan: `wiki/plans/cerco-gramatica-calibracion-plan.md`. Mediciones por hallazgo en
+`/home/fernando/detodo/cerco-sondas/calibracion/<fase>/`.
+
+| fase | ajuste | cerco | chuin | guia | oozx emulator | oozx machine |
+|---|---|---|---|---|---|---|
+| F0 | línea de base | 51 | 48 | 41 | 68 | 84 |
+| F1 | fuera la forma (a) sobre campos | 34 | 38 | 24 | 45 | 54 |
+
+**F1**: salen 97 hallazgos, todos de lugares que son un tipo (campos); ningún método, ninguna línea de (b). Sale a
+sabiendas el verdadero chuin `MoveWindow` (campos `columns, rows`, partes de `TextSize`). Fuera de la muestra se
+juzgaron las 10 primeras líneas perdidas (todas de cerco): 8 falsas (hermanos que comparten colaboradores:
+`CeilingLedger` ↔ `CountedLedger`, `AutopsyDebt` / `Ledgering` / `Witnessing` / `Workspace`, `QuickGoal` →
+`AuditGoal`, `Directory` → `KeyValueFile`) y 2 discutibles (`CeilingReconciler` → `MeasuredHarvest`,
+`ExemptionEntry` → `Exemption`, que arma el tipo). La ficha de la regla deja de decir "fields" y "keep" para
+(a): cambian `rule-cards.txt` y `messages/primitive-where-type-exists.txt` (C5).
+

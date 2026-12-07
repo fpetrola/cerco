@@ -24,27 +24,29 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Parts of a type the project already declares, passed or kept loose: adjacent parameters or fields whose names and
+ * Parts of a type the project already declares, passed or kept loose: adjacent parameters of a method whose names and
  * types are two or more parts of a type of the project (Preserve Whole Object), or a primitive named after a type of
- * the project by a suffix (`String ruleId` with `Rule`) in two or more places. Constructors, factories and the members of the
- * type itself, or of a type nested in it, are left out, and so is a name of a library type the file imports. When
- * the type exists this rule, not concept-as-primitive, reports the concept. Candidate of the second step of the grammar.
+ * the project by a suffix (`String ruleId` with `Rule`) in two or more places, parameters or fields. Fields are not
+ * the parts of another type: two types that keep the same collaborators are siblings. Constructors, factories and
+ * the members of the type itself, or of a type nested in it, are left out, and so is a name of a library type the
+ * file imports. When the type exists this rule, not concept-as-primitive, reports the concept. Candidate of the
+ * second step of the grammar.
  */
 public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
   private static final int PLACES = 2;
 
   private static final Hypothesis WHOLE = new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
       "adjacent parts are the parts of a type the project declares",
-      "Preserve Whole Object: receive or keep the type instead of its parts");
+      "Preserve Whole Object: receive the type instead of its parts");
   private static final Hypothesis NAMED = new Hypothesis(MissingModel.VALUE_WITHOUT_A_TYPE,
       "a primitive is named after a type the project declares",
       "take the type instead of the primitive that stands for it");
 
   private static final RuleCard CARD = new RuleCard("primitive-where-type-exists",
       "a type that exists is used: its parts do not travel loose",
-      "adjacent parameters or fields are parts of a type of the project, or a primitive named after one travels in "
+      "adjacent parameters are parts of a type of the project, or a primitive named after one travels in "
           + PLACES + " or more places",
-      "receive, keep or take the type that already exists",
+      "receive or take the type that already exists",
       new Diagnosis("the type built and taken apart on the next line", WHOLE, NAMED));
 
   /** A part of a place named after a type of the project. */
@@ -114,9 +116,13 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
     return findings;
   }
 
-  /** The longest run of the place's parts that are, by name and type, two or more parts of one type of the project. */
+  /**
+   * The longest run of a method's parameters that are, by name and type, two or more parts of one type of the
+   * project. Fields are not: two types that keep the same collaborators are siblings, not each other's parts.
+   */
   private Optional<Finding> whole(Loose place, Fitting fitting, Project project) {
-    return place.runs().stream().filter(run -> run.stream().allMatch(part -> project.declaresField(part.name())))
+    return Optional.of(place).filter(one -> !one.kept()).stream().flatMap(one -> one.runs().stream())
+        .filter(run -> run.stream().allMatch(part -> project.declaresField(part.name())))
         .filter(run -> !run.stream().allMatch(part -> new ConceptName(part.name()).generic()))
         .flatMap(run -> fitting.holding(run.stream().map(Carrier.Part::name).collect(Collectors.toSet())).stream()
             .filter(place::mayTake).filter(type -> holdsAlike(type, run)).limit(1).map(type -> found(place, run,

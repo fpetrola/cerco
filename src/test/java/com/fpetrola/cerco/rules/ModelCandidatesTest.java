@@ -300,10 +300,15 @@ class ModelCandidatesTest {
         found.get(0).reading().orElseThrow().because());
   }
 
+  /** Calibration F1: fields are no longer the parts of another type. */
   @Test
-  void adjacentFieldsCountAndTheTypeItselfItsNestedConstructorsAndFactoriesDoNot() {
-    assertEquals(1, found(new PrimitiveWhereTypeExists(), POINT, "package p; class Cursor { int column; int row;"
-        + " }").size());
+  void adjacentFieldsDoNotCount() {
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), POINT, "package p; class Cursor { int column;"
+        + " int row; }"));
+  }
+
+  @Test
+  void theTypeItselfItsNestedConstructorsAndFactoriesDoNotCount() {
     assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), "package p; record Point(int column, int row) {"
         + " Point moved(int column, int row) { return this; } static class Step { void by(int column, int row) { } } }",
         "package p; class Cell { Cell(int column, int row) { } static Cell at(int column, int row) { return null; } }"));

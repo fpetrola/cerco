@@ -1071,11 +1071,11 @@ id: parameters-travel-together
 
 id: primitive-where-type-exists
   principle: a type that exists is used: its parts do not travel loose
-  description: adjacent parameters or fields are parts of a type of the project, or a primitive named after one travels in 2 or more places
-  remedy: receive, keep or take the type that already exists
+  description: adjacent parameters are parts of a type of the project, or a primitive named after one travels in 2 or more places
+  remedy: receive or take the type that already exists
   hypothesis: concept-without-a-class
     when: adjacent parts are the parts of a type the project declares
-    then: Preserve Whole Object: receive or keep the type instead of its parts
+    then: Preserve Whole Object: receive the type instead of its parts
   hypothesis: value-without-a-type
     when: a primitive is named after a type the project declares
     then: take the type instead of the primitive that stands for it

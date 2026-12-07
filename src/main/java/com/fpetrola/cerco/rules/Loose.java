@@ -22,6 +22,11 @@ record Loose(Where where, List<String> owners, List<Carrier.Part> parts, Map<Str
             .mapToObj(start -> parts.subList(start, start + length))).toList();
   }
 
+  /** Whether the place is a type and its parts are fields, not the parameters of a method. */
+  boolean kept() {
+    return owners.contains(where.member());
+  }
+
   /** Whether a type may be told to this place: not one it sits in, nor a library type its file names alike. */
   boolean mayTake(Declared type) {
     return !owners.contains(type.qualified()) && Optional.ofNullable(imports.get(type.name()))
