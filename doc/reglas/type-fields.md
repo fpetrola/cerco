@@ -19,7 +19,7 @@ Espejo: p99 cerco 8; s2 p99 8.
 
 ## 3. Muestra, juzgada por Claude
 
-Verdaderos salvo `AbstractCercoMojo` (los `@Parameter` son la configuración pública del `pom.xml`; ver D8.3).
+Los 7 sitios, juzgados por el tipo: `Outcome` 12, `Settings` 11, `Declared` 9 (cerco), `Painter` 16 (chuin), `KeyedTable` 9, `Vigia` 14 (guia): deuda (6). `AbstractCercoMojo` 16: formato público (los `@Parameter` son la configuración del `pom.xml`; D8.3). 6/7; muestra chica.
 
 ## 4. Propuesta (decide Fernando)
 

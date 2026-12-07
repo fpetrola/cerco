@@ -43,9 +43,12 @@ Variantes (`GrammarVariantsMetricTest`, clases sin interfaces):
 | guia `CellTable.among(List, Row, K)` | verdadero: es de `Row` |
 | guia `Keyboard.printable(String)`, `Text.same(List, List)` | falsos: tipos de un solo método utilitario |
 
-Precisión tal cual: baja (~3/10). La variante "parámetro de un tipo del proyecto" es la que nombra el arreglo de la
-regla (llevar el método al tipo que recibe).
+Precisión tal cual: baja (~3/10). Variantes juzgadas en `wiki/plans/cerco-gramatica-paso1-f10-resultados.md` §2:
+los 8 de cerco (parámetro del proyecto, piso 2) dan 2/8 verdaderos y 3 falsos por homónimos (`Node` de JavaParser
+contra `PackageGraph.Node`); la variante pierde `CellTable.among` (guia) con el piso y `AutopsyDesk.withSymptom`
+siempre (tipo calificado). 99 en survey contra 96 en las variantes: la regla mira también enums y records.
 
 ## 4. Propuesta (decide Fernando)
 
-**Ajustar y volver a medir**: contar solo métodos con un parámetro de un tipo del proyecto, con piso de 2 métodos (8 en cerco, 0 en guia). Tal cual no se puede adoptar (99 tipos en cerco, mayoría sin arreglo).
+**Ajustar y volver a medir**, sin variante elegida: ninguna se sostiene con la muestra. Primero resolver los tipos de los
+parámetros con `ImportTable` (no por nombre simple), después elegir piso y denominador.

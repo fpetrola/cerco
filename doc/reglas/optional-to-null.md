@@ -29,4 +29,4 @@ los cuenta por multiplicidad, así que arreglar uno baja la cuenta y no se pierd
 
 ## 4. Propuesta (decide Fernando)
 
-**Adoptar** después de F11 (4 sitios en cerco, arreglo barato).
+**Evidencia escasa: un solo proyecto.** Adoptar después de F11 (4 sitios en cerco, arreglo barato).

@@ -19,8 +19,8 @@ Espejo: p99 cerco 3, chuin-text 2, guia ≤ 2.
 
 ## 3. Muestra, juzgada por Claude
 
-Verdaderos: bucles con `if` dentro de lambdas de reglas.
+Muestra sin juzgar sitio por sitio (la medida es exacta). chuin 1 y guia 0: muestra chica.
 
 ## 4. Propuesta (decide Fernando)
 
-**Adoptar** después de F11 (18 sitios, arreglo mecánico: extraer el paso de adentro).
+**Ajustar y volver a medir**: la evidencia fuera de cerco es casi nula.

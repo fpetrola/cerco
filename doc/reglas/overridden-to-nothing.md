@@ -68,4 +68,4 @@ raíz, pasa a `refused-in-the-root`.
 
 Muestra: `guia Unshown.untold()` tira `IllegalArgumentException` sobre el abstracto `Field.untold()`: probable
 verdadero (un campo que "no se muestra" rechaza la operación del supertipo; lo que falta es un tipo más angosto).
-Propuesta: **adoptar** con la letra de la gramática (cerco en cero, ya en `HELD_CANDIDATES`).
+**Evidencia escasa (n=1).** Propuesta: adoptar con la letra de la gramática (cerco en cero, ya en `HELD_CANDIDATES`) o volver a medir con oozx.

@@ -31,48 +31,69 @@ reglas activas ya la cierran). Lo que más se aparta en cerco es **usa su objeto
 
 ## 2. Por regla
 
-| regla | cerco | chuin | guia | precisión de la muestra | propuesta |
+"Juzgados" cuenta los sitios que leí en el código; en los techos la medida es exacta por construcción y lo que se
+juzga es si el sitio es deuda real.
+
+| regla | cerco | chuin | guia | muestra juzgada | propuesta |
 |---|---|---|---|---|---|
-| `method-statements` (15) | 8 | 9 | 5 | alta | adoptar con 15 |
-| `method-parameters` (3) | 23 | 12 | 3 | alta | ajustar (4) o adoptar tras F11 |
-| `method-decisions` (4) | 27 | 10 | 8 | media | ajustar: decidir 4 o 5 (s2 p99 5) |
-| `method-nesting` (2) | 18 | 1 | 0 | alta | adoptar |
-| `type-fields` (8) | 4 | 1 | 2 | alta salvo `AbstractCercoMojo` | adoptar con salvedad firmada |
+| `method-statements` (15) | 8 | 9 | 5 | sin juzgar sitio por sitio | compatible con 15; ajustar y volver a medir fuera del autor |
+| `method-parameters` (3) | 23 | 12 | 3 | sin juzgar sitio por sitio | ajustar y volver a medir (3 o 4) |
+| `method-decisions` (4) | 27 | 10 | 8 | sin juzgar sitio por sitio | ajustar y volver a medir (4 o 5; s2 p99 5) |
+| `method-nesting` (2) | 18 | 1 | 0 | sin juzgar sitio por sitio | ajustar y volver a medir |
+| `type-fields` (8) | 4 | 1 | 2 | 7 de 7 leídos por nombre: 6 deuda, 1 formato (`AbstractCercoMojo`) | adoptar con salvedad firmada |
 | `type-methods` (60) | 0 | 0 | 0 | — | no adoptar todavía |
-| `overridden-to-nothing` | 0 | 0 | 1 | 1/1 probable | adoptar |
+| `overridden-to-nothing` | 0 | 0 | 1 | 1/1 probable; **evidencia escasa (n=1)** | adoptar con la letra de la gramática, o volver a medir con oozx |
 | `refused-in-the-root` | 0 | 0 | 0 | — | no adoptar todavía |
-| `optional-asked` | 11 | 1 | 0 | 11/12 | adoptar (ajuste menor: alcance por método) |
-| `optional-to-null` | 4 | 0 | 0 | 4/4 | adoptar |
-| `sentinel-returned` | 3 | 1 | 1 | 2/5 (los `""` son texto) | ajustar: solo negativos, sin `compare*` ni overrides |
-| `method-ignores-its-object` | 99 tipos | 0 | 15 | ~3/10 | ajustar: parámetro del proyecto + piso 2 |
+| `optional-asked` | 11 | 1 | 0 | 9/11 leídos verdaderos | adoptar (ajuste menor: alcance por método) |
+| `optional-to-null` | 4 | 0 | 0 | 4/4; **evidencia escasa (un proyecto)** | adoptar |
+| `sentinel-returned` | 3 | 1 | 1 | 2/5 (los `""` son texto); **evidencia escasa (n≤2 por proyecto)** | ajustar y volver a medir |
+| `method-ignores-its-object` | 99 tipos | 0 | 15 | ver abajo | ajustar y volver a medir, sin variante elegida |
 | `state-without-behaviour` | 0 | 0 | 0 | — | no adoptar todavía |
 
 Puntos que pidió la revisión:
 
-- **`method-ignores-its-object`**: tal cual 96 / 0 / 15; piso ≥ 2 → 46 / 0 / 2; denominador sobre todos los métodos
-  → 95 / 0 / 13; solo métodos con un parámetro de un tipo del proyecto → 26 / 0 / 7; esa variante con piso 2 y
-  denominador total → **8 / 0 / 0**. Los falsos de la forma actual son métodos sin parámetros (constantes armadas)
-  o sobre tipos de la JDK, que no tienen a dónde ir. El piso absoluto además cierra el riesgo de la proporción
-  (sumar un método limpio sacaba el hallazgo).
-- **`sentinel-returned`**: ningún hallazgo es `compare*` ni override en los tres proyectos; igual conviene
-  exceptuarlos por nombre (un `compareTo` que devuelve `-1` es contrato, no centinela). Los tres de cerco son `""`
-  de texto concatenado: falsos.
-- **`optional-asked`**: el conjunto de nombres `Optional` (para `isEmpty()`) es por archivo; ningún hallazgo
-  dependió de eso, pero un homónimo en otro método del archivo lo sumaría. Ajuste: tomar los nombres del método.
-- **`optional-to-null`**: dos `orElse(null)` en un método comparten clave (`ConditionalChain.branches`); el
-  baseline contado los cuenta por multiplicidad: arreglar uno baja la cuenta, no hay pérdida.
+- **`optional-asked`**: leí los 11 sitios de la muestra (10 de cerco, 1 de chuin). Verdaderos (9): `Parser.parse`,
+  `NameScope.packaged`, `Declarations.top`, `Names.field`, `DecisionReader.ofChain`, `ToldOneByOne.run`,
+  `AskThenTell.setters`, `EnumDecidedOutside.constants`, `MenuDesktop.click` (chuin). Falsos arreglables (2):
+  `AbstractCercoMojo.gate` y `QuickMojo.run`, que lanzan `MojoFailureException` (chequeada, no sale de un lambda).
+  El conjunto de nombres `Optional` para `isEmpty()` es por archivo; ningún sitio dependió de eso.
+- **`method-ignores-its-object`**:
+  - 99 (survey) contra 96 (`GrammarVariantsMetricTest`): la regla mira clases, enums y records; el test de variantes
+    solo clases. La diferencia son 3 enums o records.
+  - Variantes: tal cual 96 / 0 / 15; piso ≥ 2 → 46 / 0 / 2; sobre todos los métodos → 95 / 0 / 13; solo métodos con
+    un parámetro de un tipo del proyecto → 26 / 0 / 7; esa con piso 2 y sobre todos → 8 / 0 / 0.
+  - Los 8 de cerco (piso 2), juzgados por la firma de los métodos que ignoran su objeto:
+    verdaderos 2 (`KeptTogether`: `strangers(..., Project)`, `shared(..., Project)` son preguntas al `Project`;
+    `TypeTestDiagnosis`: `askers` y `read` son comportamiento de `TypeTest`); discutibles 3 (`ConsoleReport`: el
+    formato de `Outcome`/`Finding` es del reporte; `EnumDecidedOutside.keep(Map, String, Place)`; `Attempt.getOr*`,
+    que reciben una `Action`); falsos 3 (`NameScope`, `Names`, `TypeTestReader`: entran por `Node`, que es de
+    JavaParser pero coincide por nombre simple con `PackageGraph.Node`: la variante compara nombres simples y se
+    confunde con homónimos). 2/8.
+  - Los 7 de guia (sin piso): verdaderos probables 4 (`CellTable.among(List<Row>, Row, K)` y `Outline.among`, que
+    son de `Row`/`Node`; `Quoted.unicode(Cursor)`, de `Cursor`; `Heard.level(Object, Tree)`, de `Tree`); discutibles
+    3 (`VigiaApp.described(MemoryScreen)`, `DeclaredOnly.told(Name, T)`, `JavaSource.next(List, Cursor, Hearing)`).
+  - `CellTable.among` está en la variante sin piso y **se pierde con piso 2** (CellTable tiene un solo método que
+    recibe un tipo del proyecto). `AutopsyDesk.withSymptom(String, OwedLedger.Entry)` **no está entre los 8**: el
+    tipo escrito calificado (`OwedLedger.Entry`) no coincide por nombre simple, así que la variante lo pierde.
+  - Conclusión: ninguna variante se sostiene con esta muestra (2/8 en cerco, pierde verdaderos claros y cuenta
+    homónimos). Ajustar y volver a medir: resolver los tipos de los parámetros con `ImportTable` antes de elegir piso.
+- **`sentinel-returned`**: ningún hallazgo es `compare*` ni override; conviene exceptuarlos igual (un `compareTo`
+  que devuelve `-1` es contrato). Los tres de cerco son `""` de texto concatenado: falsos.
+- **`optional-to-null`**: dos `orElse(null)` en un método comparten clave; el baseline contado los cuenta por
+  multiplicidad: arreglar uno baja la cuenta, no hay pérdida.
 - **Deuda `ObjectProtocol`**: el protocolo de objeto sigue escrito tres veces (`ClonedMethod.OBJECT_METHODS`,
-  `UnpromisedMember.OBJECT`, `measure/ObjectProtocol`). Migrar las dos reglas viejas a `ObjectProtocol` va en F11,
-  con la condición de goldens idénticos.
+  `UnpromisedMember.OBJECT`, `measure/ObjectProtocol`). Migrar las dos reglas viejas va en F11, con goldens idénticos.
 
 ## 3. Umbrales
 
-- Sentencias **15**: confirmado (p99 14 / 13 / ≤ 15 en los tres; s2 p99 15).
-- Decisiones: 4 deja 27 en cerco; s2 p99 es 5. Recomendación: medir con 5 antes de adoptar.
-- Parámetros 3: es el p99 de s2, pero en Java da 23 en cerco; adoptar después de F11 o empezar en 4.
-- `method-ignores-its-object`: piso absoluto 2 y solo métodos que reciben un tipo del proyecto.
+- Sentencias 15: **compatible con 15** (p99 14 / 13 / ≤ 15). Es circular: un p99 deja afuera alrededor del 1 % por
+  construcción, así que "el techo cae en el p99" dice poco. Además cerco vive bajo `method-length` 35 desde 0.35.0
+  (sesgo hacia métodos cortos), y los tres proyectos son del mismo autor.
+- Decisiones: 4 deja 27 en cerco; s2 p99 es 5. Medir con 5 antes de decidir.
+- Parámetros 3: es el p99 de s2, pero en Java da 23 en cerco; empezar en 4 o adoptar después de F11.
+- `method-ignores-its-object`: sin umbral elegido (ver arriba).
 
-## 4. Tamaño estimado de F11 (cerco, para las que se proponen adoptar)
+## 4. Tamaño estimado de F11 (cerco)
 
 | regla | sitios | costo |
 |---|---|---|
@@ -85,6 +106,6 @@ Puntos que pidió la revisión:
 | `method-decisions` (4) | 27 | alto |
 | `overridden-to-nothing` | 0 | ya en cero |
 
-Unos 64 sitios para las cinco baratas y medias; con parámetros y decisiones, unos 115.
+4 + 11 + 8 + 18 + 3 = **44** sitios para las cinco baratas y medias; con parámetros y decisiones, **94**.
 
 **Pausa**: Fernando decide regla por regla (adoptar, ajustar y volver a medir, o descartar).

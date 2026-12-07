@@ -19,7 +19,7 @@ Espejo: p95 de cerco 3, p99 6; chuin-text p99 6; guia ≤ 5 salvo casciian 7. s2
 
 ## 3. Muestra, juzgada por Claude
 
-Los de cerco son reglas con filtros de forma (`PluralName.signals`, `UnusedMember.gather`): verdaderos en la cuenta, pero muchos `&&` de un solo filtro inflan; el arreglo es un predicado con nombre.
+Muestra sin juzgar sitio por sitio (la medida es exacta). Nombres vistos en cerco: `PluralName.signals`, `UnusedMember.gather`.
 
 ## 4. Propuesta (decide Fernando)
 

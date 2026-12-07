@@ -15,12 +15,12 @@ regla, no de `Settings`; un id nuevo, así que `method-length` y `file-length` n
 | chuin | 9 (`chuin-demo` 6, `chuin-text` 3) |
 | guia | 5 |
 
-Espejo: p99 de cerco 14, de chuin-text 13, de guia 6–15: el techo 15 de s2 cae justo en la cola de los tres. **Confirma 15.**
+Espejo: p99 de cerco 14, de chuin-text 13, de guia 6–15: **compatible con 15**. Es circular (un p99 deja afuera ~1 % por construcción), cerco vive bajo `method-length` 35 (sesgo) y los tres proyectos son del mismo autor.
 
 ## 3. Muestra, juzgada por Claude
 
-Los 8 de cerco son métodos de reglas que narran pasos (`RepeatedStatements`, `AbsenceAsState.inspect`): verdaderos. chuin-demo son `main` de demostración.
+Muestra sin juzgar sitio por sitio: la medida es exacta; si cada sitio es deuda no lo leí. Nombres vistos: `RepeatedStatements`, `AbsenceAsState.inspect` (cerco), los `main` de `chuin-demo`.
 
 ## 4. Propuesta (decide Fernando)
 
-**Adoptar con 15** después de F11 (8 sitios).
+**Ajustar y volver a medir** fuera de los proyectos del autor; 15 es compatible.

@@ -23,15 +23,17 @@ Origen: gramática OOP, primer paso, pieza 4 (ausencia con alternativa).
 
 ## 3. Muestra, juzgada por Claude
 
+Leí los 11 sitios de la muestra (10 de cerco, 1 de chuin).
+
 | sitio | juicio |
 |---|---|
-| `Parser.parse` (`unit.isPresent()` + `unit.get()`) | verdadero: `map(...).orElseGet(...)` lo dice |
-| `NameScope.packaged`, `Declarations.top` (`above` en un bucle) | verdadero, aunque el arreglo es `Stream.iterate` |
-| `AbstractCercoMojo.gate` (`refusal`) | falso arreglable: `MojoFailureException` es chequeada y no sale de un lambda; `orElseThrow` con proveedor sí sirve |
-| `QuickMojo.run`, `AskThenTell.setters`, `DecisionReader.ofChain`, `EnumDecidedOutside.constants`, `ToldOneByOne.run` | verdaderos |
+| `Parser.parse` | verdadero: `map(...).orElseGet(...)` lo dice |
+| `NameScope.packaged`, `Declarations.top`, `Names.field`, `DecisionReader.ofChain` (bucles sobre un `Optional`) | verdaderos; el arreglo es `Stream.iterate` |
+| `AskThenTell.setters`, `EnumDecidedOutside.constants`, `ToldOneByOne.run` | verdaderos |
 | `MenuDesktop.click` (chuin) | verdadero |
+| `AbstractCercoMojo.gate`, `QuickMojo.run` | falsos arreglables: lanzan `MojoFailureException`, chequeada, que no sale de un lambda |
 
-Precisión de la muestra: 11/12 verdaderos. Alcance: la detección de `isEmpty()` mira nombres declarados `Optional` en
+Precisión de la muestra: 9/11. Alcance: la detección de `isEmpty()` mira nombres declarados `Optional` en
 todo el archivo, no en el método; un homónimo en otro método del archivo puede sumar un falso (no apareció).
 
 ## 4. Propuesta (decide Fernando)

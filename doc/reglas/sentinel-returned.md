@@ -34,4 +34,4 @@ devuelve `-1` sería falso y conviene exceptuarlo por nombre.
 
 ## 4. Propuesta (decide Fernando)
 
-**Ajustar y volver a medir**: quitar `""` (o exigir que el llamador compare con él), exceptuar `compare*` y `@Override`. Con eso queda solo `-1`.
+**Evidencia escasa (n≤2 por proyecto).** **Ajustar y volver a medir**: quitar `""` (o exigir que el llamador compare con él), exceptuar `compare*` y `@Override`. Con eso queda solo `-1`.

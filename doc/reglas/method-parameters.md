@@ -19,8 +19,8 @@ Espejo: p99 cerco 4, chuin-text 4, guia ≤ 3 salvo guia-swing 6. s2: p99 3.
 
 ## 3. Muestra, juzgada por Claude
 
-Los de cerco son en su mayoría `finding(file, node, detail, spot...)` y lecturas de reglas que pasan cuatro cosas que viajan juntas: verdaderos (falta un `Where`/contexto).
+Muestra sin juzgar sitio por sitio (la medida es exacta). guia: 3 sitios, muestra chica.
 
 ## 4. Propuesta (decide Fernando)
 
-**Ajustar**: medir con 4 primero (cerco bajaría a pocos) o adoptar 3 tras F11 (23 sitios, el más caro).
+**Ajustar y volver a medir** con 3 y con 4.
