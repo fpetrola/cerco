@@ -217,15 +217,6 @@ class CandidatesTest {
   }
 
   @Test
-  void aClassThatOnlyPassesCallsOn() {
-    List<String> found = details(new MiddleMan(),
-        "package p; class Front { private final Back back = new Back(); void a() { back.a(); }"
-            + " int b() { return back.b(); } void c(int n) { this.back.c(n); } }"
-            + " class Works { Back back; void a() { back.a(); } int b() { return 1; } void c() { back.c(1); } }");
-    assertEquals(List.of("p.Front only passes its 3 methods on to `back`"), found);
-  }
-
-  @Test
   void dataInOneClassAndTheWorkInAnother() {
     List<String> found = details(new DataWithoutBehaviour(),
         "package p; class State { int a; int b; int c; int getA() { return a; } int getB() { return b; }"

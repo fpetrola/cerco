@@ -1,6 +1,11 @@
 # Ficha: `middle-man` (candidata)
 
-Estado: **candidata, no rinde en oozx**.
+Estado: **retirada en 0.36.0**.
+
+Motivo: la gramática OOP (decisión 10 de §5.2) trata el reenvío como mecanismo (P21), no como falta: delegar es
+como un objeto usa a otro. La medida del reenvío sigue en el espejo de `survey` (`MethodShape.forwards()`, columnas
+`fwd-field%` y `fwd-self%`). Ninguna autopsia archivada pedía esta regla (F0). Lo que sigue es la ficha tal como
+quedó, como constancia.
 
 ## 1. Definición
 

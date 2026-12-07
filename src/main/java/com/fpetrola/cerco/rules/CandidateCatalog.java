@@ -15,7 +15,8 @@ public final class CandidateCatalog {
         new HierarchyAskedFromOutside(), new SetFromOutside(),
         new UnpackedAtTheCall(), new SaidInTwoCalls(), new OneAndMany(), new ToldOneByOne(),
         new OverriddenToNothing(), new RefusedInTheRoot(), new OptionalAsked(), new OptionalToNull(),
-        new SentinelReturned(), new MethodIgnoresItsObject(), new StateWithoutBehaviour(), new MiddleMan(), new DispatchByKey(), new WalkedByTheVisitor(),
+        new SentinelReturned(), new MethodIgnoresItsObject(), new StateWithoutBehaviour(), new DispatchByKey(),
+        new WalkedByTheVisitor(),
         new MethodStatements(), new MethodParameters(), new MethodDecisions(), new MethodNesting(), new TypeFields(),
         new TypeMethods());
   }

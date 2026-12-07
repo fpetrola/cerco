@@ -934,18 +934,6 @@ id: state-without-behaviour
   perFile: true
   baselined: true
 
-id: middle-man
-  principle: a class earns its place by what it does, not by standing in front of another
-  description: every method of a class, 3 or more of them, only passes the call on to one same field: the class adds a name and a hop, and no behaviour
-  remedy: let the callers hold the object that does the work; or give the class what would make it more than a passage (a narrower interface, a decision, a state of its own)
-  hypothesis: hierarchy-without-is-a
-    when: a class stands between its callers and the object that does the work
-    then: the callers hold that object; or the class takes on behaviour of its own
-  notAFix: renaming the passed-on methods, or adding one method with a body to break the count
-  alsoAnswers: []
-  perFile: true
-  baselined: true
-
 id: dispatch-by-key
   principle: polymorphism: what is done for each case is a type that does it, not an entry in a table
   description: a map from a key to a function is a switch kept as data: each case is a nameless piece of code picked by a value, and what a case can do is whatever the function type allows
