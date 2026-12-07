@@ -114,6 +114,17 @@ class CalibratedCandidatesTest {
             "package p; interface Screen {} interface Toolkit { Screen screen(int columns, int rows); }"));
   }
 
+  /** F4 (variant v2): two parts of a type of four are not its parts; two of three still are. */
+  @Test
+  void aRunThatLeavesOutMoreThanOneFieldOfTheTypeIsNotItsParts() {
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), "package p; final class Reference { int address;"
+        + " int value; int offset; int register; }", "package p; interface Memory { void write(int address,"
+        + " int value); }"));
+    assertEquals(List.of("src/main/java/p/F1.java|p.Memory.write(int, int)|p.Reference"),
+        keys(new PrimitiveWhereTypeExists(), "package p; final class Reference { int address; int value;"
+            + " int offset; }", "package p; interface Memory { void write(int address, int value); }"));
+  }
+
   /** C1 of the calibration: what F3 changes in Fitting.holding reaches only candidates. */
   @Test
   void onlyCandidatesAskWhichTypesHoldAGroup() throws IOException {

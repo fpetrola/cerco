@@ -37,6 +37,8 @@ import java.util.stream.Stream;
  */
 public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
   private static final int PLACES = 2;
+  /** How many fields of the type a run may leave out and still be its parts (calibration F4, variant v2). */
+  private static final int LEFT_OUT = 1;
 
   private static final Hypothesis WHOLE = new Hypothesis(MissingModel.CONCEPT_WITHOUT_A_CLASS,
       "adjacent parts are the parts of a type the project declares",
@@ -129,8 +131,10 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
 
   /**
    * The longest run of a method's parameters that are, by name and type, two or more parts of one type of the
-   * project. Fields are not: two types that keep the same collaborators are siblings, not each other's parts. Nor is
-   * a method that builds a type holding a run of them: there the parts become the whole.
+   * project, all of its fields or all but one; when the longest run held by a type leaves out more, there is no
+   * finding, not a shorter run of another type. Fields are not: two types that keep the same collaborators are
+   * siblings, not each other's parts. Nor is a method that builds a type holding a run of them: there the parts
+   * become the whole.
    */
   private Optional<Finding> whole(Loose place, Fitting fitting, Project project) {
     List<List<Carrier.Part>> runs = Optional.of(place).filter(one -> !one.kept()).stream()
@@ -141,7 +145,8 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
       return Optional.empty();
     }
     return runs.stream().flatMap(run -> holders(run, fitting).filter(place::mayTake).limit(1)
-        .map(type -> found(place, run, type))).findFirst();
+        .map(type -> Optional.of(type).filter(one -> run.size() >= one.fields().size() - LEFT_OUT)
+            .map(one -> found(place, run, one)))).findFirst().flatMap(finding -> finding);
   }
 
   /** The types of the project that hold the run, each part by name and type. */
