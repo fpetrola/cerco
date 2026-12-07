@@ -1,9 +1,9 @@
 # Estado: gramática OOP, primer paso
 
-- **Current Phase**: pausa de F10 (el usuario decide qué candidatas se adoptan)
+- **Current Phase**: cierre de la adopción 0.37.0; el paso 2 tiene plan aprobado (`cerco-gramatica-paso2-plan.md`)
 - **Plan Phases**: F0–F10 hechas, de 13
 - **Last Action**: informe de F10 corregido tras la revisión (`cerco-gramatica-paso1-f10-resultados.md`); 0.36.0 instalada en ~/.m2, sin push
-- **Next Action**: el usuario elige reglas; F11 (cerco las cumple) y F12 (catálogo activo)
+- **Next Action**: re-revisión de 0.37.0; después implementar el paso 2
 
 Decisiones tomadas por Dodo sobre los puntos abiertos del plan (revisables por el usuario):
 1. Corpus Java de referencia: no hay uno bueno. F10 mide prevalencia en cerco, chuin y guia y compara contra
@@ -28,9 +28,9 @@ Decisiones tomadas por Dodo sobre los puntos abiertos del plan (revisables por e
 | F7 | `method-ignores-its-object` + `state-without-behaviour` | ✅ Aprobada (e564196) |
 | F8 | Retirar `middle-man` | ✅ Aprobada (1f8fa60) |
 | F9 | Ajustes de `kept-by-index` y `no-static-method` | ✅ Aprobada (055d930, df84d4e + fix 783d9e4) |
-| F10 | Sondeo y fichas (pausa: el usuario decide) | ✅ Hecho (40fb80f, correcciones cd45b56): ⏸️ esperando la decisión del usuario regla por regla |
-| F11 | cerco cumple las reglas a adoptar | ⬜ Espera la decisión de F10 |
-| F12 | Paso al catálogo activo | ⬜ Pendiente |
+| F10 | Sondeo y fichas (pausa: el usuario decide) | ✅ Hecho; el usuario decidió adoptar con techos 4/5/3 y dejar candidatas sentinel-returned y method-ignores-its-object |
+| F11 | cerco cumple las reglas a adoptar | ✅ cerco con trinquete propio (selfcheck/frozen.txt, 50 líneas) en vez de arreglar a mano (adbaff3, 57d2b9a) |
+| F12 | Paso al catálogo activo | 🔄 Adoptadas once reglas en 0.37.0 (c48e1a7, adbaff3, 46b4896, 5e279fd); re-revisión en curso |
 
 ## Deudas anotadas por la revisión
 
@@ -38,3 +38,9 @@ Decisiones tomadas por Dodo sobre los puntos abiertos del plan (revisables por e
   lo toca, completa lo baja (F3 paso 3 sin hacer).
 - Para F10: `sentinel-returned` con `compare*`/overrides de contrato ajeno; `optional-asked` junta nombres de todo el
   archivo; clave de `optional-to-null` repetida con dos sitios en un método; `TypeCeiling` con clases locales homónimas.
+
+## Bloqueante para el usuario
+
+- **Firma pendiente** en `SelfCheckTest.SIGNED`: `AbstractCercoMojo` bajo `type-fields` (16 campos `@Parameter`,
+  superficie de configuración del mojo). El valor dice "PENDING SIGNATURE"; lo reemplaza el usuario a mano en un
+  commit propio.
