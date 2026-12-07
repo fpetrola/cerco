@@ -13,6 +13,9 @@
 - Condición: **resolved** = algún parámetro es de un tipo del proyecto resuelto por imports (lo no resuelto no es
   del proyecto); **messaged** = además el cuerpo le manda al menos un mensaje (el destino Y es el que recibe más
   mensajes, desempate por orden); **generic** = como resolved, pero también vale un argumento de tipo (`List<Row>`).
+- **used** (pedido de la revisión): algún parámetro del proyecto recibe un mensaje, se le lee un campo o se pasa
+  como argumento de una llamada o creación, y hay un dueño: el que recibe más mensajes o, si ninguno, el único
+  parámetro de tipo del proyecto. `CellTable.among` entra por esta (pasa `before` a `indexOf` y lee `before.key`).
 - Denominador por tipo: **counted** (elegidos × 10 > contados), **all** (× 10 > todos los métodos), **none**.
   Piso: el tipo tiene al menos 1 o 2 métodos elegidos. Unidad: métodos (primera cifra) o tipos (segunda).
 
@@ -38,6 +41,12 @@
 | generic | all | 2 | 10 / 4 | 0 / 0 | 2 / 1 |
 | generic | none | 1 | 30 / 24 | 1 / 1 | 9 / 8 |
 | generic | none | 2 | 10 / 4 | 0 / 0 | 2 / 1 |
+| used | counted | 1 | 21 / 18 | 0 / 0 | 6 / 6 |
+| used | counted | 2 | 5 / 2 | 0 / 0 | 0 / 0 |
+| used | all | 1 | 20 / 17 | 0 / 0 | 4 / 4 |
+| used | all | 2 | 5 / 2 | 0 / 0 | 0 / 0 |
+| used | none | 1 | 21 / 18 | 1 / 1 | 6 / 6 |
+| used | none | 2 | 5 / 2 | 0 / 0 | 0 / 0 |
 
 Antes (F10 del primer paso, nombre simple, por tipo): "solo métodos con un parámetro de un tipo del proyecto" daba
 26 / 0 / 7 tipos; resuelto por imports da **21** / 0 / 7 (contados, piso 1). La diferencia son los homónimos.
@@ -51,7 +60,7 @@ Antes (F10 del primer paso, nombre simple, por tipo): "solo métodos con un par�
   pero **no en messaged**: el cuerpo no le manda mensajes a `before` (solo lo pasa a `siblings.indexOf`). Lo mismo
   `Outline.among`. Si F4 elige messaged, se pierde: a tener en cuenta en la muestra.
 
-## 4. Sitios (piso 1, sin denominador; unión de las tres condiciones, 40 métodos)
+## 4. Sitios (piso 1, sin denominador; unión de las cuatro condiciones, 40 métodos)
 
 - com.fpetrola.cerco.autopsy.AutopsyDesk.withSymptom(String, OwedLedger.Entry) -> Entry
 - com.fpetrola.cerco.engine.Feed.sizeOf(SourceFile) -> SourceFile
@@ -101,8 +110,75 @@ Antes (F10 del primer paso, nombre simple, por tipo): "solo métodos con un par�
 Métodos que ignoran su objeto, sin parámetro del proyecto, cuyo parámetro con más mensajes es de una clase de
 afuera: cerco **83 de librería** (JavaParser, sobre todo) y 28 de la JDK; chuin 0; guia 0 de librería y 7 de la JDK.
 
-## 6. Para F4
+## 6. Muestra juzgada sitio por sitio (para F4)
 
-La muestra juzgada sitio por sitio va acá antes de tocar la regla (F4). La variante esperada por el plan ("por
-método, sin piso, messaged") da 20 / 1 / 4 métodos; con la regla de elección, conservar `CellTable.among` pide
-resolved o generic (26 / 1 / 7 y 30 / 1 / 9).
+Juzgué **todos** los sitios de las cuatro condiciones (piso 1, sin denominador; 40 métodos): más que la muestra de
+10 por proyecto que pide F4, para poder comparar variantes sobre los mismos juicios. Un juez (Claude), proyectos del
+mismo autor. V = verdadero (el comportamiento es del destino), D = discutible, F = falso.
+
+| sitio | destino | juicio | motivo |
+|---|---|---|---|
+| cerco `AutopsyDesk.withSymptom(String, OwedLedger.Entry)` | Entry | V | arma el síntoma con `ruleId()` y `keys()` de la entrada |
+| cerco `Feed.sizeOf(SourceFile)` | SourceFile | V | el tamaño es del archivo |
+| cerco `EntryCheck.dateProblem(ExemptionEntry)` | ExemptionEntry | V | valida la fecha de la entrada |
+| cerco `Attempt.getOr(Action, Function)` | Action | D | es el protocolo de `Attempt`; cabría como `default` de `Action` |
+| cerco `Attempt.getOrThrow(Action, Function)` | Action | D | ídem |
+| cerco `ClaudeSettings.replaced(ArrayNode, HookSpec)` | HookSpec | D | recorre JSON de librería; el hook decide qué reemplazar |
+| cerco `BacklogText.render(Catalog)` | Catalog | F | presentación: el texto es del reporte, no del catálogo |
+| cerco `ConsoleReport.diagnosis(Known, List<Finding>)` | Known | F | presentación |
+| cerco `ConsoleReport.headline(Outcome)` | Outcome | F | presentación |
+| cerco `ConsoleReport.reading(Finding)` | Finding | F | presentación |
+| cerco `JsonReport.document(Finding)` | Finding | F | serialización del reporte |
+| cerco `MirrorText.said(Profile, Measured)` | Profile | D | delegación de una línea (`profile.spread(m).said()`) |
+| cerco `SurveyReport.line(Surveyed, Finding)` | Finding | F | presentación |
+| cerco `EnumDecidedOutside.keep(Map, String, Place)` | Place (único) | F | trabaja sobre el `Map`; `Place` solo se guarda |
+| cerco `GatheringRule.where(ParsedFile, Node, String)` | ParsedFile | F | fábrica de `Where` del ayudante base; el archivo es incidental |
+| cerco `KeptTogether.strangers(String, String, Project)` | Project | V | pregunta al `Project` (ya juzgado así en F10) |
+| cerco `KeptTogether.shared(List<String>, Project)` | Project (único) | V | ídem |
+| cerco `TypeTestDiagnosis.read(TypeTest, Project, Map)` | TypeTest | V | comportamiento de `TypeTest` (F10) |
+| cerco `TypeTestDiagnosis.askers(List<TypeTest>, Project)` | — | V | ídem (F10) |
+| cerco `UnpackedAtTheCall.holds(Declared, String)` | Declared | V | `Declared` sabe si tiene esa parte |
+| cerco `UnusedMember.readByReflection(Seen, Project)` | Seen | V | recorre lo que guarda `Seen` |
+| cerco `WalkedFromOutside.owner(Site, Project)` | Site | V | `Site` puede decir el tipo de su dueño |
+| cerco `SealUpkeep.adopt(Adoption, Map)` | Adoption | V | "adoptá todo, o la raíz vacía" es de `Adoption` |
+| cerco `ConsoleReport.autopsies(List<Owed>)` | — | F | presentación |
+| cerco `ClonedMethod.other(List<Site>, Site)` | Site (único) | F | trabaja sobre la lista |
+| cerco `Compared.guarded(List<Term>)` | — | F | lista de términos, ayudante del propio `Compared` |
+| cerco `ConditionRepeated.asked(Expression, Names)` | Names (único) | D | usa `names::chainOf` por referencia; el trabajo es sobre la expresión |
+| cerco `DecisionDiagnosis.read(Decision, Project)` | — | D | delega en un `At` propio |
+| cerco `DecisionReader.common(List<Term>)` | — | F | lista de términos |
+| cerco `Proposal.byModule(List<Finding>)` | — | F | agrupa hallazgos para el texto de la propuesta |
+| chuin `TextDesktop.clear(Screen)` | Screen | V | limpiar la pantalla es de `Screen` |
+| guia `CellTable.among(List<Row>, Row, K)` | Row (único) | V | dónde está la fila entre sus hermanas (F10) |
+| guia `Outline.among(List<Node>, Node, K)` | Node (único) | V | ídem |
+| guia `KeyedGrove.Heard.level(Object, Tree)` | Tree | V | `tree.tell(...)` (F10) |
+| guia `JavaSource.Quoted.unicode(Cursor)` | Cursor | V | lee del cursor (F10) |
+| guia `DeclaredOnly.told(Name, T)` | Name | D | valida el valor, usa `name` solo para el mensaje |
+| guia `VigiaApp.described(MemoryScreen)` | MemoryScreen | D | describe la pantalla para la app (F10) |
+| guia `JavaSource.next(List<Lexeme>, Cursor, Hearing)` | — | D | recorre los lexemas (F10) |
+| guia `Text.same(List<Ink>, List<Ink>)` | — | D | compara listas de tintas |
+| guia `CellTable.drawnOf(Map, Map)` | — | F | trabaja sobre mapas |
+
+### Precisión por variante (piso 1, sin denominador; V / D / F)
+
+| condición | cerco | chuin | guia | V del total |
+|---|---|---|---|---|
+| resolved | 11 / 6 / 9 (26) | 1 / 0 / 0 | 4 / 3 / 0 (7) | 16 / 34 = 47 % |
+| messaged | 9 / 4 / 7 (20) | 1 / 0 / 0 | 2 / 2 / 0 (4) | 12 / 25 = 48 % |
+| generic | 11 / 6 / 13 (30) | 1 / 0 / 0 | 4 / 4 / 1 (9) | 16 / 40 = 40 % |
+| used | 9 / 4 / 8 (21) | 1 / 0 / 0 | 4 / 2 / 0 (6) | 14 / 28 = 50 % |
+
+Los denominadores y el piso 2 no cambian el cuadro: sacan sitios de los dos lados, y el piso 2 pierde `among`.
+
+## 7. Elección (regla fijada en el plan, F4)
+
+Ninguna variante cumple (1) ≥ 8 de 10 verdaderos: la mejor, **used**, da 14 de 28 (50 %); en cerco 9 de 21. La
+condición (2) la cumplen resolved, generic y used. Por la regla del plan, **F4 no cambia la regla**: queda candidata
+con "ajustar y volver a medir".
+
+Lo que la muestra enseña para el ajuste: 8 de los 14 falsos de la unión (y 6 de los 8 falsos de used en cerco) son
+**presentación o serialización**: un reporte que arma texto o JSON de un objeto del modelo (`ConsoleReport`,
+`BacklogText`, `SurveyReport`, `JsonReport`, `Proposal`). Mover eso al modelo es lo contrario de separar el reporte.
+Ajuste a medir: no contar métodos que solo devuelven texto armado con lo que leen del parámetro (o tipos cuyo rol es
+escribir un reporte), y exigir "used". Sin esos 6, used daría 9 de 15 en cerco y 14 de 22 en total (64 %): todavía
+bajo el 8 de 10.
