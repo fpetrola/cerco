@@ -668,7 +668,7 @@ id: state-asked-across-methods
   hypothesis: variation-as-data
     when: the field is fixed when the object is built, and methods behave by it
     then: a subclass or a strategy per value, chosen once where the object is made
-  notAFix: an enum in place of the boolean with the same tests, or the tests gathered in one private method every other calls
+  notAFix: an enum in place of the boolean with the same tests, a query like isPaid() that hides the same test, a state type that only answers isX(), a map from each value to a lambda, or the tests gathered in one private method every other calls
   alsoAnswers: []
   perFile: true
   baselined: true

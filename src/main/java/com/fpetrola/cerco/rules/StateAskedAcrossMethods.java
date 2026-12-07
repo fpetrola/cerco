@@ -30,13 +30,13 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * A field its own class tests in three or more methods, as a flag or against named constants: the object behaves
- * in several ways and each method asks which one it is in. Changed along the way, the field is a state; fixed at
+ * A field its own class tests in three or more methods: as a flag, against named constants, through a yes-or-no
+ * query of it or through a query of the class that only tests it (see {@link QuestionReader}); different questions
+ * about one field add up. The object behaves in several ways and each method asks which one it is in. Changed along the way, the field is a state; fixed at
  * construction, a kind. Candidate from the plan of model smells (the state checking of JDeodorant, extended to flags).
  */
 public final class StateAskedAcrossMethods extends FoundInPlaceRule {
   private static final int METHODS = 3;
-  private final Flags flags = new Flags();
   private static final Hypothesis STATE = new Hypothesis(MissingModel.STATE_WITHOUT_AN_OBJECT,
       "the field changes while the object lives, and methods behave by it",
       "a state object per value, which the methods delegate to and which knows what comes next");
@@ -50,8 +50,9 @@ public final class StateAskedAcrossMethods extends FoundInPlaceRule {
           + "class: the class is several behaviours in one, and each method asks which is on",
       "when the field changes, a state object per value the methods delegate to; when it is fixed at "
           + "construction, a subclass or a strategy per value",
-      new Diagnosis("an enum in place of the boolean with the same tests, or the tests gathered in one private "
-          + "method every other calls", STATE, KIND));
+      new Diagnosis("an enum in place of the boolean with the same tests, a query like isPaid() that hides the same "
+          + "test, a state type that only answers isX(), a map from each value to a lambda, or the tests gathered "
+          + "in one private method every other calls", STATE, KIND));
 
   public StateAskedAcrossMethods() {
     super(CARD);
@@ -61,20 +62,21 @@ public final class StateAskedAcrossMethods extends FoundInPlaceRule {
   protected List<Finding> sites(ParsedFile file, CompilationUnit unit) {
     List<Finding> findings = new ArrayList<>();
     for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
-      Set<String> fields = type.getFields().stream().filter(field -> !field.isStatic())
-          .flatMap(field -> field.getVariables().stream()).map(VariableDeclarator::getNameAsString)
-          .collect(Collectors.toSet());
+      QuestionReader questions = new QuestionReader(type);
       Map<String, Set<String>> asking = new TreeMap<>();
+      Map<String, Set<String>> through = new TreeMap<>();
       for (MethodDeclaration method : type.getMethods()) {
-        tested(method).stream().filter(fields::contains).forEach(field ->
-            asking.computeIfAbsent(field, k -> new TreeSet<>()).add(method.getNameAsString() + "()"));
+        questions.asked(method).forEach(asked -> {
+          asking.computeIfAbsent(asked.field(), k -> new TreeSet<>()).add(method.getNameAsString() + "()");
+          asked.through().ifPresent(query -> through.computeIfAbsent(asked.field(), k -> new TreeSet<>()).add(query));
+        });
       }
       asking.forEach((field, methods) -> {
         if (methods.size() >= METHODS) {
-          findings.add(finding(file, type, "`" + field + "` is tested in "
-              + methods.size() + " methods of " + new DeclaredType(type).name() + ": "
-              + clipped(String.join(", ", methods)),
-                  new DeclaredType(type).name() + "." + field)
+          findings.add(finding(file, type, "`" + field + "` is tested in " + methods.size() + " methods of "
+              + new DeclaredType(type).name() + ": " + clipped(String.join(", ", methods))
+              + Optional.ofNullable(through.get(field)).map(queries -> "; through " + String.join(", ", queries))
+                  .orElse(""), new DeclaredType(type).name() + "." + field)
               .read(read(type, field, methods.size())));
         }
       });
@@ -87,64 +89,15 @@ public final class StateAskedAcrossMethods extends FoundInPlaceRule {
     Optional<String> changed = type.getMethods().stream().filter(method -> !method.findAll(AssignExpr.class,
         assignment -> named(assignment.getTarget()).filter(field::equals).isPresent()).isEmpty())
         .map(method -> method.getNameAsString() + "()").findFirst();
+    String owner = type.getNameAsString();
     return changed.map(where -> STATE.because("`" + field + "` is changed in " + where + " and tested in " + methods
-        + " methods")).orElseGet(() -> KIND.because("`" + field + "` is never changed by a method and is tested in "
-        + methods + " methods"));
-  }
-
-  /** The names a method tests in its conditions, its own parameters and locals left out. */
-  private Set<String> tested(MethodDeclaration method) {
-    Set<String> own = Stream.concat(method.getParameters().stream().map(Parameter::getNameAsString),
-        method.findAll(VariableDeclarator.class).stream().map(VariableDeclarator::getNameAsString))
-        .collect(Collectors.toSet());
-    Node body = method;
-    Stream<Expression> conditions = Stream.of(
-        body.findAll(IfStmt.class).stream().map(IfStmt::getCondition),
-        body.findAll(WhileStmt.class).stream().map(WhileStmt::getCondition),
-        body.findAll(ConditionalExpr.class).stream().map(ConditionalExpr::getCondition)).flatMap(found -> found);
-    return conditions.flatMap(condition -> Stream.concat(condition.accept(flags, null).stream(),
-            condition.findAll(BinaryExpr.class).stream().flatMap(test -> new Compared(test).terms().stream())
-                .filter(term -> term.what() == Decision.Case.NAMED).map(Compared.Term::subject)
-                .flatMap(Optional::stream).map(this::named).flatMap(Optional::stream)))
-        .filter(name -> !own.contains(name)).collect(Collectors.toSet());
+        + " methods; " + SuggestedName.state(owner, field).said())).orElseGet(() -> KIND.because("`" + field
+        + "` is never changed by a method and is tested in " + methods + " methods; "
+        + SuggestedName.strategy(owner, field).said()));
   }
 
   /** `field` or `this.field` as a name. */
   private Optional<String> named(Expression expression) {
     return new FieldRef(expression).anyName();
-  }
-
-  /** The names a condition uses as flags: alone, negated, or joined by `&&` and `||`. */
-  private final class Flags extends ThroughParentheses<List<String>> {
-
-    @Override
-    public List<String> defaultAction(Node node, Void none) {
-      return List.of();
-    }
-
-    @Override
-    public List<String> visit(NameExpr name, Void none) {
-      return List.of(name.getNameAsString());
-    }
-
-    @Override
-    public List<String> visit(FieldAccessExpr access, Void none) {
-      return named(access).map(List::of).orElse(List.of());
-    }
-
-    @Override
-    public List<String> visit(UnaryExpr negated, Void none) {
-      return negated.getOperator() == UnaryExpr.Operator.LOGICAL_COMPLEMENT
-          ? negated.getExpression().accept(this, none) : List.of();
-    }
-
-    @Override
-    public List<String> visit(BinaryExpr joined, Void none) {
-      boolean logical = joined.getOperator() == BinaryExpr.Operator.AND
-          || joined.getOperator() == BinaryExpr.Operator.OR;
-      List<String> both = new ArrayList<>(logical ? joined.getLeft().accept(this, none) : List.of());
-      both.addAll(logical ? joined.getRight().accept(this, none) : List.of());
-      return both;
-    }
   }
 }

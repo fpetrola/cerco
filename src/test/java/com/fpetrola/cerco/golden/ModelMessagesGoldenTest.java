@@ -131,13 +131,14 @@ class ModelMessagesGoldenTest {
   @Test
   void anActiveRuleSaysWhatTheAgentReadsThroughTheEngineAndMaven(@TempDir Path root) throws IOException {
     String text = hooked(root, ORDER.formatted(""), ORDER.formatted(
-        " int c() { if (paid) { return 3; } return 0; }"));
+        " int c() { return isPaid() ? 3 : 0; }"));
     new Golden().assertMatches("messages/state-asked-across-methods.txt", text);
     assertTrue(text.contains("[state-asked-across-methods] 1 new") && text.contains("  not a fix: ")
         && text.contains("      missing: ") && text.contains("      do: "), text);
   }
 
-  private static final String ORDER = "package p; class Order { private boolean paid;"
-      + " void pay() { paid = true; } int a() { if (paid) { return 1; } return 0; }"
-      + " int b() { return paid ? 2 : 0; }%s }";
+  private static final String ORDER = "package p; class Order { private Status status = Status.NEW;"
+      + " boolean isPaid() { return status == Status.PAID; } void pay() { status = Status.PAID; }"
+      + " int a() { if (isPaid()) { return 1; } return 0; } int b() { return status == Status.SENT ? 2 : 0; }%s }"
+      + " enum Status { NEW, PAID, SENT }";
 }

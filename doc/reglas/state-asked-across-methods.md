@@ -45,3 +45,34 @@ En oozx-plugins (74 módulos, 64 mil líneas, casi todo escrito por el agente) d
 `MultifacePeripheral.model`, `SensibleScheme.dead` (6 métodos) y `throwIn`, `GolpeScheme.dead`: los 7 verdaderos.
 
 Cambia la decisión de §4: **propuesta para adoptar**. Con dos proyectos separa 9 veces y pasa de 3 casos reales.
+
+## Paso 2 de la gramática (F5): la regla sigue al campo, no a la forma
+
+P03 no se construyó como regla nueva: F0 dio cero en cerco, chuin y guia, y el coordinador decidió extender esta
+(no es decisión del usuario; queda para la pausa de F12). Desde este cambio cuenta como pregunta sobre un campo,
+además del campo pelado y de su comparación con una constante con nombre:
+
+- una consulta sí/no del campo (`mode.isRaw()`, `hasX()`, `canX()`), salvo la lista cerrada de la JDK
+  (`isEmpty()`, `isPresent()`, `hasNext()`...);
+- una consulta sin argumentos del campo comparada con una constante con nombre (`shape.kind() == Kind.ROUND`,
+  también con `equals`);
+- una consulta de la propia clase cuyo cuerpo entero es `return` de una prueba de un solo campo, sin llamadas salvo
+  `equals` ni ternario (`isPaid()` que devuelve `status == Status.PAID`): cuenta como el campo, y el detalle la nombra
+  ("; through isPaid()").
+
+Preguntas distintas sobre un mismo campo suman en un hallazgo; la clave no cambia (`archivo|Tipo.campo`). La lectura
+agrega un nombre sugerido (`OrderState` si el campo cambia, `ReaderStrategy` si se fija al construir), marcado como
+sugerencia, y el "no es arreglo" nombra las salidas probadas.
+
+| salida barata | resultado (test en `StateAskedExitsTest`) |
+|---|---|
+| `isPaid()` que esconde la prueba | sigue siendo el campo |
+| un envoltorio con otro nombre en cada lugar | sigue siendo el campo, un hallazgo |
+| la pregunta mudada a otra clase (`order.isPaid()` en 3 métodos de `Checkout`) | `method-ignores-its-object` (candidata) si esos métodos no usan su objeto; si lo usan, **salida abierta** |
+| un `Map` de cada valor a una lambda | `dispatch-by-key` (candidata sostenida en el autochequeo) |
+| un `OrderState` hueco que solo responde `isPaid()`, preguntado en cada método | sigue siendo el campo (`state`) |
+
+Conteo con la extensión: cerco 0, chuin 0, guia 0 (antes: 0 / 0 / 0). En los goldens no aparece ni se va ningún
+hallazgo: cambian la lectura de los dos de `smells/CandidatesTest/aFieldTestedInThreeMethodsIsAStateOrAKind` (suman
+el nombre sugerido) y el "no es arreglo" de la ficha en `rule-cards.txt`. Falta la parte 5 de D11 (la familia
+existente del tipo del campo): la regla es por archivo y no ve el índice.

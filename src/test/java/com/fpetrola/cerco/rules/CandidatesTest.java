@@ -47,7 +47,8 @@ class CandidatesTest {
         "`playing` is tested in 3 methods of p.Deck: eject(), light(), press()"),
         found.stream().map(Finding::detail).toList());
     assertEquals("variation-as-data", found.get(0).reading().orElseThrow().model().id());
-    assertEquals("state-without-an-object: `playing` is changed in press() and tested in 3 methods",
+    assertEquals("state-without-an-object: `playing` is changed in press() and tested in 3 methods;"
+        + " `DeckPlayingState` (a suggested name)",
         found.get(1).reading().map(reading -> reading.model().id() + ": " + reading.because()).orElse(""));
   }
 
