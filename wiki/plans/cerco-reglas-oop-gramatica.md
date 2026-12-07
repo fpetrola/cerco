@@ -348,3 +348,11 @@ Límites de este documento:
 - **La traducción de §2 no está validada contra ningún corpus Java**; es razonamiento por intención.
 - No se reevaluó la evidencia de r2 a r6 (evasiones de agentes, estudios de LLM): lo "neutral" de §4.1 sigue en pie
   o no por esa evidencia, no por esta gramática.
+
+## 7. Decisiones del usuario
+
+1. **Interfaces selladas (2026-12-07): se mantienen.** `unpromised-member` y la superficie sellada siguen: guían el
+   desarrollo, y nunca referenciar una implementación es buena práctica de objetos. P22 ("interfaz solo si hay
+   reemplazo") se reinterpreta: la interfaz es el protocolo que se referencia, haya o no reemplazo. El costo de
+   reenvíos e interfaces de un implementador (análisis §5.1) no se ataca quitando interfaces; las reglas nuevas no
+   cuentan esas interfaces como abstracción hueca.
