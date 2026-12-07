@@ -30,6 +30,7 @@ import com.fpetrola.cerco.report.Summary;
 import com.fpetrola.cerco.rules.ConceptAsPrimitive;
 import com.fpetrola.cerco.rules.FamilyAskedHasOperation;
 import com.fpetrola.cerco.rules.HierarchyAskedFromOutside;
+import com.fpetrola.cerco.rules.ParametersTravelTogether;
 import com.fpetrola.cerco.rules.Rule;
 import com.fpetrola.cerco.rules.RuleCard;
 import com.fpetrola.cerco.rules.RuleCatalog;
@@ -86,7 +87,12 @@ class ModelMessagesGoldenTest {
                 + " void count(String rule) { } }",
             "src/main/java/p/Report.java", "package p; class Report { void show(String rule) {"
                 + " System.out.println(\"[\" + rule + \"]\"); } }",
-            "src/main/java/p/Rule.java", "package p; record Rule(String id, int weight) {}")));
+            "src/main/java/p/Rule.java", "package p; record Rule(String id, int weight) {}")),
+        new Case(new ParametersTravelTogether(), Map.of(
+            "src/main/java/p/Board.java", "package p; class Grid {} class Board {"
+                + " void put(int row, int column, Grid grid) { } void take(Grid where, int column, int row) { } }",
+            "src/main/java/p/Paint.java", "package p; class Paint { void dot(int column, Grid g, int row) { } }",
+            "src/main/java/p/Cell.java", "package p; record Cell(Grid grid, int row, int column) {}")));
   }
 
   private String message(Case one) {

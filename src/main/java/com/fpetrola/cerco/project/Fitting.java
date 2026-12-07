@@ -24,10 +24,19 @@ public final class Fitting {
    * names fit nothing: every type would hold them.
    */
   public List<Declared> holding(Set<String> names) {
-    if (names.isEmpty()) {
+    return holding(names, Set.of());
+  }
+
+  /**
+   * The types whose fields hold all those names and, by any name, fields of all those types: a part of a project type
+   * is held by its type, whatever its name. Ordered as {@link #holding(Set)}; nothing asked fits nothing.
+   */
+  public List<Declared> holding(Set<String> names, Set<String> types) {
+    if (names.isEmpty() && types.isEmpty()) {
       return List.of();
     }
     return project.everything().stream().filter(type -> type.fields().keySet().containsAll(names))
+        .filter(type -> type.fields().values().containsAll(types))
         .sorted(Comparator.comparingInt((Declared type) -> type.fields().size()).thenComparing(Declared::name)
             .thenComparing(Declared::qualified))
         .limit(AT_MOST).toList();

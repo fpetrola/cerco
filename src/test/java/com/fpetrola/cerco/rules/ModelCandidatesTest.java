@@ -193,4 +193,71 @@ class ModelCandidatesTest {
     assertEquals(List.of(), found(new DataWithoutBehaviour(), source));
     assertEquals(3, found(new MethodIgnoresItsObject(), source).size());
   }
+
+  static final String TRAVELLERS = "package p; class Grid {} class Board { void put(int row, int column, Grid grid) { }"
+      + " void take(Grid where, int column, int row, String why) { } void take(int row, int column, Grid grid,"
+      + " long at) { } } class Paint { void dot(int column, Grid g, int row, String why) { } }";
+
+  @Test
+  void aGroupCarriedByThreeMethodsOfTwoTypesIsOneFindingPerMethodWithTheLargestGroup() {
+    List<Finding> found = found(new ParametersTravelTogether(), TRAVELLERS);
+    assertEquals(4, found.size(), found.toString());
+    assertEquals("`Grid, int column, int row` travel together in p.Board.put(int, int, Grid): 3 methods of 2 types"
+        + " carry them", found.get(0).detail());
+    assertEquals("`Grid, int column, int row` travel together in p.Board.take(Grid, int, int, String): 3 methods of"
+        + " 2 types carry them", found.get(1).detail());
+    assertEquals("src/main/java/p/F0.java|p.Board.put(int, int, Grid)|Grid, int column, int row",
+        found.get(0).key().text());
+    assertEquals("3 methods carry `Grid, int column, int row`; `GridContext` (a weak suggestion)",
+        found.get(0).reading().orElseThrow().because());
+  }
+
+  @Test
+  void whenFourTravelTheFourAreTheGroupNotFourTrios() {
+    List<Finding> found = found(new ParametersTravelTogether(), "package p; class A { void a(int row, int column,"
+        + " long at, String why) { } void b(String why, long at, int column, int row) { } } class B {"
+        + " void c(int row, int column, long at, String why, int more) { } }");
+    assertEquals(3, found.size(), found.toString());
+    assertTrue(found.stream().allMatch(finding -> finding.detail().startsWith("`String why, int column, int row,"
+        + " long at` travel together")), found.toString());
+  }
+
+  @Test
+  void aTypeThatAlreadyHoldsThemIsNamed() {
+    List<Finding> found = found(new ParametersTravelTogether(), TRAVELLERS,
+        "package p; record Cell(Grid grid, int row, int column) {}");
+    assertEquals("3 methods carry `Grid, int column, int row`; `Cell(Grid grid, int row, int column)` already holds"
+        + " them: take it", found.get(0).reading().orElseThrow().because());
+  }
+
+  @Test
+  void oneTypeTwoMethodsOverloadsAndAllGenericNamesAreNoFinding() {
+    assertEquals(List.of(), found(new ParametersTravelTogether(), "package p; class A { void a(int row, int column,"
+        + " long at) { } void b(int row, int column, long at) { } void c(int row, int column, long at) { } }"));
+    assertEquals(List.of(), found(new ParametersTravelTogether(), "package p; class A { void a(int row, int column,"
+        + " long at) { } void a(long at, int row, int column) { } } class B { void b(int row, int column, long at) {"
+        + " } }"));
+    assertEquals(List.of(), found(new ParametersTravelTogether(), "package p; interface I { void a(int row,"
+        + " int column, long at); } class A implements I { @Override public void a(int row, int column, long at) { } }"
+        + " class B implements I { @Override public void a(int row, int column, long at) { } }"));
+    assertEquals(List.of(), found(new ParametersTravelTogether(), "package p; class A { void a(int x, int y, int i)"
+        + " { } void b(int x, int y, int i) { } } class B { void c(int x, int y, int i) { } }"));
+  }
+
+  /**
+   * Way out: a mute parameter object taken apart in each method. Neither unpacked-at-the-call nor
+   * data-without-behaviour sees it; method-ignores-its-object (candidate) does, when those methods use nothing of
+   * their own object.
+   */
+  @Test
+  void aMuteParameterObjectTakenApartInEachMethodIsSeenElsewhere() {
+    String source = "package p; class Grid {} record At(int row, int column, Grid grid) {} class Board {"
+        + " void put(At at) { System.out.println(at.row() + at.column()); }"
+        + " void take(At at) { System.out.println(at.grid() + \"\" + at.row()); } }"
+        + " class Paint { void dot(At at) { System.out.println(at.column() * at.row()); } }";
+    assertEquals(List.of(), found(new ParametersTravelTogether(), source));
+    assertEquals(List.of(), found(new DataWithoutBehaviour(), source));
+    assertEquals(List.of(), found(new UnpackedAtTheCall(), source));
+    assertEquals(2, found(new MethodIgnoresItsObject(), source).size());
+  }
 }

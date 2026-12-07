@@ -39,6 +39,14 @@ class FittingTest {
   }
 
   @Test
+  void aPartOfAProjectTypeIsHeldByItsTypeWhateverItsName() {
+    Fitting fitting = of("package p; class Grid {} record Cell(Grid grid, int row, int column) {}",
+        "package p; record Spot(int row, int column) {}");
+    assertEquals(List.of("p.Cell"), names(fitting.holding(Set.of("row", "column"), Set.of("Grid"))));
+    assertEquals(List.of(), names(fitting.holding(Set.of(), Set.of())));
+  }
+
+  @Test
   void atMostThreeFitInAnOrderThatDoesNotChange() {
     Fitting fitting = of("package p; record D(int column, int row, int z) {}", "package p; record C(int column,"
         + " int row, int z) {}", "package p; class B { int column; int row; int x; int y; }",

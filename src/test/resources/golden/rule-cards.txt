@@ -1072,6 +1072,21 @@ id: concept-as-primitive
   perFile: false
   baselined: true
 
+id: parameters-travel-together
+  principle: data that travels together is a concept with a class
+  description: three or more parameters travel together in 3 or more methods of 2 or more types
+  remedy: give the group a type that holds it, or take the type that already holds it
+  hypothesis: concept-without-a-class
+    when: a type of the project already holds those parts
+    then: take that type in each method instead of the parts
+  hypothesis: concept-without-a-class
+    when: no type of the project holds them
+    then: Introduce Parameter Object: a type for the group, with what the methods do on it, taken in each method
+  notAFix: a record taken apart in each method, or the parameters reordered or renamed
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
 id: sealed-surface
   principle: design is agreed before it is built: what one object can ask of another was signed by a person
   description: a type or member that others can use (promises) and that the sealed surface of its module does not have

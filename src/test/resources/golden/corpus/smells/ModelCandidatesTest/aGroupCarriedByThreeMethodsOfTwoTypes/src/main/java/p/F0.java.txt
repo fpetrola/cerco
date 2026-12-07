@@ -1,0 +1,1 @@
+package p; class Grid {} class Board { void put(int row, int column, Grid grid) { } void take(Grid where, int column, int row, String why) { } void take(int row, int column, Grid grid, long at) { } } class Paint { void dot(int column, Grid g, int row, String why) { } }
