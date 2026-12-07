@@ -26,7 +26,7 @@ Se publica en [JitPack](https://jitpack.io/#fpetrola/cerco): cada tag es una ver
 <plugin>
   <groupId>com.github.fpetrola</groupId>
   <artifactId>cerco</artifactId>
-  <version>0.38.0</version>
+  <version>0.39.0</version>
   <executions>
     <execution>
       <goals>
@@ -120,8 +120,16 @@ Desde 0.37.0 frenan también once reglas del primer paso de la gramática OOP: l
 proyecto con baseline las ve congeladas en su primera corrida completa con 0.37.0; hasta ese primer `audit`, `quick`
 las saltea y lo dice en una nota.
 
-Las reglas **candidatas** (hoy veinte, cada una con su ficha en `doc/reglas/`; 0.38.0 sumó siete del segundo paso de
-la gramática, las que piden un modelo) no frenan: se miden con `survey` y entran al catálogo cuando su
+Desde 0.39.0 frenan dos reglas del segundo paso de la gramática, las de despacho: `family-asked-has-operation` (una
+familia de 3 o más subtipos a la que se le pregunta el tipo, `instanceof` o casts, desde 2 o más miembros de afuera:
+le falta la operación o el visitor) y `total-visitor` (un visitor que deja visitas vacías por `default`). La de
+familia reemplaza a la candidata `hierarchy-asked-from-outside`, que se retira: como era candidata, ninguna línea de
+base ni excepción la tenía, y una autopsia que la pidió queda contestada por la nueva. Un proyecto con baseline ve
+congeladas las dos en su primera corrida completa con 0.39.0; hasta ese primer `audit`, `quick` las saltea y lo dice
+en una nota.
+
+Las reglas **candidatas** (hoy diecisiete, cada una con su ficha en `doc/reglas/`; 0.38.0 sumó siete del segundo
+paso de la gramática, las que piden un modelo, y 0.39.0 adoptó dos de ellas) no frenan: se miden con `survey` y entran al catálogo cuando su
 ficha en `doc/reglas/` muestra que encuentran casos reales más allá del que las originó. `mvn help:describe -Dplugin=com.github.fpetrola:cerco -Ddetail` describe los parámetros.
 
 Las nueve reglas que no son de polimorfismo clásico ni de tamaño nacieron de un experimento: un agente al que se le
