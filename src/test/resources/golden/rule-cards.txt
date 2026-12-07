@@ -852,12 +852,24 @@ id: told-one-by-one
 
 id: overridden-to-nothing
   principle: a subtype does everything its supertype promises: whoever holds one can use it as the other
-  description: a method marked @Override has an empty body, or only throws: the type inherits an operation it does not have, and every holder of the supertype may call what does nothing or fails
+  description: a method that overrides one a supertype of the project declares only throws, or is empty where the supertype's did something: the type inherits an operation it does not have, and every holder of the supertype may call what does nothing or fails
   remedy: split the supertype: what every subtype does stays, and the operation only some have goes to a type of their own; or hold the other object instead of extending it
   hypothesis: hierarchy-without-is-a
     when: a subtype answers an inherited operation with nothing, or by refusing
     then: a narrower supertype for what all of them do, and a type of their own for the rest
   notAFix: a default method in the interface that does nothing, so that nobody has to write the empty one
+  alsoAnswers: []
+  perFile: false
+  baselined: true
+
+id: refused-in-the-root
+  principle: a supertype promises only what it and every subtype do
+  description: a method of a type the project extends only throws, and overrides nothing of the project: every subtype inherits an operation that fails unless it overrides it
+  remedy: declare the method abstract, so that each subtype must say what it does; or move it down to the subtypes that have it
+  hypothesis: hierarchy-without-is-a
+    when: a root refuses an operation some of its subtypes do not have
+    then: an abstract method, or a narrower type for the subtypes that have it
+  notAFix: the throw replaced by an empty body or by return null
   alsoAnswers: []
   perFile: false
   baselined: true

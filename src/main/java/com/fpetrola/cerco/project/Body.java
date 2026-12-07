@@ -18,21 +18,53 @@ import java.util.stream.Stream;
  */
 public enum Body {
   /** Abstract, or an interface method without a default. */
-  ABSENT(body -> body.isEmpty()),
+  ABSENT("with no body", body -> body.isEmpty()),
   /** A body with no statement. */
-  EMPTY(body -> body.filter(NodeList::isEmpty).isPresent()),
+  EMPTY("with an empty body", body -> body.filter(NodeList::isEmpty).isPresent()),
   /** A body whose only statement throws. */
-  THROWS(body -> only(body).filter(Statement::isThrowStmt).isPresent()),
+  THROWS("only throwing", body -> only(body).filter(Statement::isThrowStmt).isPresent()),
   /** A body whose only statement returns a literal, signed or not. */
-  CONSTANT(body -> only(body).flatMap(Statement::toReturnStmt).flatMap(ReturnStmt::getExpression)
+  CONSTANT("answering a constant", body -> only(body).flatMap(Statement::toReturnStmt).flatMap(ReturnStmt::getExpression)
       .filter(Body::literal).isPresent()),
   /** Whatever else a method does. */
-  OTHER(body -> true);
+  OTHER("with a body", body -> true);
 
+  private final String said;
   private final Predicate<Optional<NodeList<Statement>>> fits;
 
-  Body(Predicate<Optional<NodeList<Statement>>> fits) {
+  Body(String said, Predicate<Optional<NodeList<Statement>>> fits) {
+    this.said = said;
     this.fits = fits;
+  }
+
+  /** How a finding says what a method with this body does: "declares it ..." reads with it. */
+  public String said() {
+    return said;
+  }
+
+  /** Whether a method with this body does something its overrider would cancel by doing nothing. */
+  public boolean doesSomething() {
+    return this == CONSTANT || this == OTHER;
+  }
+
+  /** Whether a method with this body only refuses. */
+  public boolean refuses() {
+    return this == THROWS;
+  }
+
+  /** Whether a method with this body does nothing or only refuses: what overriding to nothing means. */
+  public boolean cancels() {
+    return this == EMPTY || this == THROWS;
+  }
+
+  /** Whether overriding a method with that body by one with this body breaks it: refuses, or cancels what it did. */
+  public boolean breaks(Body promised) {
+    return refuses() || (this == EMPTY && promised.doesSomething());
+  }
+
+  /** What overriding with this body is, in a finding. */
+  public String override() {
+    return refuses() ? "a refusal" : "nothing";
   }
 
   /** The shape of a method's body. */

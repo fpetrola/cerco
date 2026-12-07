@@ -1,0 +1,1 @@
+package p; class Leaf extends Base { void work() { } int size() { throw new IllegalStateException(); } void hook() { } void refuse() { } int answer() { return 1; } }

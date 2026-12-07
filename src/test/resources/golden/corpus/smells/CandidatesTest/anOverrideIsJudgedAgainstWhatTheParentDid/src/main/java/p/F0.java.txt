@@ -1,0 +1,1 @@
+package p; class Base { void work() { tick(); } int size() { return 3; } void hook() { } void refuse() { throw new IllegalStateException(); } abstract static class Hold { abstract void go(); } void tick() { } }

@@ -181,8 +181,39 @@ class CandidatesTest {
             + " class Rom implements Device, Runnable { @Override public void reset() { }"
             + " @Override public void write(int v) { throw new UnsupportedOperationException(); }"
             + " @Override public int read() { return 1; } @Override public void run() { } void own() { } }");
-    assertEquals(List.of("p.Rom.reset() overrides with nothing what `Device` promises",
-        "p.Rom.write(int) overrides with a refusal what `Device` promises"), found);
+    assertEquals(List.of("p.Rom.write(int) overrides with a refusal what `Device` declares with no body"), found);
+  }
+
+  /** The table of the grammar: what the child does against what the parent did, a row a case. */
+  @Test
+  void anOverrideIsJudgedAgainstWhatTheParentDid() {
+    List<String> found = details(new OverriddenToNothing(),
+        "package p; class Base { void work() { tick(); } int size() { return 3; } void hook() { }"
+            + " void refuse() { throw new IllegalStateException(); } abstract static class Hold { abstract void go(); }"
+            + " void tick() { } }",
+        "package p; class Leaf extends Base { void work() { } int size() { throw new IllegalStateException(); }"
+            + " void hook() { } void refuse() { } int answer() { return 1; } }",
+        "package p; class Goes extends Base.Hold { void go() { } }");
+    assertEquals(List.of("p.Leaf.work() overrides with nothing what `Base` declares with a body",
+        "p.Leaf.size() overrides with a refusal what `Base` declares answering a constant"), found);
+  }
+
+  @Test
+  void anOverrideIsFoundByNameAndArityWithoutTheAnnotation() {
+    List<String> found = details(new OverriddenToNothing(),
+        "package p; class Base { void put(int v) { v++; } void put(int v, int w) { v++; } }",
+        "package p; class Leaf extends Base { void put(int v) { } }",
+        "package p; class Other extends Base { void put() { } }");
+    assertEquals(List.of("p.Leaf.put(int) overrides with nothing what `Base` declares with a body"), found);
+  }
+
+  @Test
+  void anEmptyOverrideOfADefaultIsJudgedByTheDefault() {
+    List<String> found = details(new OverriddenToNothing(),
+        "package p; interface Hooks { default void before() { } default void after() { log(); } void log(); }",
+        "package p; class Quiet implements Hooks { public void before() { } public void after() { }"
+            + " public void log() { } }");
+    assertEquals(List.of("p.Quiet.after() overrides with nothing what `Hooks` declares with a body"), found);
   }
 
   @Test

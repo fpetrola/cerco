@@ -1,0 +1,1 @@
+package p; class Circle extends Shape { double area() { return 3; } } class Dot extends Shape { }

@@ -36,3 +36,24 @@ No separa. Sin el índice daba 6 y 14: 9 eran callbacks de Swing o de oyentes co
 
 8 de 8, pero más deuda en `emulator` que en `machine`. Cumple por "deuda que el dueño reconoce" si Fernando la
 reconoce.
+
+## Cambio 0.36.0: se compara con lo que hacía el padre
+
+La gramática (§3.1 P20, §4.2) pide juzgar el override contra el cuerpo del método que redefine. El método se busca
+por nombre y aridad en el supertipo del proyecto más cercano (`Project.inherited`), con o sin `@Override`, y solo
+cuenta lo heredable (ni `static` ni `private`).
+
+| Cuerpo del hijo | Cuerpo del padre | ¿Hallazgo? |
+|---|---|---|
+| solo `throw` | cualquiera | sí: rechaza lo que el supertipo promete |
+| vacío | con cuerpo o constante (hacía algo) | sí: lo cancela |
+| vacío | abstracto, sin cuerpo, vacío o que solo tira | no: es el uso normal del gancho |
+| constante | cualquiera | no: el override constante es el gancho normal |
+
+El detalle dice ahora qué hacía el padre (`declares with no body`, `with a body`, `answering a constant`, …).
+
+Lo que se pierde: los vacíos sobre métodos abstractos o de interfaz. En los goldens salen `Rom.reset()` y
+`Box.show(String)`; en cerco, `FullScope.recalled`, `PartialScope.learnt`, `PartialScope.propose` y
+`Pass.Made.visit` (cerco queda en cero y la regla se suma a `SelfCheckTest`). Del sondeo viejo de oozx se pierde
+`ReadOnlyMemoryImplementation.reset()` (vacío sobre interfaz). La negativa por la clase, el método que tira en la
+raíz, pasa a `refused-in-the-root`.

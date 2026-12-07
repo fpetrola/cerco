@@ -5,12 +5,12 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.github.javaparser.ast.CompilationUnit;
+import com.fpetrola.cerco.project.Body;
+import com.fpetrola.cerco.project.Operation;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
-import com.github.javaparser.ast.stmt.BlockStmt;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * A method that overrides another with nothing, or only to refuse: the type inherits a promise it does not keep.
@@ -18,15 +18,20 @@ import java.util.Optional;
  */
 public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Site> {
 
-  /** One override that does nothing: where, the method by name, the type it is in, and how it says so. */
-  public record Site(Where where, String method, String type, String how)
-      implements Place {
+  /** One method that does nothing or only refuses: where, its name and arity, the type it is in, and its body. */
+  public record Site(Where where, String method, int arguments, String type, Body body) implements Place {
+
+    /** Whether it cancels or refuses what that method of a supertype does. */
+    boolean breaks(Operation promised) {
+      return body.breaks(promised.body());
+    }
   }
 
   private static final RuleCard CARD = new RuleCard("overridden-to-nothing",
       "a subtype does everything its supertype promises: whoever holds one can use it as the other",
-      "a method marked @Override has an empty body, or only throws: the type inherits an operation it does "
-          + "not have, and every holder of the supertype may call what does nothing or fails",
+      "a method that overrides one a supertype of the project declares only throws, or is empty where the "
+          + "supertype's did something: the type inherits an operation it does not have, and every holder of the "
+          + "supertype may call what does nothing or fails",
       "split the supertype: what every subtype does stays, and the operation only some have goes to a type "
           + "of their own; or hold the other object instead of extending it",
       new Diagnosis("a default method in the interface that does nothing, so that nobody has to write the "
@@ -42,33 +47,22 @@ public final class OverriddenToNothing extends PlacesRule<OverriddenToNothing.Si
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Site> sites) {
     unit.findAll(MethodDeclaration.class, this::refuses).forEach(method -> sites.add(new Site(where(file, method,
-        new Method(method).member()), method.getNameAsString(),
+        new Method(method).member()), method.getNameAsString(), method.getParameters().size(),
         method.findAncestor(TypeDeclaration.class).map(TypeDeclaration::getNameAsString).orElse(""),
-        method.getBody().filter(body -> body.getStatements().isEmpty()).isPresent() ? "nothing" : "a refusal")));
+        Body.of(method))));
   }
 
   /** Only what a type of the project promised: an empty callback of a library's listener is that library's width. */
   @Override
   protected List<Finding> conclude(List<Site> sites, Project project) {
-    return sites.stream().flatMap(site -> promisedBy(site, project).map(promiser -> site.finding(id(),
-        site.member() + " overrides with " + site.how()
-        + " what `" + promiser + "` promises")).stream()).toList();
+    return sites.stream().flatMap(site -> project.inherited(site.type(), site.method(), site.arguments())
+        .filter(inherited -> site.breaks(inherited.operation())).map(inherited -> site.finding(id(),
+            site.member() + " overrides with " + site.body().override() + " what `" + inherited.type().name() + "` declares "
+                + inherited.operation().body().said())).stream()).toList();
   }
 
-  /** The type of the project above this one that declares the method, by name. */
-  private Optional<String> promisedBy(Site site, Project project) {
-    return project.inherited(site.type(), operation -> operation.name().equals(site.method()))
-        .map(inherited -> inherited.type().name());
-  }
-
+  /** An inheritable method whose body is empty or only throws. */
   private boolean refuses(MethodDeclaration method) {
-    return new Method(method).overrides() && method.getBody().filter(this::doesNothing)
-        .isPresent();
-  }
-
-  /** Empty, or a single statement that throws. */
-  private boolean doesNothing(BlockStmt body) {
-    return body.getStatements().isEmpty()
-        || (body.getStatements().size() == 1 && body.getStatement(0).isThrowStmt());
+    return !method.isStatic() && !method.isPrivate() && Body.of(method).cancels();
   }
 }

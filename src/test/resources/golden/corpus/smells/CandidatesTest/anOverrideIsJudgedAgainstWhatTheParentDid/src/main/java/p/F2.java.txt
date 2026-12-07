@@ -1,0 +1,1 @@
+package p; class Goes extends Base.Hold { void go() { } }

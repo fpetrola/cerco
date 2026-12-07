@@ -14,14 +14,16 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The gate's own sources pass every rule of the gate with no baseline, held higher than the defaults: ceilings of 300
- * lines a file and 35 a method (0.35.0 ratchet: green on src/main without freezing anything), and the candidate
- * {@code dispatch-by-key} and {@code type-methods}, which cerco already obeys.
+ * lines a file and 35 a method (0.35.0 ratchet: green on src/main without freezing anything), and the candidates
+ * {@code overridden-to-nothing}, {@code refused-in-the-root}, {@code dispatch-by-key} and {@code type-methods}, which
+ * cerco already obeys.
  */
 class SelfCheckTest {
   private static final Settings RATCHET = new Settings(300, 35, Settings.DEFAULTS.utilitySuffixes(),
       Settings.DEFAULTS.factoryPrefixes(), Settings.DEFAULTS.generatedGlobs(), Settings.DEFAULTS.maxExemptions(),
       false, List.of(), true, List.of(), Settings.DEFAULTS.sealedSurface());
-  private static final List<String> HELD_CANDIDATES = List.of("dispatch-by-key", "type-methods");
+  private static final List<String> HELD_CANDIDATES = List.of("overridden-to-nothing", "refused-in-the-root", "dispatch-by-key",
+      "type-methods");
 
   @Test
   void theGateObeysItsOwnRules() {

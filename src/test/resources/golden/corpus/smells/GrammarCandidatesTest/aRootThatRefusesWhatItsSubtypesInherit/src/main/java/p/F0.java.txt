@@ -1,0 +1,1 @@
+package p; class Shape { double area() { throw new UnsupportedOperationException(); } }
