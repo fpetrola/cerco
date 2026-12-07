@@ -15,7 +15,10 @@ que hacer: **(a)** ninguna operación heredable, o **(b)** solo accesores (sin a
   estáticos no cuentan.
 - Modelos: (a) `hierarchy-without-is-a`; (b) `behaviour-not-on-owner`.
 - **Falta la parte 2 de D11** (el nombre del miembro de afuera que lee los accesores y decide): la regla no sigue las
-  llamadas a la interfaz; se omite, no se inventa.
+  llamadas a la interfaz; se omite, no se inventa. **Calibración (C8): queda afuera, no es barato.** Nombrar al
+  lector pide juntar en todo el proyecto las llamadas a los accesores (`isPaid()`), y sin resolución de tipos el
+  nombre de un accesor no dice de qué tipo es: habría que resolver el receptor de cada llamada. La regla hoy lee
+  solo el índice (firmas, `TypeLineRule`) y dio 0 verdaderos en su muestra; el costo no se justifica.
 
 ## 2. Sondeo (cerco F11)
 

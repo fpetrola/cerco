@@ -16,6 +16,10 @@ algo o delega en otra visita no cuenta.
 
 Modelo que falta: `dispatch-from-outside` (el modelo existe, falta que sea total; no hay nombre sugerido).
 
+D11 (calibración, C8): el informe de F12 §4 listaba "`total-visitor` no sugiere nombre" entre las partes que
+faltan. **No falta**: la tabla de D11 pone "—" en esa parte para esta regla, porque el modelo ya existe y tiene
+nombre (el visitor que la familia acepta, que la lectura muestra con su firma). No hay nada que completar.
+
 ## 2. Salidas
 
 | salida barata | resultado (test en `ModelCandidatesTest`) |
