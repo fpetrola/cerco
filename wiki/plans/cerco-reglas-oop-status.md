@@ -10,8 +10,8 @@ Segunda vuelta sobre la investigación del 2026-11-10 (`doc/reports/Smells que d
 
 - **Current Phase**: Planning: segunda ronda (gramática OOP desde Smalltalk); el análisis actual queda PROVISIONAL: sus referencias de "código con modelo" (chuin, guia, emulator) no son buen OOP según el usuario
 - **Plan Phases**: 4 of 4
-- **Last Action**: síntesis escrita en `cerco-reglas-oop-analisis.md` (top 10, olas 0–4, 13 decisiones)
-- **Next Action**: el usuario decide §9 (ola 0, postura de despacho, juicio de muestras…); después White Knight escribe el plan de la ola elegida
+- **Last Action**: gramática escrita en `cerco-reglas-oop-gramatica.md` (24 producciones)
+- **Next Action**: el usuario decide §5.2 de la gramática; después White Knight planifica el primer paso
 
 Archivos de la investigación:
 
@@ -30,4 +30,7 @@ Archivos de la investigación:
 | 1 | Estado de cerco y evidencia propia (r1, r2) | ✅ Hecho |
 | 2 | Herramientas, literatura y estudios LLM (r3, r4, r5) | ✅ Hecho |
 | 3 | Chequeos nuevos de presencia y modelado (r6) | ✅ Hecho |
-| 4 | Síntesis: análisis priorizado | ✅ Hecho: esperando decisiones del usuario (§9) |
+| 4 | Síntesis: análisis priorizado | ✅ Hecho (provisional) |
+| 5 | Técnica Smalltalk (s1) | ✅ Hecho |
+| 6 | Medición sobre corpus Smalltalk (s2) | ✅ Hecho |
+| 7 | Gramática, traducción a Java y reevaluación | ✅ Hecho: esperando decisiones (gramática §5.2) |
