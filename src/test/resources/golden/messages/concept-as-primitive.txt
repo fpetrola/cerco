@@ -6,18 +6,18 @@ cerco RED: 5 new finding(s) in quick (4 files, 0 frozen, 0 solved, 0 exempted, 0
   what is missing is said under each finding; the autopsy names it as `model: <id>`
   not a fix: a type that only keeps the primitive and hands it back, the type created while the primitive is still passed, or the parameter renamed
   src/main/java/p/Gate.java:1  `String rule` in p.Gate.judge(String, int): it travels in 5 signatures of 3 types (p.Gate.judge(String, int), p.Gate.keep(String), p.Ledger.Ledger(String) and 2 more), and 2 operations are done on it (2 concatenation)
-      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` already exists: take it there
-      do: take that type in each signature instead of the primitive, and move onto it what is done on the primitive
+      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` keeps more than it: it is a part of that type; `RuleId` (a suggested name)
+      do: take the whole type where more than that part is used, and give the part a type of its own
   src/main/java/p/Gate.java:1  `String rule` in p.Gate.keep(String): it travels in 5 signatures of 3 types (p.Gate.judge(String, int), p.Gate.keep(String), p.Ledger.Ledger(String) and 2 more), and 2 operations are done on it (2 concatenation)
-      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` already exists: take it there
-      do: take that type in each signature instead of the primitive, and move onto it what is done on the primitive
+      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` keeps more than it: it is a part of that type; `RuleId` (a suggested name)
+      do: take the whole type where more than that part is used, and give the part a type of its own
   src/main/java/p/Ledger.java:1  `String rule` in p.Ledger.Ledger(String): it travels in 5 signatures of 3 types (p.Gate.judge(String, int), p.Gate.keep(String), p.Ledger.Ledger(String) and 2 more), and 2 operations are done on it (2 concatenation)
-      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` already exists: take it there
-      do: take that type in each signature instead of the primitive, and move onto it what is done on the primitive
+      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` keeps more than it: it is a part of that type; `RuleId` (a suggested name)
+      do: take the whole type where more than that part is used, and give the part a type of its own
   src/main/java/p/Ledger.java:1  `String rule` in p.Ledger.count(String): it travels in 5 signatures of 3 types (p.Gate.judge(String, int), p.Gate.keep(String), p.Ledger.Ledger(String) and 2 more), and 2 operations are done on it (2 concatenation)
-      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` already exists: take it there
-      do: take that type in each signature instead of the primitive, and move onto it what is done on the primitive
+      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` keeps more than it: it is a part of that type; `RuleId` (a suggested name)
+      do: take the whole type where more than that part is used, and give the part a type of its own
   src/main/java/p/Report.java:1  `String rule` in p.Report.show(String): it travels in 5 signatures of 3 types (p.Gate.judge(String, int), p.Gate.keep(String), p.Ledger.Ledger(String) and 2 more), and 2 operations are done on it (2 concatenation)
-      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` already exists: take it there
-      do: take that type in each signature instead of the primitive, and move onto it what is done on the primitive
+      missing: value-without-a-type, because `String rule` travels in 5 signatures; `Rule(String id, int weight)` keeps more than it: it is a part of that type; `RuleId` (a suggested name)
+      do: take the whole type where more than that part is used, and give the part a type of its own
 Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.

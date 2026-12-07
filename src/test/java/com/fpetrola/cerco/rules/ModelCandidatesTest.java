@@ -343,11 +343,12 @@ class ModelCandidatesTest {
     assertEquals(5, found(new ConceptAsPrimitive(), ids).size());
   }
 
+  /** Calibration F6: a Rule that keeps more than its id is the whole the id is a part of, not the concept. */
   @Test
   void whenTheTypeExistsTheReadingNamesItWithItsSignature() {
     List<Finding> found = found(new ConceptAsPrimitive(), RULES, "package p; record Rule(String id, int weight) {}");
-    assertEquals("`String rule` travels in 5 signatures; `Rule(String id, int weight)` already exists: take it there",
-        found.get(0).reading().orElseThrow().because());
+    assertEquals("`String rule` travels in 5 signatures; `Rule(String id, int weight)` keeps more than it: it is a"
+        + " part of that type; `RuleId` (a suggested name)", found.get(0).reading().orElseThrow().because());
     assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), RULES,
         "package p; record Rule(String id, int weight) {}"));
   }

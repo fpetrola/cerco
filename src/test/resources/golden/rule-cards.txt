@@ -1047,6 +1047,9 @@ id: concept-as-primitive
     when: the project already declares a type named after the concept
     then: take that type in each signature instead of the primitive, and move onto it what is done on the primitive
   hypothesis: value-without-a-type
+    when: the project declares a type named after the concept that keeps more than the primitive
+    then: take the whole type where more than that part is used, and give the part a type of its own
+  hypothesis: value-without-a-type
     when: no type of the project is named after the concept
     then: Introduce Value Object: a type for the concept, with the operations done on it, taken in each signature
   notAFix: a type that only keeps the primitive and hands it back, the type created while the primitive is still passed, or the parameter renamed

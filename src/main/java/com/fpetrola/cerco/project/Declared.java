@@ -3,6 +3,7 @@ package com.fpetrola.cerco.project;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * A type of the project as its source declares it: its full name, what it extends or implements, the subtypes it
@@ -21,6 +22,19 @@ public record Declared(String qualified, Kind kind, List<String> supertypes, Lis
   /** How many of its fields each instance keeps: its fields and a record's components, not its static fields. */
   public int instanceFields() {
     return isEnum() ? fields.size() : (int) fields.keySet().stream().filter(name -> !constants.contains(name)).count();
+  }
+
+  /** Whether all each instance keeps is one field of that primitive: `Chord(String text)` keeps only a `String`. */
+  public boolean keepsOnly(String primitive) {
+    return fields.entrySet().stream().filter(field -> !constants.contains(field.getKey())).map(Map.Entry::getValue)
+        .toList().equals(List.of(primitive));
+  }
+
+  /** The names under which it gives out that primitive: its fields of it and its queries that answer it. */
+  public List<String> namesOf(String primitive) {
+    return Stream.concat(fields.entrySet().stream().filter(field -> field.getValue().equals(primitive))
+        .map(Map.Entry::getKey), operations.stream().filter(operation -> operation.takesNothing()
+        && operation.returns().equals(primitive)).map(Operation::name)).distinct().toList();
   }
 
   /** The simple name: what follows the last dot of the full one. */

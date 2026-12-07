@@ -1,6 +1,7 @@
 package com.fpetrola.cerco.rules;
 
 import com.fpetrola.cerco.project.ConceptWord;
+import com.fpetrola.cerco.project.Declared;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -31,6 +32,11 @@ record SuggestedName(String name, String marked) {
   /** A primitive that travels by name: the name as a type, short of the suffix that says which part (`ruleId`). */
   static SuggestedName concept(String name) {
     return new SuggestedName(new ConceptWord(name).typeName(), SUGGESTED);
+  }
+
+  /** A part of a type the project declares, named by the type and the part: `Rule` and `id` give `RuleId`. */
+  static SuggestedName part(Declared whole, String part) {
+    return new SuggestedName(whole.name() + capitalized(part), SUGGESTED);
   }
 
   /** Parameters that travel together: the word they all start with, or the project type among them, + Context. */

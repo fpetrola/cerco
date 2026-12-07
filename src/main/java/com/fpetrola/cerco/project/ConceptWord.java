@@ -8,7 +8,8 @@ import java.util.regex.Pattern;
  * (Id, Name, Key, Code, Type, Path, Size). The one place that reading is written, for the index and for the rules.
  */
 public record ConceptWord(String word) {
-  private static final Pattern SUFFIX = Pattern.compile("(?<=[a-z0-9])(Id|Name|Key|Code|Type|Path|Size)$");
+  private static final List<String> SUFFIXES = List.of("Id", "Name", "Key", "Code", "Type", "Path", "Size");
+  private static final Pattern SUFFIX = Pattern.compile("(?<=[a-z0-9])(" + String.join("|", SUFFIXES) + ")$");
 
   /** The word short of its suffix: `ruleId` is `rule`; `id` alone stays `id`. */
   public String stem() {
@@ -28,6 +29,11 @@ public record ConceptWord(String word) {
   /** The type names it could mean, the whole word first: `RuleId`, then `Rule`. */
   public List<String> typeNames() {
     return List.of(capitalized(word), typeName()).stream().distinct().toList();
+  }
+
+  /** Whether the word is itself one of the suffixes, a part a concept can have: `id`, `name`, `path`... */
+  public boolean part() {
+    return SUFFIXES.contains(capitalized(word));
   }
 
   private static String capitalized(String name) {

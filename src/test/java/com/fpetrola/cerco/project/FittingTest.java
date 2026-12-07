@@ -66,6 +66,17 @@ class FittingTest {
     assertEquals(List.of("p.Area", "p.Size", "p.MoveWindow"), names(plain.holding(Set.of("columns", "rows"))));
   }
 
+  /** Calibration F4 review: the static fields Declared now keeps as constants never make a class an enum. */
+  @Test
+  void theStaticFieldsOfClassesAndRecordsAreNoEnumConstants() {
+    Project project = project("package p; class Colors { static final int RED = 1; static final int GREEN = 2; }",
+        "package p; record Paint(int a) { static final int RED = 0; static final int GREEN = 1; }",
+        "package p; enum Color { RED, GREEN }");
+    assertEquals(List.of("p.Color"), names(project.enumsWith(Set.of("RED", "GREEN"))));
+    assertEquals(List.of("RED", "GREEN"), project.everything().stream().filter(type -> type.name().equals("Colors"))
+        .findFirst().orElseThrow().constants());
+  }
+
   @Test
   void noNamesFitNothing() {
     assertEquals(List.of(), names(of("package p; record Point(int column, int row) {}").holding(Set.of())));

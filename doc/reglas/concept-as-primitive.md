@@ -78,7 +78,24 @@ Plan: `wiki/plans/cerco-gramatica-calibracion-plan.md`; mediciones en
 |---|---|---|---|---|---|---|
 | F0–F4 | (ajustes de `primitive-where-type-exists`; esta regla sin diff) | 109 | 45 | 35 | 225 | 246 |
 | F5 | un nombre genérico con número final sigue siendo genérico (`ConceptName`) | 109 | 45 | 35 | 170 | 246 |
+| F6 | tipo valor / tipo pariente / nombre que choca con librería (solo lecturas) | 109 | 45 | 35 | 170 | 246 |
 
 **F5**: salen 55 hallazgos, todos de oozx `emulator` (`int value1` 26, `int value2` 25, `int value3` 4), todos con
 dígito final y raíz genérica; las 10 primeras (`calculate2Values1Boolean`, `calculate3Values`, `execute` de las
 operaciones de la ALU) juzgadas falsas: `value` numerado no nombra un concepto. `address1` sigue siendo concepto.
+
+**F6**: el tipo que lleva el nombre del concepto se lee contra el primitivo. **Valor** (guarda solo un campo de
+instancia del tipo del primitivo, `Chord(String text)`): "already exists: take it there", como antes. **Pariente**
+(guarda más): "`Rule { … }` keeps more than it: it is a part of that type", hipótesis nueva (tomar el tipo entero
+donde se usa más que esa parte; darle a la parte su tipo), y `<Tipo><Parte>` (`RuleId`) solo si el tipo da el
+primitivo bajo exactamente un nombre de sufijo (campo o consulta sin argumentos). **Choque**: sin tipo del proyecto
+y con un archivo del concepto que importa un tipo de librería de ese nombre (`java.io.File`), no se sugiere nombre.
+Mismas claves en los cinco proyectos; cambian lecturas: cerco 39 (44 "already exists" → 5 valor y 39 pariente:
+`String rule` → `RuleId` 20, `operation` → `OperationName`, `member` → `MemberName`, `said` → `SaidName`, `spot` →
+`SpotType`), guia 13 (`word` → `Word`, `chord` → `Chord`, parientes sin nombre), oozx `machine` 37 (`property` →
+`PropertyName` 13; `file`, `fileName`, `filePath` choque con `java.io.File`, 26). chuin y oozx `emulator` sin
+cambios (`int row` → `TextListBox.Row` es "valor": guarda solo `int at`). Juicio de los 10 primeros parientes en
+orden (9 `String rule` de cerco y `Outcome.noted(String said)`): 9 correctos; `said` es un homónimo (`Said` es una
+llamada, `said` un texto). Por concepto, 6 de 8 (también `spot` → `SpotType` es un homónimo). guia `String path`
+sigue sugiriendo `Path`: ningún archivo que lo lleva importa `java.nio.file.Path`.
+
