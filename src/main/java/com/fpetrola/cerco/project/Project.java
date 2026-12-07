@@ -96,8 +96,13 @@ public final class Project {
 
   /** Whether the type a file names is one of the project's, going by its full name when the file says it. */
   public boolean declares(TypeName type) {
+    return declared(type).isPresent();
+  }
+
+  /** The project type a file means by a name, going by its full name when the file says it; the first of several. */
+  public Optional<Declared> declared(TypeName type) {
     return Optional.ofNullable(names.get(type.simple())).stream().flatMap(named -> named.declared().stream())
-        .anyMatch(type::means);
+        .filter(type::means).findFirst();
   }
 
   public Optional<Declared> declared(String type) {

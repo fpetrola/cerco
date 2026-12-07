@@ -35,6 +35,32 @@ class GrammarVariantsMetricTest {
     System.out.print(out);
   }
 
+  /** F3 of the second grammar step: method-ignores-its-object with the parameters' types resolved by imports. */
+  @Test
+  void resolvedVariantsOverEachProject() {
+    StringBuilder out = new StringBuilder();
+    Stream.concat(Stream.of(Path.of("").toAbsolutePath()), Stream.of(System.getProperty("cerco.variants", "")
+        .split(",")).filter(dir -> !dir.isBlank()).map(Path::of)).forEach(root -> {
+          List<ParsedFile> main = parsed(root);
+          Project project = new Project();
+          main.forEach(project::learn);
+          project.markWhole();
+          IgnoringVariants variants = new IgnoringVariants();
+          main.forEach(file -> variants.read(file, project));
+          out.append("== ").append(root.getFileName()).append('\n').append(variants.report());
+        });
+    System.out.print(out);
+  }
+
+  private List<ParsedFile> parsed(Path root) {
+    try (Stream<Path> dirs = Files.walk(root, 5)) {
+      return new Parser().parseAll(new SourceTree(root, Settings.DEFAULTS.generatedGlobs()).under(dirs
+          .filter(dir -> dir.endsWith(Path.of("src/main/java"))).toList()));
+    } catch (IOException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   private String report(Path root) {
     List<ParsedFile> main;
     try (Stream<Path> dirs = Files.walk(root, 5)) {
