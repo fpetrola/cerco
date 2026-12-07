@@ -4,6 +4,8 @@ import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.expr.BinaryExpr;
+import com.github.javaparser.ast.expr.CastExpr;
+import com.github.javaparser.ast.expr.InstanceOfExpr;
 import com.github.javaparser.ast.expr.ConditionalExpr;
 import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
@@ -38,6 +40,7 @@ public final class MethodShape {
   private static final List<Class<? extends Node>> LOOPS = List.of(ForStmt.class, ForEachStmt.class,
       WhileStmt.class, DoStmt.class);
 
+  private static final Set<String> WALKS = Set.of("forEach", "stream");
   private final CallableDeclaration<?> callable;
 
   public MethodShape(CallableDeclaration<?> callable) {
@@ -62,6 +65,28 @@ public final class MethodShape {
     long junctions = own(BinaryExpr.class).filter(binary -> binary.getOperator() == BinaryExpr.Operator.AND
         || binary.getOperator() == BinaryExpr.Operator.OR).count();
     return (int) (branches + loops + junctions);
+  }
+
+  /** The if, conditional and switch it writes: what a method without a conditional has none of. */
+  public int conditionals() {
+    return (int) (own(IfStmt.class).count() + own(ConditionalExpr.class).count() + own(SwitchStmt.class).count()
+        + own(SwitchExpr.class).count());
+  }
+
+  /** The decisions on an object's type it takes: instanceof, casts to a reference type, type patterns. */
+  public int typeDecisions() {
+    return (int) (own(InstanceOfExpr.class).count() + own(CastExpr.class)
+        .filter(cast -> cast.getType().isReferenceType()).count());
+  }
+
+  /** The loops it writes itself: for, for-each, while and do. */
+  public int loops() {
+    return (int) LOOPS.stream().mapToLong(loop -> own(loop).count()).sum();
+  }
+
+  /** The walks it hands to a collection: calls named forEach or stream. */
+  public int handedWalks() {
+    return (int) own(MethodCallExpr.class).filter(call -> WALKS.contains(call.getNameAsString())).count();
   }
 
   /** How deep control structures and lambdas with a block go; an {@code else if} goes no deeper, a try does not count. */

@@ -36,6 +36,7 @@ public final class SurveyReport {
     }
     out.append(missing(modules));
     out.append(surfaces(modules));
+    out.append(new MirrorText().render(modules));
     for (String rule : rules) {
       out.append("\n[").append(rule).append("] up to ").append(sample).append(" per module, to judge by hand\n");
       for (Surveyed module : modules) {

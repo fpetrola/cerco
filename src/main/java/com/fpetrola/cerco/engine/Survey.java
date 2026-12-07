@@ -1,5 +1,8 @@
 package com.fpetrola.cerco.engine;
 
+import com.fpetrola.cerco.measure.Profile;
+import com.fpetrola.cerco.measure.ProfileMap;
+import com.fpetrola.cerco.model.Settings;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.SourceFile;
@@ -16,7 +19,7 @@ import java.util.Map;
  * Rules run over the reactor with no baseline and no verdict, only to see what they find, split by module: how a
  * candidate rule is measured before it gates anything. One pass over every file, so a project-wide rule sees the
  * whole project as it does in an audit. Budget rules are judged against their default ceilings. The same pass
- * measures what each module offers to others, its surface.
+ * measures what each module offers to others, its surface, and its mirror against the Smalltalk corpus.
  */
 public final class Survey {
   private final Feed feed = new Feed(new Parser(), new Generated());
@@ -37,9 +40,11 @@ public final class Survey {
     Pass pass = new Pass(rules);
     Map<String, Integer> lines = new HashMap<>();
     SurfaceMap surfaces = new SurfaceMap();
+    ProfileMap profiles = new ProfileMap(Settings.DEFAULTS.factoryPrefixes());
     feed.each(all, file -> {
       pass.visit(file);
       surfaces.visit(new ModulePath(moduleOf.get(file.name())), file);
+      profiles.visit(new ModulePath(moduleOf.get(file.name())), file);
       lines.merge(moduleOf.get(file.name()), file.lines(), Integer::sum);
     });
     pass.sawEveryFile();
@@ -52,11 +57,13 @@ public final class Survey {
         found.computeIfAbsent(moduleOf.getOrDefault(finding.file(), ""), k -> new HashMap<>())
             .computeIfAbsent(rule.id(), k -> new ArrayList<>()).add(finding)));
     return modules.keySet().stream().map(module -> new Surveyed(module, lines.getOrDefault(module, 0),
-        found.getOrDefault(module, Map.of()), surfaces.of(new ModulePath(module)))).toList();
+        found.getOrDefault(module, Map.of()), surfaces.of(new ModulePath(module)),
+        profiles.of(new ModulePath(module), pass.project()))).toList();
   }
 
-  /** What the rules found in one module, how long the module is, and what it offers to others. */
-  public record Surveyed(String module, int lines, Map<String, List<Finding>> findings, Surface surface) {
+  /** What the rules found in one module, how long the module is, what it offers to others, and its mirror. */
+  public record Surveyed(String module, int lines, Map<String, List<Finding>> findings, Surface surface,
+      Profile profile) {
 
     public List<Finding> of(String ruleId) {
       return findings.getOrDefault(ruleId, List.of());

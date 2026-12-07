@@ -1,4 +1,21 @@
 module 'rules' lines 8331 unread 731 behaviour-not-on-owner=2 variation-as-data=9 dispatch-from-outside=0 structure-walked-from-outside=0 concept-without-a-class=5 value-without-a-type=0 state-without-an-object=0 shape-repeated=0 knowledge-without-one-owner=0 procedure-instead-of-model=9 protocol-by-convention=0 hierarchy-without-is-a=0
+mirror methods 763 depth 4 prefix-only 0 redef/typedec -
+mirror STATEMENTS 1/5/7/10/16
+mirror DECISIONS 0/2/3/6/8
+mirror PARAMETERS 0/2/3/4/8
+mirror NESTING 0/1/2/3/3
+mirror CONSTRUCTOR_PARAMETERS 1/2/3/4/4
+mirror TYPE_METHODS 5/12/12/15/15
+mirror TYPE_FIELDS 2/6/7/8/9
+mirror NO_CONDITIONAL 87.42
+mirror REDEFINES 57.54
+mirror TYPE_DECISIONS 0.00
+mirror IN_FAMILIES 60.42
+mirror FORWARD_FIELD 1.18
+mirror FORWARD_SELF 1.18
+mirror HANDED_WALKS 83.05
+mirror USES_OBJECT 46.79
+mirror ONLY_DATA 20.27
 file-length	file-length	src/main/java/com/fpetrola/cerco/rules/UnpromisedMember.java	1	src/main/java/com/fpetrola/cerco/rules/UnpromisedMember.java|file	205 lines (ceiling 200)	-
 method-length	method-length	src/main/java/com/fpetrola/cerco/rules/AbsenceAsState.java	75	src/main/java/com/fpetrola/cerco/rules/AbsenceAsState.java|com.fpetrola.cerco.rules.AbsenceAsState.inspect(ParsedFile, CompilationUnit)	24 lines in com.fpetrola.cerco.rules.AbsenceAsState.inspect(ParsedFile, CompilationUnit) (ceiling 20)	procedure-instead-of-model: 24 lines and 7 locals in one method -> a method per step named by what it does; an object named by the concept when the steps share three or more locals
 method-length	method-length	src/main/java/com/fpetrola/cerco/rules/EnumDecidedOutside.java	58	src/main/java/com/fpetrola/cerco/rules/EnumDecidedOutside.java|com.fpetrola.cerco.rules.EnumDecidedOutside.decisions(ParsedFile, CompilationUnit, Decisions)	21 lines in com.fpetrola.cerco.rules.EnumDecidedOutside.decisions(ParsedFile, CompilationUnit, Decisions) (ceiling 20)	procedure-instead-of-model: 21 lines and 5 locals in one method -> a method per step named by what it does; an object named by the concept when the steps share three or more locals
@@ -756,6 +773,23 @@ unpromised-member	unpromised-member	src/main/java/com/fpetrola/cerco/rules/Walke
 unpromised-member	unpromised-member	src/main/java/com/fpetrola/cerco/rules/WalkedFromOutside.java	41	src/main/java/com/fpetrola/cerco/rules/WalkedFromOutside.java|Site.walker/0	Site.walker (0 parameters) is promised by no interface Site implements	-
 unpromised-member	unpromised-member	src/main/java/com/fpetrola/cerco/rules/WalkedFromOutside.java	42	src/main/java/com/fpetrola/cerco/rules/WalkedFromOutside.java|Site.owner/0	Site.owner (0 parameters) is promised by no interface Site implements	-
 module '' lines 6731 unread 1208 behaviour-not-on-owner=6 variation-as-data=8 dispatch-from-outside=0 structure-walked-from-outside=4 concept-without-a-class=7 value-without-a-type=0 state-without-an-object=0 shape-repeated=0 knowledge-without-one-owner=0 procedure-instead-of-model=15 protocol-by-convention=0 hierarchy-without-is-a=0
+mirror methods 519 depth 1 prefix-only 2 redef/typedec -
+mirror STATEMENTS 1/9/11/21/30
+mirror DECISIONS 0/3/4/6/8
+mirror PARAMETERS 1/2/3/5/6
+mirror NESTING 0/1/2/2/3
+mirror CONSTRUCTOR_PARAMETERS 1/4/5/5/5
+mirror TYPE_METHODS 2/9/14/21/23
+mirror TYPE_FIELDS 2/5/6/14/15
+mirror NO_CONDITIONAL 68.98
+mirror REDEFINES 5.78
+mirror TYPE_DECISIONS 0.00
+mirror IN_FAMILIES 14.84
+mirror FORWARD_FIELD 4.82
+mirror FORWARD_SELF 2.12
+mirror HANDED_WALKS 78.83
+mirror USES_OBJECT 84.78
+mirror ONLY_DATA 9.66
 file-length	file-length	src/main/java/com/fpetrola/cerco/engine/Engine.java	1	src/main/java/com/fpetrola/cerco/engine/Engine.java|file	331 lines (ceiling 200)	-
 file-length	file-length	src/main/java/com/fpetrola/cerco/project/Project.java	1	src/main/java/com/fpetrola/cerco/project/Project.java|file	220 lines (ceiling 200)	-
 method-length	method-length	src/main/java/com/fpetrola/cerco/autopsy/Template.java	8	src/main/java/com/fpetrola/cerco/autopsy/Template.java|com.fpetrola.cerco.autopsy.Template.text(String, String)	32 lines in com.fpetrola.cerco.autopsy.Template.text(String, String) (ceiling 20)	procedure-instead-of-model: 32 lines and 0 locals in one method -> a method per step named by what it does; an object named by the concept when the steps share three or more locals

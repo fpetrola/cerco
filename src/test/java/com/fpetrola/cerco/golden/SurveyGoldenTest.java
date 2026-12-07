@@ -1,5 +1,8 @@
 package com.fpetrola.cerco.golden;
 
+import com.fpetrola.cerco.measure.Profile;
+import com.fpetrola.cerco.measure.Share;
+import java.util.Locale;
 import com.fpetrola.cerco.engine.SourceTree;
 import com.fpetrola.cerco.engine.Survey;
 import com.fpetrola.cerco.engine.Survey.Surveyed;
@@ -70,10 +73,26 @@ class SurveyGoldenTest {
       for (MissingModel model : MissingModel.values()) {
         out.append(' ').append(model.id()).append('=').append(module.readAs(model));
       }
-      out.append('\n');
+      out.append('\n').append(mirror(module.profile()));
       for (Rule rule : rules) {
         module.of(rule.id()).stream().sorted().forEach(finding -> out.append(line(rule, finding)).append('\n'));
       }
+    }
+    return out.toString();
+  }
+
+  /** The module's mirror, one measure a line. */
+  private String mirror(Profile profile) {
+    StringBuilder out = new StringBuilder("mirror methods ").append(profile.methods()).append(" depth ")
+        .append(profile.depth()).append(" prefix-only ").append(profile.prefixOnly()).append(" redef/typedec ")
+        .append(profile.redefinitionsPerTypeDecision().map(ratio -> String.format(Locale.ROOT, "%.2f", ratio))
+            .orElse("-")).append('\n');
+    for (Profile.Measured measured : Profile.Measured.values()) {
+      out.append("mirror ").append(measured).append(' ').append(profile.spread(measured).said()).append('\n');
+    }
+    for (Share share : Share.values()) {
+      out.append("mirror ").append(share).append(' ')
+          .append(String.format(Locale.ROOT, "%.2f", profile.share(share))).append('\n');
     }
     return out.toString();
   }

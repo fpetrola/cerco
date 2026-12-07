@@ -62,6 +62,11 @@ final class Pass {
     project.markWhole();
   }
 
+  /** The project this pass learnt, for what is told of it after the rules. */
+  Project project() {
+    return project;
+  }
+
   /** What the project declares is kept for the runs over a few files. */
   void leaveFor(Recall recall) {
     recall.keep(project);

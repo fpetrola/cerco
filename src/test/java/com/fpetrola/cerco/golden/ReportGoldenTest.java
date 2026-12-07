@@ -185,4 +185,26 @@ class ReportGoldenTest {
       Locale.setDefault(before);
     }
   }
+
+  /** The mirror over a toy reactor whose measures take every percentile, a family, a chain of extends and data. */
+  @Test
+  void theMirrorOverAToyReactor(@TempDir Path root) throws IOException {
+    write(root, "shapes/src/main/java/p/Shape.java", "package p; public abstract class Shape { int size;"
+        + " abstract int area(); int twice() { return area() * 2; } public boolean equals(Object o) {"
+        + " return o instanceof Shape; } }");
+    write(root, "shapes/src/main/java/p/Kinds.java", "package p; class Square extends Shape { int area() {"
+        + " return size * size; } } class Circle extends Shape { int area() { return 3 * size; } }"
+        + " class Dot extends Shape { int area() { if (size > 0) { return 1; } return 0; } }"
+        + " class Big extends Square { Big(int a, int b) { } int area() { for (int i = 0; i < size; i++) {"
+        + " if (i > 2 && size > 1) { return i; } } return size; } }");
+    write(root, "data/src/main/java/q/Bean.java", "package q; import java.util.*; class Bean { int a; List<String> xs;"
+        + " int getA() { return a; } void setA(int a) { this.a = a; } int count() { return xs.size(); }"
+        + " void each() { xs.forEach(System.out::println); } int f(Object o) { return ((Number) o).intValue(); }"
+        + " static String ofText(String s) { return s; } }");
+    Map<String, List<SourceFile>> modules = new LinkedHashMap<>();
+    modules.put("shapes", under(root, "shapes/src/main/java"));
+    modules.put("data", under(root, "data/src/main/java"));
+    List<Surveyed> surveyed = new Survey(List.of()).take(modules, List.of());
+    new Golden().assertMatches("reports/survey-mirror.txt", new SurveyReport(List.of(), 1).render(surveyed));
+  }
 }

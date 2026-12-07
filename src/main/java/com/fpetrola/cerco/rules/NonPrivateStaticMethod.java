@@ -1,5 +1,6 @@
 package com.fpetrola.cerco.rules;
 
+import com.fpetrola.cerco.measure.StaticEntrance;
 import com.fpetrola.cerco.model.Finding;
 import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
@@ -9,7 +10,6 @@ import com.fpetrola.cerco.project.Project;
 import com.fpetrola.cerco.project.TypeName;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
-import com.github.javaparser.ast.body.TypeDeclaration;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -84,15 +84,7 @@ public final class NonPrivateStaticMethod extends SiteRule<NonPrivateStaticMetho
   }
 
   private boolean allowed(MethodDeclaration method) {
-    String name = method.getNameAsString();
-    if (name.equals("main")) {
-      return true;
-    }
-    boolean factoryName = factoryPrefixes.stream().anyMatch(prefix -> name.equals(prefix)
-        || (name.startsWith(prefix) && Character.isUpperCase(name.charAt(prefix.length()))));
-    String returned = method.getType().asString().replaceAll("<.*", "");
-    boolean returnsOwnType = method.findAncestor(TypeDeclaration.class)
-        .map(type -> type.getNameAsString().equals(returned)).orElse(false);
-    return factoryName || returnsOwnType;
+    return new StaticEntrance(factoryPrefixes).allowed(method);
   }
+
 }
