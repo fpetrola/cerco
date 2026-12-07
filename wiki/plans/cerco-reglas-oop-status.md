@@ -10,8 +10,8 @@ Segunda vuelta sobre la investigación del 2026-11-10 (`doc/reports/Smells que d
 
 - **Current Phase**: Planning: segunda ronda (gramática OOP desde Smalltalk); el análisis actual queda PROVISIONAL: sus referencias de "código con modelo" (chuin, guia, emulator) no son buen OOP según el usuario
 - **Plan Phases**: 4 of 4
-- **Last Action**: gramática escrita en `cerco-reglas-oop-gramatica.md` (24 producciones)
-- **Next Action**: el usuario decide §5.2 de la gramática; después White Knight planifica el primer paso
+- **Last Action**: decisiones de §5.2 tomadas (gramática §7 y pedido del 2026-12-07); plan del primer paso escrito en `cerco-gramatica-paso1-plan.md`
+- **Next Action**: el usuario revisa `cerco-gramatica-paso1-plan.md` (primer paso de la gramática) y contesta sus preguntas abiertas; después Dodo lo ejecuta
 
 Archivos de la investigación:
 
