@@ -15,11 +15,14 @@ import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.body.VariableDeclarator;
+import com.github.javaparser.ast.expr.ObjectCreationExpr;
+import com.github.javaparser.ast.type.Type;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -27,10 +30,10 @@ import java.util.stream.Stream;
  * Parts of a type the project already declares, passed or kept loose: adjacent parameters of a method whose names and
  * types are two or more parts of a type of the project (Preserve Whole Object), or a primitive named after a type of
  * the project by a suffix (`String ruleId` with `Rule`) in two or more places, parameters or fields. Fields are not
- * the parts of another type: two types that keep the same collaborators are siblings. Constructors, factories and
- * the members of the type itself, or of a type nested in it, are left out, and so is a name of a library type the
- * file imports. When the type exists this rule, not concept-as-primitive, reports the concept. Candidate of the
- * second step of the grammar.
+ * the parts of another type: two types that keep the same collaborators are siblings. Constructors, factories, a
+ * method that builds the type (answers it or makes it with {@code new}) and the members of the type itself, or of a
+ * type nested in it, are left out, and so is a name of a library type the file imports. When the type exists this
+ * rule, not concept-as-primitive, reports the concept. Candidate of the second step of the grammar.
  */
 public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
   private static final int PLACES = 2;
@@ -60,11 +63,12 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
   @Override
   protected void gather(ParsedFile file, CompilationUnit unit, List<Loose> places) {
     unit.findAll(MethodDeclaration.class, method -> !factory(method) && method.getParameters().isNonEmpty())
-        .forEach(method -> loose(file, method.getParameter(0), new Spot(method.getParameter(0)).member(),
-            method.getParameters().stream().map(parameter -> new Carrier.Part(parameter.getType().asString(),
-                parameter.getNameAsString())).toList()).ifPresent(places::add));
-    unit.findAll(TypeDeclaration.class).forEach(type -> loose(file, type, new DeclaredType(type).name(),
-        fields(type)).ifPresent(places::add));
+        .forEach(method -> loose(where(file, method.getParameter(0), new Spot(method.getParameter(0)).member()),
+            method.getParameter(0), builds(method), method.getParameters().stream().map(parameter ->
+                new Carrier.Part(parameter.getType().asString(), parameter.getNameAsString())).toList())
+            .ifPresent(places::add));
+    unit.findAll(TypeDeclaration.class).forEach(type -> loose(where(file, type, new DeclaredType(type).name()), type,
+        Set.of(), fields(type)).ifPresent(places::add));
   }
 
   private String simple(ImportDeclaration declared) {
@@ -77,6 +81,13 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
         .filter(type -> type.getNameAsString().equals(method.getType().asString())).isPresent();
   }
 
+  /** The types a method builds, by simple name: the one it answers and those it makes with {@code new}. */
+  private Set<String> builds(MethodDeclaration method) {
+    return Stream.concat(Stream.of(method.getType()).filter(Type::isClassOrInterfaceType)
+        .map(type -> type.asClassOrInterfaceType().getNameAsString()), method.findAll(ObjectCreationExpr.class)
+        .stream().map(made -> made.getType().getNameAsString())).collect(Collectors.toSet());
+  }
+
   private List<Carrier.Part> fields(TypeDeclaration<?> type) {
     return type.getFields().stream().filter(field -> !field.isStatic()).flatMap(this::parts).toList();
   }
@@ -86,9 +97,9 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
         .map(name -> new Carrier.Part(field.getElementType().asString(), name));
   }
 
-  private Optional<Loose> loose(ParsedFile file, Node at, String member, List<Carrier.Part> parts) {
-    return Optional.of(parts).filter(some -> !some.isEmpty()).map(some -> new Loose(new Where(file.name(),
-        new Spot(at).line(), member), owners(at), some, imports(at)));
+  private Optional<Loose> loose(Where where, Node at, Set<String> builds, List<Carrier.Part> parts) {
+    return Optional.of(parts).filter(some -> !some.isEmpty()).map(some -> new Loose(where, owners(at), builds, some,
+        imports(at)));
   }
 
   /** What the file of a node imports by simple name, one type at a time. */
@@ -118,15 +129,25 @@ public final class PrimitiveWhereTypeExists extends PlacesRule<Loose> {
 
   /**
    * The longest run of a method's parameters that are, by name and type, two or more parts of one type of the
-   * project. Fields are not: two types that keep the same collaborators are siblings, not each other's parts.
+   * project. Fields are not: two types that keep the same collaborators are siblings, not each other's parts. Nor is
+   * a method that builds a type holding a run of them: there the parts become the whole.
    */
   private Optional<Finding> whole(Loose place, Fitting fitting, Project project) {
-    return Optional.of(place).filter(one -> !one.kept()).stream().flatMap(one -> one.runs().stream())
+    List<List<Carrier.Part>> runs = Optional.of(place).filter(one -> !one.kept()).stream()
+        .flatMap(one -> one.runs().stream())
         .filter(run -> run.stream().allMatch(part -> project.declaresField(part.name())))
-        .filter(run -> !run.stream().allMatch(part -> new ConceptName(part.name()).generic()))
-        .flatMap(run -> fitting.holding(run.stream().map(Carrier.Part::name).collect(Collectors.toSet())).stream()
-            .filter(place::mayTake).filter(type -> holdsAlike(type, run)).limit(1).map(type -> found(place, run,
-                type))).findFirst();
+        .filter(run -> !run.stream().allMatch(part -> new ConceptName(part.name()).generic())).toList();
+    if (runs.stream().anyMatch(run -> holders(run, fitting).anyMatch(place::builds))) {
+      return Optional.empty();
+    }
+    return runs.stream().flatMap(run -> holders(run, fitting).filter(place::mayTake).limit(1)
+        .map(type -> found(place, run, type))).findFirst();
+  }
+
+  /** The types of the project that hold the run, each part by name and type. */
+  private Stream<Declared> holders(List<Carrier.Part> run, Fitting fitting) {
+    return fitting.holding(run.stream().map(Carrier.Part::name).collect(Collectors.toSet())).stream()
+        .filter(type -> holdsAlike(type, run));
   }
 
   private boolean holdsAlike(Declared type, List<Carrier.Part> run) {

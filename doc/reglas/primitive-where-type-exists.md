@@ -95,6 +95,7 @@ Plan: `wiki/plans/cerco-gramatica-calibracion-plan.md`. Mediciones por hallazgo 
 |---|---|---|---|---|---|---|
 | F0 | línea de base | 51 | 48 | 41 | 68 | 84 |
 | F1 | fuera la forma (a) sobre campos | 34 | 38 | 24 | 45 | 54 |
+| F2 | fuera el método que construye el tipo | 21 | 31 | 22 | 38 | 47 |
 
 **F1**: salen 97 hallazgos, todos de lugares que son un tipo (campos); ningún método, ninguna línea de (b). Sale a
 sabiendas el verdadero chuin `MoveWindow` (campos `columns, rows`, partes de `TextSize`). Fuera de la muestra se
@@ -103,4 +104,16 @@ juzgaron las 10 primeras líneas perdidas (todas de cerco): 8 falsas (hermanos q
 `AuditGoal`, `Directory` → `KeyValueFile`) y 2 discutibles (`CeilingReconciler` → `MeasuredHarvest`,
 `ExemptionEntry` → `Exemption`, que arma el tipo). La ficha de la regla deja de decir "fields" y "keep" para
 (a): cambian `rule-cards.txt` y `messages/primitive-where-type-exists.txt` (C5).
+
+**F2**: un método **construye** un tipo cuando lo devuelve o hace `new` de él (por nombre simple). Ese tipo no se
+le dice (tampoco en (b)), y si construye un tipo que guarda una corrida de sus parámetros, (a) no informa nada para
+ese método: ahí las partes se vuelven el todo. Desvío de la definición del plan, que proponía informar entonces
+otro tipo que guardara las partes: medido, eso cambiaba el tipo de 4 lugares (`Key.finding` → `Measure`,
+`TextToolkit.point` → `TextArea`, `TextToolkit.area` → `TextPoint`, `TextDesktop.move` → `TextSize`; 3 falsos y 1
+discutible) y el diff dejaba de ser "solo pierde". Salen 36 hallazgos, todos de métodos que construyen el tipo
+nombrado u otro que guarda sus partes; entre ellos `BaselineStore.counted` (falso de la muestra) y las
+implementaciones `TextToolkit.area` / `point` de chuin (la interfaz `Toolkit`, verdadera, queda). Las 10 primeras
+perdidas fuera de la muestra (cerco: `RunLog.waits` → `Waiting`, `ExemptionEntry.exemption`, `Key.finding`,
+`Where.finding`, `Declarations.Members.of`, `DecisionDiagnosis.read`, `DecisionReader.asked`, `Place.finding`,
+`RuleCatalog.surface`, `TypeTestDiagnosis.read`): 10 falsas, todas fábricas del tipo que nombraban.
 

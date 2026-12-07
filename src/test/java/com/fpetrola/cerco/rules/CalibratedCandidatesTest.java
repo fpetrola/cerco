@@ -69,6 +69,33 @@ class CalibratedCandidatesTest {
             + " List<Ink> inks; Text add(String text, Ink ink) { texts.add(text); inks.add(ink); return this; } }"));
   }
 
+  static final String LEDGER = "package p; class Narrowing {} final class CountedLedger { private final BaselineStore"
+      + " store; private final String rule; private final Narrowing narrowing; CountedLedger(BaselineStore store,"
+      + " String rule, Narrowing narrowing) { this.store = store; this.rule = rule; this.narrowing = narrowing; } }";
+
+  /** F2: where the parts become the whole, as cerco's BaselineStore.counted, the method does not receive the whole. */
+  @Test
+  void aMethodOfAnotherTypeThatBuildsTheTypeIsNotToldToReceiveIt() {
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), LEDGER, "package p; import java.util.Map;"
+        + " class BaselineStore { Map<String, CountedLedger> ledgers; CountedLedger counted(String rule, Narrowing"
+        + " narrowing) { return ledgers.get(rule); } }"), "it answers the type");
+    assertEquals(List.of(), found(new PrimitiveWhereTypeExists(), LEDGER, "package p; import java.util.List;"
+        + " class BaselineStore { List<Object> ledgers; void count(String rule, Narrowing narrowing) {"
+        + " ledgers.add(new CountedLedger(this, rule, narrowing)); } }"), "it makes one with new");
+  }
+
+  /** A method that builds one holder of its parts is not told to receive another: TextToolkit.point and TextArea. */
+  @Test
+  void aMethodThatBuildsAnotherTypeStillNamesTheTypeThatHoldsThePartsButOneThatBuildsAHolderNamesNone() {
+    String point = "package p; record TextPoint(int column, int row) {} record Cell(int column, int row, String text)"
+        + " {} class Line {}";
+    assertEquals(List.of("src/main/java/p/F1.java|p.Paint.dot(int, int)|p.TextPoint"),
+        keys(new PrimitiveWhereTypeExists(), point, "package p; class Paint { Line dot(int column, int row) {"
+            + " return new Line(); } }"));
+    assertEquals(List.of(), keys(new PrimitiveWhereTypeExists(), point, "package p; class Paint {"
+        + " TextPoint at(int column, int row) { return new TextPoint(column, row); } }"));
+  }
+
   @Test
   void anIdNamedAfterATypeStillCountsInAParameterAndAField() {
     assertEquals(List.of("src/main/java/p/F1.java|p.Gate.judge(String)|p.Rule|ruleId",
