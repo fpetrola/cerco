@@ -3,7 +3,7 @@
 - **Base**: `main` en `d192ba3` (cerco **0.39.0**), árbol limpio. El paso 2 de la gramática está cerrado
   (`cerco-gramatica-paso2-complete.md`). El 2026-12-07 Fernando decidió **ajustar y volver a medir** tres candidatas:
   `concept-as-primitive` (5 de 10), `parameters-travel-together` (8 de 12 grupos) y `primitive-where-type-exists`
-  (7 V / 3 D / 8 F de 18).
+  (7 V / 3 D / 8 F de 18 según la ficha; rehecha en F0 sitio por sitio: 6 V / 2 D / 11 F de 19).
 - **Insumos**: `cerco-gramatica-paso2-f12-resultados.md` (§2 propuestas, §3 mensajes aprobados, §4 partes de D11 que
   faltan), fichas `doc/reglas/{concept-as-primitive,parameters-travel-together,primitive-where-type-exists}.md`
   (§ Muestra), `cerco-gramatica-paso2-plan.md` (D1 protocolo y 8 de 10, D2, D3, D6, D7, D11, etapa B),

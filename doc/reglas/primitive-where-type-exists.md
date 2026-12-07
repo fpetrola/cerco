@@ -80,5 +80,7 @@ Un solo juez (el agente que implementó), sobre el mensaje y una mirada al códi
 | cerco `Evidence` ↔ `FormCheck` (campos) | ídem | falso | — |
 | cerco `Template.text(String id, String ruleId)` | partes de `OwedLedger.Entry` | discutible | — |
 
-Sobre 18 sitios: 7 verdaderos, 3 discutibles, 8 falsos. Casi todos los falsos son la forma de campos (tipos hermanos
+Sobre 19 sitios, contados uno por uno (cada tipo de un par de hermanos es un sitio; cuenta rehecha en F0 de la
+calibración, sin cambiar ningún juicio): 6 verdaderos (uno, `Toolkit.screen`, con el tipo equivocado), 2
+discutibles, 11 falsos. El resumen anterior decía "7 / 3 / 8 de 18" y no cerraba con la tabla. Casi todos los falsos son la forma de campos (tipos hermanos
 que comparten colaboradores) y métodos que construyen el tipo nombrado.
