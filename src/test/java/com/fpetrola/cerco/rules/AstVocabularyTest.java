@@ -13,8 +13,10 @@ import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.MethodReferenceExpr;
 import com.github.javaparser.ast.stmt.ReturnStmt;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** What the rules say of calls, methods, fields and accessors, each on the snippet that shows it. */
@@ -135,5 +137,14 @@ class AstVocabularyTest {
   void anOverloadIsANameAndHowManyItTakes() {
     assertEquals("equals/1", new Overload("equals", 1).key());
     assertEquals("a/0", new Overload("a", 0).key());
+  }
+
+  @Test
+  void theGeneralNamesAreOneClosedList() {
+    assertEquals(List.of(), Stream.of("value", "text", "name", "index", "id", "key", "count", "size", "length", "line",
+        "message", "s", "i", "n", "x", "y", "offset", "start", "end").filter(name -> !new ConceptName(name).generic())
+        .toList());
+    assertEquals(List.of(), Stream.of("address", "rule", "column", "values", "texts", "names", "ruleId", "a", "z",
+        "begin", "label", "width").filter(name -> new ConceptName(name).generic()).toList());
   }
 }

@@ -49,7 +49,6 @@ public abstract class GatheringRule<S> extends CardedRule {
   }
 
   protected String clipped(String text) {
-    String flat = text.replaceAll("\\s+", " ");
-    return flat.length() <= 70 ? flat : flat.substring(0, 67) + "...";
+    return new Clipped(text).shown();
   }
 }

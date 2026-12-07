@@ -5,6 +5,7 @@ import com.fpetrola.cerco.model.MissingModel;
 import com.fpetrola.cerco.model.ParsedFile;
 import com.fpetrola.cerco.model.Where;
 import com.fpetrola.cerco.project.Family;
+import com.fpetrola.cerco.project.Fitting;
 import com.fpetrola.cerco.project.Project;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
@@ -91,7 +92,7 @@ public final class HierarchyAskedFromOutside extends RepeatedRule<HierarchyAsked
   protected Finding found(Test test, Shared<Test> shared, Project project) {
     Family family = project.family(test.tested());
     long outside = shared.places().stream().map(Test::enclosingType).distinct().count();
-    Set<String> visitors = project.visitorsOf(family);
+    Set<String> visitors = new Fitting(project).visitors(family);
     String evidence = family.root() + " (" + family.subtypes() + " subtypes) is tested in " + shared.members()
         + " members of " + outside + " types outside it"
         + (visitors.isEmpty() ? "" : "; the family already accepts " + String.join(", ", visitors));

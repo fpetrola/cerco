@@ -1,0 +1,14 @@
+cerco RED: 2 new finding(s) in quick (2 files, 0 frozen, 0 solved, 0 exempted, 0 autopsy(ies) owed, 0 problem(s), 0 ms)
+
+[hierarchy-asked-from-outside] 2 new
+  principle: polymorphism: a family that is asked about its members from outside lacks an operation
+  do: give the family the operation (a method on the common type) when the places do one thing; when they do several, or the hierarchy cannot see their module, a visitor the family accepts, one per place
+  what is missing is said under each finding; the autopsy names it as `model: <id>`
+  not a fix: a kind() enum, an isX() per subtype, a map keyed by Class, a sealed switch, or the tests moved into one helper: the family is still asked from outside
+  src/main/java/p/Use.java:1  `cast Mem` in p.Use.memory(Ref); Ref (3 subtypes) is tested in 2 members of 1 types outside it; the family already accepts RefVisitor
+      missing: dispatch-from-outside, because `Mem` is one of `Ref`, which 2 members ask though it already accepts `RefVisitor`
+      do: a visitor the family accepts; each place becomes one visitor (reuse it if the family has one)
+  src/main/java/p/Use.java:1  `instanceof Reg` in p.Use.size(Ref); Ref (3 subtypes) is tested in 2 members of 1 types outside it; the family already accepts RefVisitor
+      missing: dispatch-from-outside, because `Reg` is one of `Ref`, which 2 members ask though it already accepts `RefVisitor`
+      do: a visitor the family accepts; each place becomes one visitor (reuse it if the family has one)
+Exemptions are a human's decision, signed with `mvn cerco:approve` at a terminal; .cerco/sealed/ is not yours to edit, and the baseline only shrinks. Fix the code.

@@ -58,6 +58,10 @@ public record Declared(String qualified, Kind kind, List<String> supertypes, Lis
     return kind.onlyPromises();
   }
 
+  public boolean isRecord() {
+    return kind == Kind.RECORD;
+  }
+
   public boolean isEnum() {
     return kind.isClosed();
   }

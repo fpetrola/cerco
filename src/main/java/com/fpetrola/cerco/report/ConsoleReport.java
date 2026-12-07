@@ -27,8 +27,13 @@ public final class ConsoleReport {
 
   /** The rules, and per rule how many autopsies of this project named each missing model. */
   public ConsoleReport(RuleCatalog rules, Map<String, Map<String, Long>> modelsByRule) {
+    this(rules.cards(), modelsByRule);
+  }
+
+  /** What each rule says of itself by its id, a candidate's too, and how many autopsies named each model for it. */
+  public ConsoleReport(Map<String, RuleCard> cards, Map<String, Map<String, Long>> modelsByRule) {
     this.rules = new HashMap<>();
-    rules.cards().forEach((id, card) -> this.rules.put(id, new Known(card, modelsByRule.getOrDefault(id, Map.of()))));
+    cards.forEach((id, card) -> this.rules.put(id, new Known(card, modelsByRule.getOrDefault(id, Map.of()))));
   }
 
   public String render(Outcome outcome) {
