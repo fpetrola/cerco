@@ -1,9 +1,9 @@
 # Estado: gramática OOP, primer paso
 
-- **Current Phase**: cierre de la adopción 0.37.0; el paso 2 tiene plan aprobado (`cerco-gramatica-paso2-plan.md`)
-- **Plan Phases**: F0–F10 hechas, de 13
-- **Last Action**: informe de F10 corregido tras la revisión (`cerco-gramatica-paso1-f10-resultados.md`); 0.36.0 instalada en ~/.m2, sin push
-- **Next Action**: re-revisión de 0.37.0; después implementar el paso 2
+- **Current Phase**: Complete (paso 1); sigue el paso 2
+- **Plan Phases**: 13 of 13
+- **Last Action**: re-revisión de 0.37.0 APPROVED
+- **Next Action**: paso 2 (`cerco-gramatica-paso2-plan.md`); el usuario firma el PENDING de `AbstractCercoMojo`
 
 Decisiones tomadas por Dodo sobre los puntos abiertos del plan (revisables por el usuario):
 1. Corpus Java de referencia: no hay uno bueno. F10 mide prevalencia en cerco, chuin y guia y compara contra
@@ -30,7 +30,7 @@ Decisiones tomadas por Dodo sobre los puntos abiertos del plan (revisables por e
 | F9 | Ajustes de `kept-by-index` y `no-static-method` | ✅ Aprobada (055d930, df84d4e + fix 783d9e4) |
 | F10 | Sondeo y fichas (pausa: el usuario decide) | ✅ Hecho; el usuario decidió adoptar con techos 4/5/3 y dejar candidatas sentinel-returned y method-ignores-its-object |
 | F11 | cerco cumple las reglas a adoptar | ✅ cerco con trinquete propio (selfcheck/frozen.txt, 50 líneas) en vez de arreglar a mano (adbaff3, 57d2b9a) |
-| F12 | Paso al catálogo activo | 🔄 Adoptadas once reglas en 0.37.0 (c48e1a7, adbaff3, 46b4896, 5e279fd); re-revisión en curso |
+| F12 | Paso al catálogo activo | ✅ Adoptadas once reglas en 0.37.0 (c48e1a7, adbaff3, 46b4896, 57d2b9a, 5e279fd); re-revisión APPROVED |
 
 ## Deudas anotadas por la revisión
 
