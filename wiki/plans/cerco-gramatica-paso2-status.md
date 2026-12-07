@@ -1,9 +1,9 @@
 # Estado: gramática OOP, paso 2 (presencia condicionada)
 
-- **Current Phase**: F13 (cerco cumple las reglas elegidas)
-- **Plan Phases**: F0–F12 hechas, de 15
-- **Last Action**: revisiones de queen-of-hearts aplicadas (e10d0f9); 0.38.0 instalada en ~/.m2, sin push
-- **Next Action**: F13 y F14 con las dos reglas de despacho; después segunda vuelta de calibración de las tres de conceptos
+- **Current Phase**: F14 cerrada (0.39.0)
+- **Plan Phases**: F0–F14 hechas, de 15
+- **Last Action**: F13 (cf9caf7) y F14 (aadd084, 42fc9b5, 16d52fb); 0.39.0 instalada en ~/.m2, sin push
+- **Next Action**: segunda vuelta de calibración de las tres de conceptos
 
 Informe para decidir: `cerco-gramatica-paso2-f12-resultados.md`. Mensajes: `src/test/resources/golden/messages/`.
 
@@ -32,5 +32,5 @@ Aceptó las recomendaciones:
 | F10 | `primitive-where-type-exists` | ✅ Hecha |
 | F11 | `hollow-abstraction` y tabla de salidas | ✅ Hecha |
 | F12 | Sondeo, fichas e informe | ✅ Hecha: decisiones tomadas |
-| F13 | cerco cumple las reglas elegidas | 🔄 En curso |
-| F14 | Adopción | ⬜ Pendiente |
+| F13 | cerco cumple las reglas elegidas | ✅ Hecha: 0 sitios en las dos, nada arreglado ni congelado; sostenidas en `HELD_CANDIDATES` (cf9caf7) |
+| F14 | Adopción | ✅ Hecha: `family-asked-has-operation` y `total-visitor` activas (`fromTheModel()`), `hierarchy-asked-from-outside` retirada, 58 activas / 17 candidatas, `frozen.txt` sin cambios, 648 tests, 0.39.0 |
